@@ -47,13 +47,13 @@ class AstronomicalEvents
     public const STAR_DISTANCE = 2.0;
 
     /**
-     * The faintest Messier object the Moon is announced near: MOON_DEEPSKY_NEW
-     * at new Moon, brighter as the Moon fills, MOON_DEEPSKY_FULL at full Moon
-     * (only the Pleiades).
+     * The faintest Messier object the Moon is announced near, whatever its
+     * phase (in practice the Beehive and the Pleiades). The Moon's parallax
+     * and radius together exceed MOON_DISTANCE, so within it the Moon always
+     * passes in front of the object as seen from somewhere on the Earth: the
+     * stars it covers are the event, also near full Moon.
      */
-    public const MOON_DEEPSKY_NEW = 4.0;
-
-    public const MOON_DEEPSKY_FULL = 1.6;
+    public const MOON_DEEPSKY_MAGNITUDE = 4.0;
 
     /**
      * The faintest star (V) whose occultation by the Moon is announced: the
@@ -483,8 +483,8 @@ class AstronomicalEvents
     }
 
     /**
-     * The Moon within MOON_DISTANCE of a bright Messier object: the fuller
-     * the Moon, the brighter the object has to be (moonDeepskyLimit()).
+     * The Moon within MOON_DISTANCE of a Messier object of at most
+     * MOON_DEEPSKY_MAGNITUDE.
      *
      * @return list<array{key: string, kind: string, at: int, data: array<string, mixed>}>
      */
@@ -493,7 +493,7 @@ class AstronomicalEvents
         $events = [];
         foreach ($this->messierObjects() as $object) {
             $magnitude = (float) $object->mag;
-            if ($magnitude <= 0 || $magnitude > self::MOON_DEEPSKY_NEW) {
+            if ($magnitude <= 0 || $magnitude > self::MOON_DEEPSKY_MAGNITUDE) {
                 continue;
             }
             $position = SkyPositions::eclipticalOfDate((float) $object->ra * 15.0, (float) $object->decl, $this->times[0]);
@@ -508,7 +508,7 @@ class AstronomicalEvents
                 $sun          = SkyPositions::sun($at);
                 $moon         = SkyPositions::moon($at);
                 $elongation   = SkyPositions::separation($sun['lon'], $sun['lat'], $moon['lon'], $moon['lat']);
-                if ($magnitude > self::moonDeepskyLimit($illumination) || $elongation < self::MIN_ELONGATION) {
+                if ($elongation < self::MIN_ELONGATION) {
                     continue;
                 }
                 $reach = self::occultationReach($at);
@@ -531,12 +531,6 @@ class AstronomicalEvents
         }
 
         return $events;
-    }
-
-    /** The faintest Messier object announced near the Moon at an illuminated fraction. */
-    public static function moonDeepskyLimit(float $illumination): float
-    {
-        return self::MOON_DEEPSKY_NEW - (self::MOON_DEEPSKY_NEW - self::MOON_DEEPSKY_FULL) * $illumination;
     }
 
     /**

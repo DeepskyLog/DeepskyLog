@@ -380,10 +380,7 @@ it('shows the form to write and edit an item', function () {
     $this->get(route('admin.news'))->assertOk()->assertSee('New members of the Hickson groups')->assertSee('Published');
 });
 
-it('announces the Moon near a Messier object only when the object is bright enough for the phase', function () {
-    expect(AstronomicalEvents::moonDeepskyLimit(0.0))->toBe(AstronomicalEvents::MOON_DEEPSKY_NEW)
-        ->and(AstronomicalEvents::moonDeepskyLimit(1.0))->toEqualWithDelta(AstronomicalEvents::MOON_DEEPSKY_FULL, 0.001);
-
+it('announces the Moon passing a bright Messier object whatever its phase', function () {
     // The thin crescent passes the Beehive (magnitude 3.1) on 2026 June 18
     newsMessier44();
     $crescent = newsEvents('2026-06-15', '2026-06-20', 'moon_deepsky_conjunction');
@@ -391,9 +388,15 @@ it('announces the Moon near a Messier object only when the object is bright enou
         ->and($crescent[0]['data']['object']['name'])->toBe('M 44')
         ->and($crescent[0]['data']['moon_illumination'])->toBeLessThan(0.2);
 
-    // ... but on 2026 October 5 the Moon is 29% illuminated: too bright for an object of magnitude 3.5
-    DB::table('objects')->where('name', 'M 44')->update(['mag' => 3.5]);
-    expect(newsEvents('2026-10-03', '2026-10-08', 'moon_deepsky_conjunction'))->toBe([]);
+    // ... and the waning gibbous Moon goes through it on 2026 November 29
+    $gibbous = newsEvents('2026-11-27', '2026-11-30', 'moon_deepsky_conjunction');
+    expect($gibbous)->toHaveCount(1)
+        ->and($gibbous[0]['data']['moon_illumination'])->toBeGreaterThan(0.7)
+        ->and($gibbous[0]['data']['occultation'])->toBeTrue();
+
+    // An object fainter than MOON_DEEPSKY_MAGNITUDE is never announced
+    DB::table('objects')->where('name', 'M 44')->update(['mag' => AstronomicalEvents::MOON_DEEPSKY_MAGNITUDE + 0.5]);
+    expect(newsEvents('2026-06-15', '2026-06-20', 'moon_deepsky_conjunction'))->toBe([]);
 });
 
 it('announces a comet at its brightest while it can be seen', function () {
