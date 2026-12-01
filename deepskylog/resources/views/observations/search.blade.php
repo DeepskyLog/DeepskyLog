@@ -57,8 +57,15 @@
                 $extractObjectsUrl = route('observations.search.objects', array_filter([
                     'q' => $q !== '' ? $q : null,
                 ]));
+                $drawingsUrl = route('observations.search.drawings', array_filter([
+                    'q' => $q !== '' ? $q : null,
+                ]));
             @endphp
             <div class="flex flex-wrap justify-end gap-2 mb-3">
+                <a href="{{ $drawingsUrl }}"
+                   class="px-4 py-1.5 rounded text-sm font-medium bg-indigo-700 hover:bg-indigo-600 text-white transition-colors">
+                    {{ __('Show all drawings') }}
+                </a>
                 <a href="{{ $extractObjectsUrl }}"
                    class="px-4 py-1.5 rounded text-sm font-medium bg-indigo-700 hover:bg-indigo-600 text-white transition-colors">
                     {{ __('Extract objects') }}

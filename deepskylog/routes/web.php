@@ -323,6 +323,9 @@ Route::get('/observations/search', [App\Http\Controllers\ObservationsController:
 Route::get('/observations/search/objects', [App\Http\Controllers\ObservationsController::class, 'searchObjects'])
     ->name('observations.search.objects')
     ->middleware('doNotCacheResponse');
+Route::get('/observations/search/drawings', [App\Http\Controllers\ObservationsController::class, 'searchDrawings'])
+    ->name('observations.search.drawings')
+    ->middleware('doNotCacheResponse');
 Route::get('/observations/search/export.pdf', [App\Http\Controllers\ObservationSearchExportController::class, 'pdf'])
     ->name('observations.search.pdf')
     ->middleware(['auth', 'doNotCacheResponse', 'throttle:exports']);

@@ -43,6 +43,9 @@ use Illuminate\Support\Facades\Storage;
 
 class ObservationsController extends Controller
 {
+    /** The drawings per page of the drawings of a search (searchDrawings()). */
+    private const SEARCH_DRAWINGS_PER_PAGE = 24;
+
     /**
      * Show a single observation detail page for deepsky or comet observations.
      * URL: /observation/{observer}/{date}/{object}/{index?}
@@ -1443,6 +1446,36 @@ class ObservationsController extends Controller
         ObservationCardData::instance()->preload($observations);
 
         return [];
+    }
+
+    /**
+     * The drawings of the observations of a search (the simple one with `q`
+     * and the advanced one with its filters), shown as images only, like
+     * /observations/drawings/{object}?images=1.
+     */
+    public function searchDrawings(Request $request)
+    {
+        $q = trim((string) $request->query('q', ''));
+        $filters = $this->extractObservationSearchFilters($request);
+
+        $drawings = app(ObservationSearchQuery::class)->observations($q, $filters)
+            ->where('observations.has_drawing', 1)
+            ->orderByDesc('observations.observed_on')
+            ->orderByDesc('observations.id')
+            ->paginate(self::SEARCH_DRAWINGS_PER_PAGE)
+            ->withQueryString();
+
+        ObservationCardData::instance()->preload($drawings);
+
+        $backUrl = $filters !== []
+            ? route('search.observations.advanced.results', $request->except(['_token', 'page']))
+            : route('observations.search', $q !== '' ? ['q' => $q] : []);
+
+        return view('observations.search-drawings', [
+            'drawings' => $drawings,
+            'backUrl' => $backUrl,
+            'q' => $q,
+        ]);
     }
 
     /**

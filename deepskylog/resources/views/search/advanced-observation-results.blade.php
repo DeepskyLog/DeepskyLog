@@ -24,6 +24,7 @@
                 $exportAavsoUrl = route('observations.search.aavso', $exportParams);
                 $exportZipUrl = route('observations.zip', $exportParams);
                 $extractObjectsUrl = route('observations.search.objects', $exportParams);
+                $drawingsUrl = route('observations.search.drawings', $exportParams);
             @endphp
             <div class="mb-3 flex items-center gap-3 flex-wrap">
                 <h2 class="text-lg font-semibold text-gray-200">{{ __('Advanced observation search results') }}</h2>
@@ -35,6 +36,10 @@
                     {{ __('Refine search') }}
                 </a>
                 <div class="ml-auto flex items-center gap-3">
+                    <a href="{{ $drawingsUrl }}"
+                       class="px-4 py-1.5 rounded text-sm font-medium bg-indigo-700 hover:bg-indigo-600 text-white transition-colors">
+                        {{ __('Show all drawings') }}
+                    </a>
                     <a href="{{ $extractObjectsUrl }}"
                        class="px-4 py-1.5 rounded text-sm font-medium bg-indigo-700 hover:bg-indigo-600 text-white transition-colors">
                         {{ __('Extract objects') }}
