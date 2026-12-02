@@ -2066,6 +2066,7 @@
     "NE": "NE",
     "Nearby:": "Cerca:",
     "Nearby object names": "Nombres de los objetos cercanos",
+    "Near :object": "Cerca de :object",
     "Nearby objects": "Objetos cercanos",
     "Nearby objects of :object": "Objetos cercanos a :object",
     "near the limb": "cerca del limbo",

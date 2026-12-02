@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Livewire\AdvancedObjectSearchTable;
 use App\Livewire\SearchResultsTable;
+use App\Services\PiFinderList;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -256,6 +257,31 @@ class SearchExportController extends Controller
         } catch (\Throwable $ex) {
             Log::error('SearchExportController::skylist failed', ['error' => (string) $ex]);
             return redirect()->back()->with('error', __('Failed to generate SkySafari export'));
+        }
+    }
+
+    /**
+     * Export search results for the PiFinder (`.pifinder`,
+     * App\Services\PiFinderList), in the order of the table.
+     */
+    public function pifinder(Request $request)
+    {
+        try {
+            [, $rows] = $this->resolveRows($request, self::MAX_EXPORT_OBJECTS['file']);
+            if ($refused = $this->tooManyObjects($rows, 'file')) {
+                return $refused;
+            }
+
+            $pifinder = new PiFinderList();
+            foreach ($rows as $row) {
+                $pifinder->addSearchRow($row);
+            }
+
+            return $pifinder->download(__('Search results'), 'search_objects_' . date('Ymd_His') . '.pifinder');
+        } catch (\Throwable $ex) {
+            Log::error('SearchExportController::pifinder failed', ['error' => (string) $ex]);
+
+            return redirect()->back()->with('error', __('Failed to generate PiFinder export'));
         }
     }
 

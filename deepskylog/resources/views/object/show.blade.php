@@ -958,6 +958,24 @@ try {
                                                     $exportSkylistBase .= '&dec=' . rawurlencode($nearbyDecDeg ?? '');
                                                     $exportSkylistBase .=
                                                         '&radius=' . rawurlencode($nearbyRadiusSelected ?? 30);
+                                                    // Stellarium .sol export URL
+                                                    $exportStellariumBase =
+                                                        route('object.nearby.stellarium', [
+                                                            'slug' => $canonicalSlug ?? ($session->slug ?? ''),
+                                                        ]) . '?';
+                                                    $exportStellariumBase .= 'ra=' . rawurlencode($nearbyRaDeg ?? '');
+                                                    $exportStellariumBase .= '&dec=' . rawurlencode($nearbyDecDeg ?? '');
+                                                    $exportStellariumBase .=
+                                                        '&radius=' . rawurlencode($nearbyRadiusSelected ?? 30);
+                                                    // PiFinder .pifinder export URL
+                                                    $exportPifinderBase =
+                                                        route('object.nearby.pifinder', [
+                                                            'slug' => $canonicalSlug ?? ($session->slug ?? ''),
+                                                        ]) . '?';
+                                                    $exportPifinderBase .= 'ra=' . rawurlencode($nearbyRaDeg ?? '');
+                                                    $exportPifinderBase .= '&dec=' . rawurlencode($nearbyDecDeg ?? '');
+                                                    $exportPifinderBase .=
+                                                        '&radius=' . rawurlencode($nearbyRadiusSelected ?? 30);
                                                 @endphp
 
                                                 @auth
@@ -1012,6 +1030,14 @@ try {
                                                                 rel="nofollow noopener noreferrer"
                                                                 class="block px-4 py-2 hover:bg-gray-700"
                                                                 role="menuitem">{{ __('Export SkySafari (.skylist)') }}</a>
+                                                            <a href="{{ $exportStellariumBase }}" target="_blank"
+                                                                rel="nofollow noopener noreferrer"
+                                                                class="block px-4 py-2 hover:bg-gray-700"
+                                                                role="menuitem">{{ __('Export Stellarium (.sol)') }}</a>
+                                                            <a href="{{ $exportPifinderBase }}" target="_blank"
+                                                                rel="nofollow noopener noreferrer"
+                                                                class="block px-4 py-2 hover:bg-gray-700"
+                                                                role="menuitem">{{ __('Export PiFinder (.pifinder)') }}</a>
                                                             @php
                                                                 $exportStxtBase =
                                                                     route('object.nearby.stxt', [

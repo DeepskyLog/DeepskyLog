@@ -32,6 +32,7 @@
                 $exportTableBase = route('search.table.pdf', $exportParams);
                 $exportArgoBase = route('search.argo', $exportParams);
                 $exportSkylistBase = route('search.skylist', $exportParams);
+                $exportPifinderBase = route('search.pifinder', $exportParams);
                 $exportStxtBase = route('search.stxt', $exportParams);
                 $exportApdBase = route('search.apd', $exportParams);
             @endphp
@@ -87,6 +88,8 @@
                                     class="block px-4 py-2 hover:bg-gray-700" role="menuitem">{{ __('Export Argo Navis') }}</a>
                                 <a href="{{ $exportSkylistBase }}" target="_blank" rel="nofollow noopener noreferrer"
                                     class="block px-4 py-2 hover:bg-gray-700" role="menuitem">{{ __('Export SkySafari (.skylist)') }}</a>
+                                <a href="{{ $exportPifinderBase }}" target="_blank" rel="nofollow noopener noreferrer"
+                                    class="block px-4 py-2 hover:bg-gray-700" role="menuitem">{{ __('Export PiFinder (.pifinder)') }}</a>
                                 <a href="{{ $exportStxtBase }}" target="_blank" rel="nofollow noopener noreferrer"
                                     class="block px-4 py-2 hover:bg-gray-700" role="menuitem">{{ __('Export SkyTools (.txt)') }}</a>
                                 <a href="{{ $exportApdBase }}" target="_blank" rel="nofollow noopener noreferrer"

@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Livewire\NearbyObjectsTable;
 use App\Models\DeepskyObject;
+use App\Services\PiFinderList;
+use App\Services\StellariumList;
 use App\Services\StarChartService;
 use App\Support\SvgRasterizer;
 use Illuminate\Http\Request;
@@ -421,6 +423,100 @@ class NearbyExportController extends Controller
             Log::error('NearbyExportController::skylist failed', ['error' => (string) $ex]);
             return redirect()->back()->with('error', __('Failed to generate SkySafari export'));
         }
+    }
+
+    /**
+     * Export nearby objects for the PiFinder (`.pifinder`,
+     * App\Services\PiFinderList), in the order of the table's query.
+     */
+    public function pifinder(Request $request, $slug = null)
+    {
+        try {
+            $nearby = $this->nearbyRows($request, $slug);
+            if ($nearby === null) {
+                return redirect()->back()->with('error', __('Missing coordinates for nearby export'));
+            }
+            [$rows, $name] = $nearby;
+
+            $pifinder = new PiFinderList();
+            foreach ($rows as $row) {
+                $pifinder->addDeepsky((string) $row->name, $row->type, $row->ra, $row->decl, $row->mag, $row->diam1, $row->diam2, $row->pa);
+            }
+
+            return $pifinder->download($name, 'nearby_objects_' . date('Ymd_His') . '.pifinder');
+        } catch (\Throwable $ex) {
+            Log::error('NearbyExportController::pifinder failed', ['error' => (string) $ex]);
+
+            return redirect()->back()->with('error', __('Failed to generate PiFinder export'));
+        }
+    }
+
+    /**
+     * Export nearby objects as a Stellarium single observing list (.sol,
+     * App\Services\StellariumList), in the order of the table's query.
+     */
+    public function stellarium(Request $request, $slug = null)
+    {
+        try {
+            $nearby = $this->nearbyRows($request, $slug);
+            if ($nearby === null) {
+                return redirect()->back()->with('error', __('Missing coordinates for nearby export'));
+            }
+            [$rows, $name] = $nearby;
+
+            $stellarium = new StellariumList();
+            foreach ($rows as $row) {
+                $designation = html_entity_decode((string) $row->name, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $stellarium->addDeepsky($designation, $designation, $row->type, $row->type_name ?? null, $row->ra, $row->decl, $row->mag, $row->con);
+            }
+
+            return $stellarium->download($name, 'nearby_objects_' . date('Ymd_His') . '.sol');
+        } catch (\Throwable $ex) {
+            Log::error('NearbyExportController::stellarium failed', ['error' => (string) $ex]);
+
+            return redirect()->back()->with('error', __('Failed to generate Stellarium export'));
+        }
+    }
+
+    /**
+     * The rows of the nearby table for the centre and radius of the request
+     * (else the object's position), and the name of the exported list; null
+     * without a position.
+     *
+     * @return array{0: iterable<object>, 1: string}|null
+     */
+    private function nearbyRows(Request $request, ?string $slug): ?array
+    {
+        $ra = $request->query('ra');
+        $dec = $request->query('dec');
+        $radiusArcMin = NearbyObjectsTable::clampRadius($request->query('radius', 30));
+
+        $target = $slug ? DeepskyObject::where('slug', $slug)->orWhere('name', $slug)->first() : null;
+        if ((! is_numeric($ra) || ! is_numeric($dec)) && $target) {
+            $ra = $target->ra;
+            $dec = $target->decl;
+        }
+        if (! is_numeric($ra) || ! is_numeric($dec)) {
+            return null;
+        }
+
+        $comp = new NearbyObjectsTable();
+        foreach (['boot', 'mount'] as $hook) {
+            if (method_exists($comp, $hook)) {
+                try {
+                    $comp->{$hook}();
+                } catch (\Throwable $_) {
+                }
+            }
+        }
+        $comp->ra = $ra;
+        $comp->decl = $dec;
+        $comp->radiusArcMin = $radiusArcMin;
+
+        $query = $comp->datasource();
+        $name = $target ? __('Near :object', ['object' => html_entity_decode((string) $target->name)]) : __('Nearby objects');
+
+        return [$query ? $query->get() : [], $name];
     }
 
     /**

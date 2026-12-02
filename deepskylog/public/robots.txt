@@ -15,7 +15,7 @@ Disallow: /cart
 Disallow: /messages
 
 # Exports are generated on each request (PDFs, Argo Navis, SkySafari, APD,
-# OAL): keep crawlers off them. Matched by path, so that the static PDFs in
+# PiFinder, OAL): keep crawlers off them. Matched by path, so that the static PDFs in
 # /downloads/ and /DSL/atlasses/ stay crawlable.
 Disallow: /*/export.
 Disallow: /*/export/
@@ -24,6 +24,7 @@ Disallow: /search/*.pdf
 Disallow: /search/*.txt
 Disallow: /*.apd
 Disallow: /*.skylist
+Disallow: /*.pifinder
 Disallow: /object-sets
 Disallow: /object-report
 

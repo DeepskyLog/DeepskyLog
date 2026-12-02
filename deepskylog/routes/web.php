@@ -771,6 +771,8 @@ Route::get('/search/argo.txt', [App\Http\Controllers\SearchExportController::cla
     ->name('search.argo')->middleware(['doNotCacheResponse', 'throttle:exports']);
 Route::get('/search/skylist.skylist', [App\Http\Controllers\SearchExportController::class, 'skylist'])
     ->name('search.skylist')->middleware(['doNotCacheResponse', 'throttle:exports']);
+Route::get('/search/pifinder.pifinder', [App\Http\Controllers\SearchExportController::class, 'pifinder'])
+    ->name('search.pifinder')->middleware(['doNotCacheResponse', 'throttle:exports']);
 Route::get('/search/stxt.txt', [App\Http\Controllers\SearchExportController::class, 'stxt'])
     ->name('search.stxt')->middleware(['doNotCacheResponse', 'throttle:exports']);
 Route::get('/search/apd.apd', [App\Http\Controllers\SearchExportController::class, 'apd'])
@@ -854,6 +856,14 @@ Route::get('/object/{slug}/nearby-argo.txt', [App\Http\Controllers\NearbyExportC
 // Nearby SkySafari .skylist export (plain text)
 Route::get('/object/{slug}/nearby-skylist.skylist', [App\Http\Controllers\NearbyExportController::class, 'skylist'])
     ->name('object.nearby.skylist')->middleware(['doNotCacheResponse', 'throttle:exports']);
+
+// Nearby PiFinder export (.pifinder, JSON)
+Route::get('/object/{slug}/nearby-pifinder.pifinder', [App\Http\Controllers\NearbyExportController::class, 'pifinder'])
+    ->name('object.nearby.pifinder')->middleware(['doNotCacheResponse', 'throttle:exports']);
+
+// Nearby Stellarium observing list export (.sol, JSON)
+Route::get('/object/{slug}/nearby-stellarium.sol', [App\Http\Controllers\NearbyExportController::class, 'stellarium'])
+    ->name('object.nearby.stellarium')->middleware(['doNotCacheResponse', 'throttle:exports']);
 
 // Nearby SkyTools plain TXT export (one object name per line)
 Route::get('/object/{slug}/nearby-stxt.txt', [App\Http\Controllers\NearbyExportController::class, 'stxt'])

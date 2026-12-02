@@ -16,6 +16,8 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use App\Services\ActiveObservingListService;
 use App\Services\ObjectMetricsQueue;
 use App\Services\ObjectObservationStatistics;
+use App\Services\PiFinderList;
+use App\Services\StellariumList;
 use PowerComponents\LivewirePowerGrid\Column;
 use PowerComponents\LivewirePowerGrid\Components\SetUp\Exportable;
 use PowerComponents\LivewirePowerGrid\Facades\PowerGrid;
@@ -180,8 +182,10 @@ class NearbyObjectsTable extends PowerGridComponent
             PowerGrid::header()->showSearchInput()->showToggleColumns(),
             PowerGrid::footer()->showPerPage($this->perPage)->showRecordCount(),
             PowerGrid::responsive()->fixedColumns('name'),
-            // Include custom 'argo' and 'skylist' export types so the export dropdown can show them.
-            PowerGrid::exportable('export')->striped()->type(Exportable::TYPE_XLS, Exportable::TYPE_CSV, 'argo', 'skylist', 'stxt', 'apd'),
+            // The custom types are drawn by the overridden export dropdown
+            // (resources/views/vendor/powergrid-plugins/Export/themes/index.blade.php),
+            // which calls exportTo<Type>() for each of them.
+            PowerGrid::exportable('export')->striped()->type(Exportable::TYPE_XLS, Exportable::TYPE_CSV, 'argo', 'skylist', 'stxt', 'apd', 'pifinder', 'stellarium'),
         ];
     }
 
@@ -2508,6 +2512,61 @@ class NearbyObjectsTable extends PowerGridComponent
         }
 
         return redirect(request()->header('Referer') ?? url()->current());
+    }
+
+    /**
+     * Livewire action of the PowerGrid export menu (type 'pifinder'): the
+     * nearby objects for the PiFinder (App\Services\PiFinderList), as the
+     * Export menu above the table (NearbyExportController::pifinder()).
+     */
+    public function exportToPifinder($selected = false)
+    {
+        try {
+            $query = $this->datasource();
+            $pifinder = new PiFinderList();
+            foreach ($query ? $query->get() : [] as $row) {
+                $pifinder->addDeepsky((string) $row->name, $row->type, $row->ra, $row->decl, $row->mag, $row->diam1, $row->diam2, $row->pa);
+            }
+
+            return $pifinder->download($this->exportListName(), 'nearby_objects_' . date('Ymd_His') . '.pifinder');
+        } catch (\Throwable $ex) {
+            Log::error('NearbyObjectsTable::exportToPifinder failed', ['error' => (string) $ex]);
+            session()->flash('error', __('Failed to generate PiFinder export'));
+        }
+
+        return redirect(request()->header('Referer') ?? url()->current());
+    }
+
+    /**
+     * Livewire action of the PowerGrid export menu (type 'stellarium'): the
+     * nearby objects as a Stellarium observing list (App\Services\StellariumList),
+     * as the Export menu above the table (NearbyExportController::stellarium()).
+     */
+    public function exportToStellarium($selected = false)
+    {
+        try {
+            $query = $this->datasource();
+            $stellarium = new StellariumList();
+            foreach ($query ? $query->get() : [] as $row) {
+                $designation = html_entity_decode((string) $row->name, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $stellarium->addDeepsky($designation, $designation, $row->type, $row->type_name ?? null, $row->ra, $row->decl, $row->mag, $row->con);
+            }
+
+            return $stellarium->download($this->exportListName(), 'nearby_objects_' . date('Ymd_His') . '.sol');
+        } catch (\Throwable $ex) {
+            Log::error('NearbyObjectsTable::exportToStellarium failed', ['error' => (string) $ex]);
+            session()->flash('error', __('Failed to generate Stellarium export'));
+        }
+
+        return redirect(request()->header('Referer') ?? url()->current());
+    }
+
+    /** The name of an exported list: "Near M 31", else "Nearby objects". */
+    private function exportListName(): string
+    {
+        $name = trim(html_entity_decode((string) ($this->objectName ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+
+        return $name !== '' ? __('Near :object', ['object' => $name]) : __('Nearby objects');
     }
 
     /**
