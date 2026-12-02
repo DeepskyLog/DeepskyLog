@@ -319,6 +319,143 @@ class ObservingListExportController extends Controller
         }
     }
 
+    /**
+     * DeepskyLog's object types as the type codes of the PiFinder
+     * (`OBJ_TYPES` of its obj_types.py). A code outside that set gets no
+     * symbol on the PiFinder and is hidden by its Type filter.
+     */
+    private const PIFINDER_TYPES = [
+        'GALXY' => 'Gx', 'GALCL' => 'Gx', 'QUASR' => 'Gx',
+        'OPNCL' => 'OC', 'LMCOC' => 'OC', 'SMCOC' => 'OC',
+        'GLOCL' => 'Gb', 'GXAGC' => 'Gb', 'LMCGC' => 'Gb', 'SMCGC' => 'Gb',
+        'GACAN' => 'C+N', 'LMCCN' => 'C+N', 'SMCCN' => 'C+N',
+        'PLNNB' => 'PN',
+        'EMINB' => 'Nb', 'REFNB' => 'Nb', 'BRTNB' => 'Nb', 'HII' => 'Nb', 'SNREM' => 'Nb',
+        'WRNEB' => 'Nb', 'GXADN' => 'Nb', 'LMCDN' => 'Nb', 'SMCDN' => 'Nb',
+        'DRKNB' => 'DN',
+        'ASTER' => 'Ast', 'AA4STAR' => 'Ast', 'AA8STAR' => 'Ast',
+        'AA1STAR' => '*', 'SNOVA' => '*',
+        'DS' => 'D*', 'AA2STAR' => 'D*',
+        'AA3STAR' => '***',
+    ];
+
+    /**
+     * The list in the native format of the PiFinder (`.pifinder`, version 1:
+     * docs/ax/catalog/obslist-formats in the PiFinder repository, read by its
+     * firmware from June 2026). Every object is a coordinate entry, never a
+     * catalog-keyed one: the PiFinder first resolves a coordinate entry by its
+     * name in its own catalogs (M 31, NGC 7000, Sh 2-91) and only falls back
+     * to our J2000 position, type, magnitude and size for an object it does
+     * not know, whereas a catalog-keyed entry it cannot resolve is dropped.
+     * Planets and comets carry RA and Dec 0, so the PiFinder finds them by
+     * name (it calculates their positions itself) and skips them otherwise;
+     * lunar features, which it cannot find, are left out. The notes of the
+     * list items are the entries' notes. Objects in the order of the list.
+     */
+    public function pifinder(Request $request, ObservingList $list)
+    {
+        $this->authorize('view', $list);
+
+        try {
+            [, $rows] = $this->resolveRows($list);
+
+            $items = $list->items()->orderBy('sort_order')->orderBy('id')->get(['object_name', 'item_description']);
+            $position = [];
+            $notes = [];
+            foreach ($items as $index => $item) {
+                $key = mb_strtolower(trim((string) $item->object_name));
+                $position[$key] ??= $index;
+                $note = trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $item->item_description), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+                if ($note !== '') {
+                    $notes[$key] ??= $note;
+                }
+            }
+            $keysOf = fn ($row) => array_values(array_filter(array_map(
+                fn ($name) => mb_strtolower(trim((string) $name)),
+                [$row->name ?? null, $row->obj_name ?? null, $row->display_name ?? null],
+            )));
+            $rows = $rows->sortBy(function ($row) use ($keysOf, $position) {
+                foreach ($keysOf($row) as $key) {
+                    if (isset($position[$key])) {
+                        return $position[$key];
+                    }
+                }
+
+                return PHP_INT_MAX;
+            })->values();
+
+            $objects = [];
+            $written = [];
+            foreach ($rows as $row) {
+                $table = strtolower(trim((string) ($row->source_table ?? '')));
+                if ($table === 'lunar_features') {
+                    continue;
+                }
+                $name = trim(html_entity_decode((string) ($table === 'objects' ? ($row->obj_name ?? $row->name) : ($row->name ?? $row->display_name)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                if ($name === '' || isset($written[$table . '|' . $name])) {
+                    continue;
+                }
+                $written[$table . '|' . $name] = true;
+
+                $object = ['name' => $name, 'obj_type' => '?', 'ra' => 0.0, 'dec' => 0.0];
+
+                if ($table === 'objects') {
+                    $type = strtoupper(trim((string) ($row->obj_type ?? '')));
+                    $object['obj_type'] = self::PIFINDER_TYPES[$type] ?? '?';
+                    if (! is_numeric($row->obj_ra ?? null) || ! is_numeric($row->obj_decl ?? null)) {
+                        continue;
+                    }
+                    $object['ra'] = round(fmod((float) $row->obj_ra * 15.0 + 360.0, 360.0), 5);
+                    $object['dec'] = round((float) $row->obj_decl, 5);
+                    if (is_numeric($row->mag ?? null) && (float) $row->mag !== 99.9 && (float) $row->mag !== 0.0) {
+                        $object['mag'] = round((float) $row->mag, 2);
+                    }
+                    // A double star stores its separation in diam1, not a size.
+                    $major = is_numeric($row->diam1 ?? null) ? (float) $row->diam1 : 0.0;
+                    $minor = is_numeric($row->diam2 ?? null) ? (float) $row->diam2 : 0.0;
+                    if ($major > 0 && $object['obj_type'] !== 'D*' && $object['obj_type'] !== '***') {
+                        $extents = ['shape' => $minor > 0 && $minor < $major ? [round($major, 1), round($minor, 1)] : [round($major, 1)]];
+                        $pa = is_numeric($row->pa ?? null) ? (float) $row->pa : null;
+                        if (count($extents['shape']) === 2 && $pa !== null && $pa > 0 && $pa < 360) {
+                            $extents['position_angle'] = $pa;
+                        }
+                        $object['extents'] = $extents;
+                    }
+                } elseif ($table === 'cometobjects') {
+                    $object['obj_type'] = 'CM';
+                } elseif (in_array($table, ['planets', 'moons'], true)) {
+                    $object['obj_type'] = 'Pla';
+                }
+
+                foreach ($keysOf($row) as $key) {
+                    if (isset($notes[$key])) {
+                        $object['notes'] = $notes[$key];
+                        break;
+                    }
+                }
+
+                $objects[] = $object;
+            }
+
+            $document = [
+                'version' => 1,
+                'name' => trim(html_entity_decode((string) $list->name, ENT_QUOTES | ENT_HTML5, 'UTF-8')),
+                'epoch' => 'J2000',
+                'objects' => $objects,
+            ];
+
+            $content = json_encode($document, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR) . "\n";
+
+            return response()->streamDownload(function () use ($content) {
+                echo $content;
+            }, $this->buildExportFilename($list, 'pifinder'), ['Content-Type' => 'application/json']);
+        } catch (\Throwable $ex) {
+            Log::error('ObservingListExportController::pifinder failed', ['list_id' => $list->id ?? null, 'error' => (string) $ex]);
+
+            return redirect()->back()->with('error', __('Failed to generate PiFinder export'));
+        }
+    }
+
     public function stxt(Request $request, ObservingList $list)
     {
         $this->authorize('view', $list);

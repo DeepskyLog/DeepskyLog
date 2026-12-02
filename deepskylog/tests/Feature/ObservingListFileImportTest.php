@@ -429,6 +429,58 @@ it('exports a list as a Stellarium observing list that imports into the same lis
     expect(olfiItems($copy))->toBe(olfiItems($this->list));
 });
 
+it('exports a list in the native format of the PiFinder', function () {
+    olfiDeepsky('STF 2382', [], 'DS');
+    $notes = ['NGC 7000' => '<p>Use the &quot;UHC&quot;</p>', 'M 31' => 'With M 32 and M 110'];
+    foreach (['NGC 7000', 'M 31', 'B 33', 'STF 2382', '1P/Halley', 'Jupiter', 'Copernicus'] as $i => $name) {
+        $this->list->items()->create([
+            'object_name' => $name, 'source_mode' => 'manual', 'added_by_user_id' => $this->owner->id,
+            'sort_order' => $i, 'item_description' => $notes[$name] ?? null,
+        ]);
+    }
+
+    $response = $this->actingAs($this->owner)->get(route('observing-list.export.pifinder', $this->list))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/json')
+        ->assertDownload('Test_list.pifinder');
+    $data = json_decode($response->streamedContent(), true, 512, JSON_THROW_ON_ERROR);
+
+    expect($data['version'])->toBe(1)
+        ->and($data['name'])->toBe('Test list')
+        ->and($data['epoch'])->toBe('J2000');
+
+    // In the order of the list, without the lunar feature the PiFinder cannot find.
+    $objects = $data['objects'];
+    expect(array_column($objects, 'name'))->toBe(['NGC 7000', 'M 31', 'B 33', 'STF 2382', '1P/Halley', 'Jupiter']);
+
+    // Every entry a coordinate entry with the fields the PiFinder's reader requires.
+    foreach ($objects as $object) {
+        expect($object)->not->toHaveKey('catalog_code')
+            ->and($object)->toHaveKeys(['name', 'obj_type', 'ra', 'dec']);
+    }
+
+    expect($objects[1])->toBe([
+        'name' => 'M 31', 'obj_type' => 'Gx', 'ra' => 10.65, 'dec' => 41.27, 'mag' => 3.4,
+        'extents' => ['shape' => [10000.0, 3000.0], 'position_angle' => 35.0],
+        'notes' => 'With M 32 and M 110',
+    ])
+        ->and($objects[0]['obj_type'])->toBe('Nb')
+        ->and($objects[0]['notes'])->toBe('Use the "UHC"')
+        ->and($objects[2]['obj_type'])->toBe('DN')
+        // A double star's diam1 is its separation, not a size.
+        ->and($objects[3]['obj_type'])->toBe('D*')
+        ->and($objects[3])->not->toHaveKey('extents')
+        ->and($objects[4])->toBe(['name' => '1P/Halley', 'obj_type' => 'CM', 'ra' => 0.0, 'dec' => 0.0])
+        ->and($objects[5])->toBe(['name' => 'Jupiter', 'obj_type' => 'Pla', 'ra' => 0.0, 'dec' => 0.0]);
+});
+
+it('only exports a private list for the PiFinder for its owner', function () {
+    $this->list->update(['public' => false]);
+
+    $this->actingAs(User::factory()->create())->get(route('observing-list.export.pifinder', $this->list))
+        ->assertForbidden();
+});
+
 it('only exports a private list for Stellarium for its owner', function () {
     $this->list->update(['public' => false]);
 
