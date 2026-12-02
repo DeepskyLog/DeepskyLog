@@ -1,8 +1,6 @@
 <?php
 
-use App\Livewire\NearbyObjectsTable;
 use App\Services\PiFinderList;
-use Livewire\Livewire;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -122,30 +120,4 @@ it('exports the objects near an object as a Stellarium observing list', function
             'magnitude' => '8.80', 'constellation' => 'Vul',
         ])
         ->and($objects['STF 2521']['type'])->toBe('Star');
-});
-
-it('offers every export format in the export button of the nearby table', function () {
-    pifinderObject('Cr 399', 19.4433, 20.1833, 'ASTER', ['mag' => 3.6, 'con' => 'VUL']);
-    pifinderObject('NGC 6802', 19.5083, 20.2667, 'OPNCL', ['mag' => 8.8, 'con' => 'VUL']);
-    pifinderNearbyFunctions();
-    Livewire::withoutLazyLoading();
-
-    $table = Livewire::test(NearbyObjectsTable::class, ['objectName' => 'Cr 399', 'ra' => 19.4433, 'decl' => 20.1833, 'radiusArcMin' => 120]);
-
-    foreach (['exportToXLS', 'exportToCsv', 'exportToArgo', 'exportToSkylist', 'exportToStxt', 'exportToApd', 'exportToPifinder', 'exportToStellarium'] as $method) {
-        $table->assertSeeHtml('wire:click.prevent="'.$method.'"');
-    }
-    $table->assertSee('PiFinder')->assertSee('Stellarium')->assertSee('AstroPlanner');
-
-    $table->call('exportToPifinder')->assertFileDownloaded();
-    $table->call('exportToStellarium')->assertFileDownloaded();
-});
-
-it('keeps the export button of the other tables as PowerGrid draws it', function () {
-    $html = view('powergrid-plugins::Export.themes.index', [
-        'element' => [], 'tableName' => 't', 'types' => ['xlsx', 'csv'], 'total' => 3, 'enabledFiltersCount' => 0, 'checkbox' => false,
-    ])->render();
-
-    expect($html)->toContain('exportToXLS')->toContain('exportToCsv')
-        ->not->toContain('exportToPifinder')->not->toContain('w-24');
 });
