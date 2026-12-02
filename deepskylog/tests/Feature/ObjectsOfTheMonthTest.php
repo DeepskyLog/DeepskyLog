@@ -276,3 +276,48 @@ it('shows a thread posted late on the home page during the next month', function
     $this->travelTo(Carbon::parse('2026-11-05'));
     expect(ObjectOfTheMonth::current())->toBeNull();
 });
+
+it('adds the older objects of the month from the archive file, once', function () {
+    monthObject('M 42');
+    monthPlanet('Saturn');
+    $file = tempnam(sys_get_temp_dir(), 'ovdm');
+    file_put_contents($file, implode("\n", [
+        'thread_id,from_month,until_month,title,url,objects',
+        '4906,2007-01,2007-01,Januari 2007: M42 (orionnevel),https://www.astroforum.nl/threads/januari-2007-m42-orionnevel.4906/,M 42;Saturn;Hanny\'s Voorwerp',
+        '1381546,2018-06,2018-07,"Object van de Maand juni en juli 2018 | M10, M12",https://www.astroforum.nl/threads/x.1381546/,(3) Juno',
+    ])."\n");
+
+    $this->artisan('astroforum:import-archive', ['--file' => $file])->assertSuccessful();
+    expect(ObjectOfTheMonth::count())->toBe(0);
+
+    $this->artisan('astroforum:import-archive', ['--file' => $file, '--apply' => true])->assertSuccessful();
+    $orion = ObjectOfTheMonth::where('thread_id', 4906)->first();
+    expect($orion->isPublished())->toBeTrue()
+        ->and($orion->starts_on->toDateString())->toBe('2007-01-01')
+        ->and($orion->ends_on->toDateString())->toBe('2007-01-31')
+        ->and(collect($orion->objects)->pluck('name')->all())->toBe(['M 42', 'Saturn'])
+        ->and($orion->unresolved)->toBe(["Hanny's Voorwerp"])
+        ->and($orion->proposedKeys())->toHaveCount(2);
+
+    $juno = ObjectOfTheMonth::where('thread_id', 1381546)->first();
+    expect($juno->isPublished())->toBeFalse()
+        ->and($juno->title)->toBe('Object van de Maand juni en juli 2018 | M10, M12')
+        ->and($juno->ends_on->toDateString())->toBe('2018-07-31');
+
+    $this->artisan('astroforum:import-archive', ['--file' => $file, '--apply' => true])->assertSuccessful();
+    expect(ObjectOfTheMonth::count())->toBe(2);
+    unlink($file);
+});
+
+it('leaves the month out of the subtitle', function (string $title, string $subtitle) {
+    expect((new ObjectOfTheMonth(['title' => $title]))->subtitle())->toBe($subtitle);
+})->with([
+    ['Object van de Maand oktober 2026: Saturnus!', 'Saturnus!'],
+    ['Juni 2008 : Napoleons hat', 'Napoleons hat'],
+    ['Object van de maand november 2009 voor beginners: BOC 76', 'BOC 76'],
+    ['Object van de Maand juni en juli 2018 | Twee bolhopen in Ophiuchus: M10 en M12', 'Twee bolhopen in Ophiuchus: M10 en M12'],
+    ['Object van de maand Augustus; NGC6888', 'NGC6888'],
+    ['Object van de Maand, April 2023: M44 en Mel 111', 'M44 en Mel 111'],
+    ['Object van de maand Januari (en februari?) 2011: BOC10', 'BOC10'],
+    ['Object van de Maand Januari 2021', 'Object van de Maand Januari 2021'],
+]);

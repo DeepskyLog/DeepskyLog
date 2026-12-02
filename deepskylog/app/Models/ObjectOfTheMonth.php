@@ -107,10 +107,18 @@ class ObjectOfTheMonth extends Model
             : $format($this->starts_on, 'MMMM YYYY').' – '.$format($this->ends_on, 'MMMM YYYY');
     }
 
-    /** The title without the "Object van de Maand <month>" every thread starts with. */
+    /**
+     * The title without the "Object van de Maand <month> <year>:" every
+     * thread starts with (the oldest threads with "Juni 2008 :" alone).
+     */
     public function subtitle(): string
     {
-        $subtitle = preg_replace('/^\s*object(?:en)?\s+van\s+de\s+maand\b[^:–\-]*[:–\-]?\s*/iu', '', $this->title);
+        $month = '(?:januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december)';
+        $subtitle = preg_replace(
+            '/^\s*(?:object(?:en)?\s+(?:en\s+)?v(?:an|oor)\s+de\s+maand?\b[\s,]*)?(?:'.$month.'(?:\s*(?:\/|\(?en\)?)\s*'.$month.')?\b[\s,]*(?:\(?en\s+'.$month.'\??\)?\s*)?(?:\d{4}\b)?\s*(?:\(\d\))?\s*(?:voor\s+beginners)?)?\s*[:;.,–\-|]+\s*/iu',
+            '',
+            $this->title
+        );
 
         return trim((string) $subtitle) !== '' ? trim((string) $subtitle) : $this->title;
     }
