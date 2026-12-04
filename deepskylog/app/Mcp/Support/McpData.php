@@ -160,10 +160,33 @@ class McpData
 
     /**
      * The words of the visibility scale of a deep-sky observation (1 is
-     * easy, 7 not seen).
+     * easy, 7 not seen), as the form has them for the type of the object:
+     * a double star has 1 to 3, an open cluster words of its own.
      */
-    public static function visibility(mixed $value): ?string
+    public static function visibility(mixed $value, ?string $objectType = null): ?string
     {
+        $objectType = strtoupper(trim((string) $objectType));
+        if ($objectType === McpObservations::DOUBLE_STAR_TYPE) {
+            return match ((int) $value) {
+                1       => 'the pair was resolved',
+                2       => 'the pair appeared as an 8 (not split)',
+                3       => 'the pair was not resolved',
+                default => null,
+            };
+        }
+        if (in_array($objectType, ['OPNCL', 'LMCOC', 'SMCOC'], true)) {
+            return match ((int) $value) {
+                1       => 'very prominent and very beautiful cluster',
+                2       => 'prominent and beautiful cluster',
+                3       => 'conspicuously seen cluster',
+                4       => 'cluster hardly attracts attention',
+                5       => 'very inconspicuous, easily overlooked when slewing',
+                6       => 'questionable sighting; star density similar to the neighbourhood',
+                7       => 'virtually no stars at the catalog position',
+                default => null,
+            };
+        }
+
         return match ((int) $value) {
             1       => 'very simple, prominent object',
             2       => 'object easily perceptible with direct vision',

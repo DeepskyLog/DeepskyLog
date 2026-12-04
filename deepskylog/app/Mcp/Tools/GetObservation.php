@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Mcp\Support\McpData;
+use App\Mcp\Support\McpObservations;
 use App\Models\Filter;
 use App\Models\Lens;
 use App\Models\Location;
@@ -38,10 +39,11 @@ class GetObservation extends Tool
 
         $details = null;
         if ($observation->target_type === Observation::TYPE_DEEPSKY) {
-            $row     = DB::table('deepsky_observation_details')->where('observation_id', $observation->id)->first();
-            $details = $row ? array_filter([
-                'visibility'            => McpData::visibility($row->visibility),
-                'magnification'         => $row->magnification ? (int) $row->magnification : null,
+            $row        = DB::table('deepsky_observation_details')->where('observation_id', $observation->id)->first();
+            $objectType = DB::table('objects')->where('name', $observation->target_key)->value('type');
+            $isDouble   = strtoupper(trim((string) $objectType)) === McpObservations::DOUBLE_STAR_TYPE;
+            $details    = $row ? array_filter([
+                'visibility'            => McpData::visibility($row->visibility, $objectType),
                 'estimated_size_arcsec' => $row->large_diameter > 0 ? trim((float) $row->large_diameter . ($row->small_diameter > 0 ? ' x ' . (float) $row->small_diameter : '')) : null,
                 'stellar'               => $row->stellar ? true : null,
                 'extended'              => $row->extended ? true : null,
@@ -49,6 +51,10 @@ class GetObservation extends Tool
                 'mottled'               => $row->mottled ? true : null,
                 'unusual_shape'         => $row->unusual_shape ? true : null,
                 'nice_field'            => $row->nice_field ? true : null,
+                // a double star
+                'equal_brightness'      => $isDouble && ($row->equal_brightness ?? 0) ? true : null,
+                'component1_color'      => $isDouble ? (McpObservations::COMPONENT_COLORS[(int) ($row->component1 ?? 0)] ?? null) : null,
+                'component2_color'      => $isDouble ? (McpObservations::COMPONENT_COLORS[(int) ($row->component2 ?? 0)] ?? null) : null,
             ], fn ($value) => $value !== null) : null;
         } elseif ($observation->target_type === Observation::TYPE_COMET) {
             $row     = DB::table('comet_observation_details')->where('observation_id', $observation->id)->first();
@@ -71,6 +77,7 @@ class GetObservation extends Tool
             'instrument'         => $observation->instrument ? McpData::plain($observation->instrument->fullName()) : null,
             'location'           => $location ? McpData::plain($location->name) : null,
             'eyepiece'           => $observation->eyepiece ? McpData::plain($observation->eyepiece->fullName()) : null,
+            'magnification'      => $observation->magnification !== null ? (float) $observation->magnification : null,
             'filter'             => $filter ? McpData::plain($filter->fullName()) : null,
             'lens'               => $lens ? McpData::plain($lens->fullName()) : null,
             'seeing'             => $observation->seeing ?: null,

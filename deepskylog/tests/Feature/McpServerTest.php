@@ -214,7 +214,7 @@ it('gives one observation only to its observer', function () {
 
     DeepskyLogServer::tool(GetObservation::class, ['id' => $own->id])
         ->assertOk()
-        ->assertStructuredContent(fn ($json) => $json->where('object', 'M 65')->where('details.magnification', 120)->etc());
+        ->assertStructuredContent(fn ($json) => $json->where('object', 'M 65')->where('magnification', 120)->missing('details.magnification')->etc());
     DeepskyLogServer::tool(GetObservation::class, ['id' => $other->id])->assertHasErrors();
 });
 
@@ -586,4 +586,75 @@ it('refuses a change that makes an observation the duplicate of another', functi
 
     DeepskyLogServer::tool(UpdateObservation::class, ['id' => $second->id, 'time' => '23:00'])->assertHasErrors(['another observation']);
     expect($second->fresh()->observed_time)->toBe('22:30:00');
+});
+
+it('keeps the magnification of a planet observation logged and changed through the tools', function () {
+    DB::table('planets')->insertOrIgnore(['name' => 'Jupiter', 'slug' => 'jupiter', 'designation' => 'Jupiter', 'body_type' => 'planet']);
+    $user = mcpObserver();
+    Sanctum::actingAs($user, ['read', 'write']);
+
+    DeepskyLogServer::tool(CreateObservation::class, ['object' => 'Jupiter', 'night' => '2026-03-01', 'time' => '21:00', 'description' => 'Two belts.', 'magnification' => 180, 'below_horizon_ok' => true])
+        ->assertOk()
+        ->assertStructuredContent(fn ($json) => $json->where('magnification', 180)->missing('warnings')->etc());
+    $observation = Observation::query()->where('observer_username', $user->username)->sole();
+    expect($observation->magnification)->toBe('180');
+
+    DeepskyLogServer::tool(UpdateObservation::class, ['id' => $observation->id, 'magnification' => 240])->assertOk();
+    expect($observation->fresh()->magnification)->toBe('240');
+
+    DeepskyLogServer::tool(GetObservation::class, ['id' => $observation->id])
+        ->assertStructuredContent(fn ($json) => $json->where('magnification', 240)->etc());
+    DeepskyLogServer::tool(ListMyObservations::class)
+        ->assertStructuredContent(fn ($json) => $json->where('observations.0.magnification', 240)->etc());
+
+    DeepskyLogServer::tool(UpdateObservation::class, ['id' => $observation->id, 'clear' => ['magnification']])->assertOk();
+    expect($observation->fresh()->magnification)->toBeNull();
+});
+
+it('logs a double star with its own visibility scale and the colours of its components', function () {
+    mcpObject('STF 2382', 'DS', ['diam1' => 2.3, 'diam2' => 0, 'mag' => 5.0, 'subr' => 6.1]);
+    $user = mcpObserver();
+    Sanctum::actingAs($user, ['read', 'write']);
+    $base = ['object' => 'STF 2382', 'night' => '2026-03-01', 'time' => '23:00', 'description' => 'Split at 200x.'];
+
+    DeepskyLogServer::tool(CreateObservation::class, $base + ['visibility' => 5])->assertHasErrors(['scale of its own']);
+
+    DeepskyLogServer::tool(CreateObservation::class, $base + ['visibility' => 2, 'equal_brightness' => true, 'component1_color' => 'yellow', 'component2_color' => 'blue'])
+        ->assertOk()
+        ->assertStructuredContent(fn ($json) => $json->where('visibility', 'the pair appeared as an 8 (not split)')->missing('warnings')->etc());
+
+    $observation = Observation::query()->where('observer_username', $user->username)->sole();
+    $details     = DB::table('deepsky_observation_details')->where('observation_id', $observation->id)->first();
+    expect((int) $details->visibility)->toBe(2)
+        ->and((int) $details->equal_brightness)->toBe(1)
+        ->and((int) $details->component1)->toBe(4)
+        ->and((int) $details->component2)->toBe(6);
+
+    DeepskyLogServer::tool(GetObservation::class, ['id' => $observation->id])
+        ->assertStructuredContent(fn ($json) => $json->where('details.visibility', 'the pair appeared as an 8 (not split)')
+            ->where('details.component1_color', 'yellow')->where('details.component2_color', 'blue')->where('details.equal_brightness', true)->etc());
+    DeepskyLogServer::tool(ListMyObservations::class)
+        ->assertStructuredContent(fn ($json) => $json->where('observations.0.visibility', 'the pair appeared as an 8 (not split)')->etc());
+
+    DeepskyLogServer::tool(UpdateObservation::class, ['id' => $observation->id, 'visibility' => 6])->assertHasErrors(['scale of its own']);
+    DeepskyLogServer::tool(UpdateObservation::class, ['id' => $observation->id, 'visibility' => 1, 'clear' => ['component2_color']])->assertOk();
+    $details = DB::table('deepsky_observation_details')->where('observation_id', $observation->id)->first();
+    expect((int) $details->visibility)->toBe(1)->and($details->component2)->toBeNull()->and((int) $details->component1)->toBe(4);
+});
+
+it('leaves the double star details out for other objects and asks for the visibility when the scale changes', function () {
+    mcpObject('M 65');
+    mcpObject('STF 2382', 'DS');
+    $user = mcpObserver();
+    Sanctum::actingAs($user, ['read', 'write']);
+
+    DeepskyLogServer::tool(CreateObservation::class, ['object' => 'M 65', 'night' => '2026-03-01', 'time' => '23:00', 'description' => 'Seen.', 'visibility' => 4, 'component1_color' => 'red'])
+        ->assertOk()
+        ->assertStructuredContent(fn ($json) => $json->where('warnings.0', 'component1_color only apply to double stars and were left out.')->etc());
+    $observation = Observation::query()->where('observer_username', $user->username)->sole();
+    expect(DB::table('deepsky_observation_details')->where('observation_id', $observation->id)->value('component1'))->toBeNull();
+
+    DeepskyLogServer::tool(UpdateObservation::class, ['id' => $observation->id, 'object' => 'STF 2382'])->assertHasErrors(['different visibility scales']);
+    DeepskyLogServer::tool(UpdateObservation::class, ['id' => $observation->id, 'object' => 'STF 2382', 'visibility' => 1])->assertOk();
+    expect($observation->fresh()->target_name)->toBe('STF 2382');
 });

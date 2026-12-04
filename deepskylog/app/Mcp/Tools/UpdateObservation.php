@@ -34,7 +34,7 @@ use Laravel\Mcp\Server\Tool;
 class UpdateObservation extends Tool
 {
     /** the fields `clear` empties */
-    public const CLEARABLE = ['time', 'location_id', 'eyepiece_id', 'lens_id', 'filter_id', 'magnification', 'visibility', 'seeing', 'transparency', 'sqm', 'limiting_magnitude', 'class'];
+    public const CLEARABLE = ['time', 'location_id', 'eyepiece_id', 'lens_id', 'filter_id', 'magnification', 'visibility', 'seeing', 'transparency', 'sqm', 'limiting_magnitude', 'class', 'component1_color', 'component2_color'];
 
     public function shouldRegister(Request $request): bool
     {
@@ -110,6 +110,19 @@ class UpdateObservation extends Tool
             }
             if ($target['type'] !== $observation->target_type) {
                 return Response::error("{$target['name']} is not of the same kind as {$observation->target_name} ({$target['type']}, not {$observation->target_type}). Delete the observation on the site and log a new one instead.");
+            }
+        }
+
+        // A double star has a visibility scale of its own
+        $objectType = McpObservations::objectType($target);
+        if (($error = McpObservations::visibilityError($objectType, $given['visibility'] ?? null)) !== null) {
+            return Response::error($error);
+        }
+        if (isset($given['object']) && ! isset($given['visibility']) && ! in_array('visibility', $clear, true)) {
+            $wasDouble = McpObservations::objectType(['type' => (string) $observation->target_type, 'key' => (string) $observation->target_key, 'table' => '', 'name' => '']) === McpObservations::DOUBLE_STAR_TYPE;
+            $stored    = DB::table('deepsky_observation_details')->where('observation_id', $observation->id)->value('visibility');
+            if ($stored !== null && $wasDouble !== ($objectType === McpObservations::DOUBLE_STAR_TYPE)) {
+                return Response::error('Double stars and other deep-sky objects have different visibility scales: give the visibility for ' . $target['name'] . ' (or clear it).');
             }
         }
 
@@ -224,6 +237,14 @@ class UpdateObservation extends Tool
                     $details[$flag] = $given[$flag] ? 1 : 0;
                 }
             }
+            if ($objectType === McpObservations::DOUBLE_STAR_TYPE) {
+                $details += McpObservations::doubleStarDetails($given);
+                foreach (['component1' => 'component1_color', 'component2' => 'component2_color'] as $column => $key) {
+                    if (in_array($key, $clear, true)) {
+                        $details[$column] = null;
+                    }
+                }
+            }
         }
 
         DB::transaction(function () use ($observation, $changes, $details) {
@@ -235,7 +256,7 @@ class UpdateObservation extends Tool
         // The detail rows are written without model events
         Observation::clearResponseCache();
 
-        $warnings = [...$warnings, ...McpObservations::notApplying((string) $observation->target_type, $given)];
+        $warnings = [...$warnings, ...McpObservations::notApplying((string) $observation->target_type, $objectType, $given)];
         $fresh    = $observation->fresh();
         $now      = McpObservations::nightOf($fresh, $location);
 

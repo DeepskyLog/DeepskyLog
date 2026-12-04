@@ -326,6 +326,7 @@ class MeApiSpec
                 'eyepiece_id' => self::field('integer', 'The eyepiece.', true),
                 'filter_id' => self::field('integer', 'The filter.', true),
                 'lens_id' => self::field('integer', 'The lens.', true),
+                'magnification' => self::field('string', 'The magnification used, for every kind of observation (of a deep-sky or comet observation also in details); null when not given.', true),
                 'seeing' => ['type' => ['integer', 'null'], 'enum' => [0, 1, 2, 3, 4, 5, null], 'description' => 'Seeing: 1 excellent, 2 good, 3 moderate, 4 poor, 5 bad; 0 or null not given.'],
                 'transparency' => ['type' => ['integer', 'null'], 'enum' => [0, 1, 2, 3, 4, 5, null], 'description' => 'Transparency: 1 prime, 2 good, 3 typical, 4 poor, 5 awful; 0 or null not given.'],
                 'limiting_magnitude' => self::field('number', 'The naked-eye limiting magnitude of the night.', true),

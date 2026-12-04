@@ -5,6 +5,7 @@ namespace App\Mcp\Tools;
 use App\Mcp\Support\McpData;
 use App\Models\Observation;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\DB;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -41,7 +42,10 @@ class ListMyObservations extends Tool
 
         $query = McpData::observations($user)
             ->leftJoin('instruments as i', 'i.id', '=', 'observations.instrument_id')
-            ->leftJoin('locations as l', 'l.id', '=', 'observations.location_id');
+            ->leftJoin('locations as l', 'l.id', '=', 'observations.location_id')
+            ->leftJoin('comet_observation_details as comet', 'comet.observation_id', '=', 'observations.id')
+            // the type of a deep-sky object, for the words of its visibility scale
+            ->leftJoin('objects as obj', fn ($join) => $join->on('obj.name', '=', 'observations.target_key')->where('observations.target_type', '=', Observation::TYPE_DEEPSKY));
         foreach (['from' => '>=', 'to' => '<='] as $key => $operator) {
             if (! empty($validated[$key])) {
                 $query->where('observations.observed_on', $operator, $validated[$key]);
@@ -83,7 +87,10 @@ class ListMyObservations extends Tool
             ->get([
                 'observations.id', 'observations.target_name', 'observations.target_type', 'observations.observed_on',
                 'observations.observed_time', 'observations.description', 'observations.has_drawing', 'observations.observer_class',
-                'details.visibility', 'details.magnification', 'i.name as instrument', 'l.name as location',
+                'details.visibility', 'obj.type as object_type', 'i.name as instrument',
+                // in the detail table of a deep-sky or comet observation, else on the observation
+                DB::raw('COALESCE(details.magnification, comet.magnification, observations.magnification) as magnification'),
+                'l.name as location',
             ]);
 
         return Response::structured([
@@ -98,8 +105,8 @@ class ListMyObservations extends Tool
                 'time_ut'       => $row->observed_time ?: null,
                 'instrument'    => McpData::plain($row->instrument) ?: null,
                 'location'      => McpData::plain($row->location) ?: null,
-                'magnification' => $row->magnification ? (int) $row->magnification : null,
-                'visibility'    => McpData::visibility($row->visibility),
+                'magnification' => (float) $row->magnification > 0 ? (float) $row->magnification : null,
+                'visibility'    => McpData::visibility($row->visibility, $row->object_type),
                 'class'         => $row->observer_class,
                 'drawing'       => (bool) $row->has_drawing ?: null,
                 'description'   => McpData::text($row->description, 200) ?: null,

@@ -189,6 +189,8 @@ of other observers to it.
 - "I saw Jupiter at 01:15 this morning with my 4-inch refractor and the 9 mm
   eyepiece. Log it: the GRS was on the central meridian."
 - "Log M 101 for 12 March from the Ardennes site: not seen, sky too bright."
+- "Log Epsilon Lyrae at 22:30 at 250x: both pairs split, all four stars
+  white."
 
 Claude writes down your own words, shows you what it will save and asks
 before it logs the observation *(create-observation)*. Give the night as the
@@ -196,8 +198,11 @@ evening date and the local time at the location: a time before noon is the
 morning after that evening. Without a location or telescope, your standard
 ones are used; name an eyepiece, lens or filter to add it. For a deep-sky
 object Claude can also save the visibility (from "very simple, prominent
-object" to "definitely not seen"), the magnification and whether it looked
-stellar, extended, resolved or mottled; for any observation the seeing,
+object" to "definitely not seen") and whether it looked stellar, extended,
+resolved or mottled. A double star has the scale of the observation form
+instead: resolved, appears as an 8, or not resolved, with whether both stars
+looked equally bright and the colour of each (white, red, orange, yellow,
+green, blue). For any observation Claude saves the magnification, seeing,
 transparency, SQM, limiting magnitude and your class (A, B or C).
 
 DeepskyLog checks the observation as the observation form does: an object

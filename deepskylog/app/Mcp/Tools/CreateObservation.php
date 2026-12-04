@@ -75,6 +75,10 @@ class CreateObservation extends Tool
         if (is_string($target)) {
             return Response::error($target);
         }
+        $objectType = McpObservations::objectType($target);
+        if (($error = McpObservations::visibilityError($objectType, $validated['visibility'] ?? null)) !== null) {
+            return Response::error($error);
+        }
         $moment = McpObservations::moment($validated['night'], $validated['time'] ?? null, $location);
         if (is_string($moment)) {
             return Response::error($moment);
@@ -97,7 +101,7 @@ class CreateObservation extends Tool
         $isDeepsky     = $target['type'] === Observation::TYPE_DEEPSKY;
         $magnification = Observation::normalizeMagnification($validated['magnification'] ?? null);
 
-        $observation = DB::transaction(function () use ($user, $validated, $target, $moment, $location, $instrument, $owned, $description, $magnification) {
+        $observation = DB::transaction(function () use ($user, $validated, $target, $objectType, $moment, $location, $instrument, $owned, $description, $magnification) {
             $observation = Observation::create([
                 'observer_username'  => $user->username,
                 'observer_user_id'   => $user->id,
@@ -126,6 +130,7 @@ class CreateObservation extends Tool
                 'visibility'    => $validated['visibility'] ?? null,
                 'magnification' => $magnification,
                 ...array_map(fn ($flag) => empty($validated[$flag]) ? 0 : 1, array_combine(McpObservations::DETAIL_FLAGS, McpObservations::DETAIL_FLAGS)),
+                ...($objectType === McpObservations::DOUBLE_STAR_TYPE ? McpObservations::doubleStarDetails($validated) : []),
             ]);
 
             return $observation;
@@ -133,7 +138,7 @@ class CreateObservation extends Tool
         // The detail rows are written without model events
         Observation::clearResponseCache();
 
-        $warnings = [...$warnings, ...McpObservations::notApplying($target['type'], $validated)];
+        $warnings = [...$warnings, ...McpObservations::notApplying($target['type'], $objectType, $validated)];
 
         return Response::structured(array_filter([
             'id'            => $observation->id,
@@ -147,7 +152,7 @@ class CreateObservation extends Tool
             'location'      => $location ? McpData::plain($location->name) : null,
             'instrument'    => McpData::plain($instrument->fullName()),
             'magnification' => $magnification !== null ? (float) $magnification : null,
-            'visibility'    => $isDeepsky ? McpData::visibility($validated['visibility'] ?? null) : null,
+            'visibility'    => $isDeepsky ? McpData::visibility($validated['visibility'] ?? null, $objectType) : null,
             'warnings'      => $warnings ?: null,
         ], fn ($value) => $value !== null));
     }

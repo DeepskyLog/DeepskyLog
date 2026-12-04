@@ -371,6 +371,17 @@ class MeController extends Controller
      * @param  array<int, Observation>  $observations
      * @return array<int, array<string, mixed>>
      */
+    /**
+     * A stored magnification ("120", "0", "") as the API gives it: the
+     * value as stored, or null when none was given.
+     */
+    private static function magnification(mixed $value): ?string
+    {
+        $value = trim((string) $value);
+
+        return $value !== '' && (float) $value > 0 ? $value : null;
+    }
+
     private function observationRows(array $observations): array
     {
         $details = [];
@@ -404,6 +415,10 @@ class MeController extends Controller
                 'eyepiece_id' => $observation->eyepiece_id ?: null,
                 'filter_id' => $observation->filter_id ?: null,
                 'lens_id' => $observation->lens_id ?: null,
+                // in the detail row of a deep-sky or comet observation, else on the observation
+                'magnification' => self::magnification(Observation::magnificationTable($observation->target_type) === 'observations'
+                    ? $observation->getRawOriginal('magnification')
+                    : ($detail['magnification'] ?? null)),
                 'seeing' => $observation->seeing,
                 'transparency' => $observation->transparency,
                 'limiting_magnitude' => $observation->limiting_magnitude !== null ? (float) $observation->limiting_magnitude : null,

@@ -65,7 +65,7 @@ class GetObject extends Tool
             'observations_in_deepskylog' => (int) (DB::table('object_observation_stats')->where('object_name', $object->name)->value('observations') ?? 0),
         ], fn ($value) => $value !== null);
 
-        $result['my_observations'] = $this->myObservations($user, $object->name);
+        $result['my_observations'] = $this->myObservations($user, $object->name, $object->type);
 
         $instrument = McpData::instrument($user, $validated['instrument_id'] ?? null);
         $location   = McpData::location($user, $validated['location_id'] ?? null);
@@ -92,7 +92,7 @@ class GetObject extends Tool
     /**
      * @return array<string, mixed>
      */
-    private function myObservations($user, string $objectName): array
+    private function myObservations($user, string $objectName, ?string $objectType): array
     {
         $rows = McpData::observations($user)
             ->leftJoin('instruments as i', 'i.id', '=', 'observations.instrument_id')
@@ -111,7 +111,7 @@ class GetObject extends Tool
                 'observation_id' => $row->id,
                 'date'           => $row->observed_on,
                 'instrument'     => McpData::plain($row->instrument) ?: null,
-                'visibility'     => McpData::visibility($row->visibility),
+                'visibility'     => McpData::visibility($row->visibility, $objectType),
                 'drawing'        => (bool) $row->has_drawing,
             ])->values()->all(),
         ];

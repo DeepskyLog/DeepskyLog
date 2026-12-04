@@ -279,3 +279,41 @@ it('stores the magnification with the observation and prefills it when editing',
     $this->actingAs($user)->get('/observation/mag-user/2026-03-01/m-65/1/edit')->assertRedirect();
     expect(session()->getOldInput('magnification'))->toBe('150');
 });
+
+it('stores the magnification of a planet observation on the observation itself', function () {
+    $user = User::factory()->create(['username' => 'planetmag', 'slug' => 'planet-mag']);
+    DB::table('planets')->insert(['name' => 'Jupiter', 'slug' => 'jupiter', 'designation' => 'Jupiter', 'body_type' => 'planet', 'created_at' => now(), 'updated_at' => now()]);
+
+    $this->actingAs($user)->post(route('observation.store'), [
+        'instrument_id' => InstrumentFactory::new()->create(['observer' => '', 'user_id' => $user->id])->id,
+        'description' => 'The GRS on the central meridian.',
+        'target_table' => 'planets', 'target_slug' => 'jupiter', 'observed_on' => '2026-03-01', 'observed_time' => '21:00',
+        'magnification' => '200x',
+    ])->assertSessionHasNoErrors();
+
+    $observation = Observation::latest('id')->first();
+    expect($observation->target_type)->toBe('planet')
+        ->and($observation->getRawOriginal('magnification'))->toBe('200')
+        ->and($observation->magnification)->toBe('200');
+
+    // read in one query for a list of cards, also when the column was not selected
+    $partial = Observation::query()->whereKey($observation->id)->get(['id', 'target_type']);
+    Observation::preloadMagnifications($partial);
+    expect($partial->first()->magnification)->toBe('200');
+});
+
+it('keeps the magnification of a deep-sky observation out of the column of the observation', function () {
+    $user = User::factory()->create(['username' => 'dsmag', 'slug' => 'ds-mag']);
+    editFixesM65();
+
+    $this->actingAs($user)->post(route('observation.store'), [
+        'instrument_id' => InstrumentFactory::new()->create(['observer' => '', 'user_id' => $user->id])->id,
+        'description' => 'Seen.',
+        'target_table' => 'objects', 'target_slug' => 'm-65', 'observed_on' => '2026-03-01', 'observed_time' => '21:00',
+        'magnification' => '150',
+    ])->assertSessionHasNoErrors();
+
+    $observation = Observation::latest('id')->first();
+    expect($observation->getRawOriginal('magnification'))->toBeNull()
+        ->and($observation->magnification)->toBe('150');
+});

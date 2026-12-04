@@ -29,6 +29,18 @@ class McpObservations
     /** the yes/no details of a deep-sky observation */
     public const DETAIL_FLAGS = ['stellar', 'extended', 'resolved', 'mottled', 'unusual_shape', 'nice_field'];
 
+    /** the object type of a double star, which has a visibility scale and details of its own */
+    public const DOUBLE_STAR_TYPE = 'DS';
+
+    /** the visibility of a double star: 1 resolved, 2 appears as an 8, 3 not resolved (as the form) */
+    public const DOUBLE_STAR_VISIBILITY_MAX = 3;
+
+    /** the details of a double star observation */
+    public const DOUBLE_STAR_FIELDS = ['equal_brightness', 'component1_color', 'component2_color'];
+
+    /** the colours of the components of a double star, by the value stored in component1/component2 */
+    public const COMPONENT_COLORS = [1 => 'white', 2 => 'red', 3 => 'orange', 4 => 'yellow', 5 => 'green', 6 => 'blue'];
+
     /**
      * The validation rules of the optional fields of both tools.
      *
@@ -56,6 +68,9 @@ class McpObservations
             'language'           => ['nullable', 'string', 'regex:/^[a-z]{2}$/'],
             'below_horizon_ok'   => ['nullable', 'boolean'],
             ...array_fill_keys(self::DETAIL_FLAGS, ['nullable', 'boolean']),
+            'equal_brightness'   => ['nullable', 'boolean'],
+            'component1_color'   => ['nullable', 'string', 'in:' . implode(',', self::COMPONENT_COLORS)],
+            'component2_color'   => ['nullable', 'string', 'in:' . implode(',', self::COMPONENT_COLORS)],
         ];
     }
 
@@ -77,7 +92,7 @@ class McpObservations
             'lens_id'            => $schema->integer()->description('One of the observer\'s lenses (Barlow, reducer).'),
             'filter_id'          => $schema->integer()->description('One of the observer\'s filters.'),
             'magnification'      => $schema->number()->description('The magnification used.'),
-            'visibility'         => $schema->integer()->min(1)->max(7)->description('Deep-sky objects only: 1 very simple, prominent object; 2 easily perceptible with direct vision; 3 perceptible with direct vision; 4 averted vision required; 5 barely perceptible with averted vision; 6 perception very questionable; 7 definitely not seen.'),
+            'visibility'         => $schema->integer()->min(1)->max(7)->description('Deep-sky objects only: 1 very simple, prominent object; 2 easily perceptible with direct vision; 3 perceptible with direct vision; 4 averted vision required; 5 barely perceptible with averted vision; 6 perception very questionable; 7 definitely not seen. A double star (get-object type DS) has a scale of its own: 1 the pair was resolved, 2 it appeared as an 8 (elongated, not split), 3 it was not resolved.'),
             'seeing'             => $schema->integer()->min(1)->max(5)->description('1 excellent, 2 good, 3 moderate, 4 poor, 5 bad.'),
             'transparency'       => $schema->integer()->min(1)->max(5)->description('1 prime, 2 good, 3 typical, 4 poor, 5 awful.'),
             'sqm'                => $schema->number()->description('The SQM reading of the sky (mag/arcsec²).'),
@@ -91,6 +106,9 @@ class McpObservations
             'mottled'            => $schema->boolean()->description('Deep-sky: the object looked mottled.'),
             'unusual_shape'      => $schema->boolean()->description('Deep-sky: the object had an unusual shape.'),
             'nice_field'         => $schema->boolean()->description('Deep-sky: a nice field.'),
+            'equal_brightness'   => $schema->boolean()->description('Double stars only: both components looked equally bright.'),
+            'component1_color'   => $schema->string()->enum(array_values(self::COMPONENT_COLORS))->description('Double stars only: the colour of the primary (brighter) component.'),
+            'component2_color'   => $schema->string()->enum(array_values(self::COMPONENT_COLORS))->description('Double stars only: the colour of the companion.'),
         ];
     }
 
@@ -206,6 +224,57 @@ class McpObservations
     }
 
     /**
+     * The object type (objects.type) of a deep-sky target, null for the
+     * other kinds.
+     *
+     * @param  array{type: string, table: string, key: string, name: string}  $target
+     */
+    public static function objectType(array $target): ?string
+    {
+        if ($target['type'] !== Observation::TYPE_DEEPSKY) {
+            return null;
+        }
+        $type = DB::table('objects')->where('name', $target['key'])->value('type');
+
+        return $type !== null ? strtoupper(trim((string) $type)) : null;
+    }
+
+    /**
+     * Why a visibility does not fit the object (a double star has only 1 to
+     * 3), or null when it fits.
+     */
+    public static function visibilityError(?string $objectType, mixed $visibility): ?string
+    {
+        if ($objectType === self::DOUBLE_STAR_TYPE && $visibility !== null && (int) $visibility > self::DOUBLE_STAR_VISIBILITY_MAX) {
+            return 'A double star has a visibility scale of its own: 1 the pair was resolved, 2 it appeared as an 8, 3 it was not resolved.';
+        }
+
+        return null;
+    }
+
+    /**
+     * The detail columns of the double star fields given (equal_brightness,
+     * component1, component2).
+     *
+     * @param  array<string, mixed>  $given
+     * @return array<string, int|null>
+     */
+    public static function doubleStarDetails(array $given): array
+    {
+        $details = [];
+        if (isset($given['equal_brightness'])) {
+            $details['equal_brightness'] = $given['equal_brightness'] ? 1 : 0;
+        }
+        foreach (['component1' => 'component1_color', 'component2' => 'component2_color'] as $column => $key) {
+            if (isset($given[$key])) {
+                $details[$column] = array_search($given[$key], self::COMPONENT_COLORS, true) ?: null;
+            }
+        }
+
+        return $details;
+    }
+
+    /**
      * The observer's language for a description, two letters.
      */
     public static function language(User $user): string
@@ -238,14 +307,15 @@ class McpObservations
      * @param  array<string, mixed>  $validated
      * @return list<string>
      */
-    public static function notApplying(string $type, array $validated): array
+    public static function notApplying(string $type, ?string $objectType, array $validated): array
     {
         $warnings = [];
-        if ($type !== Observation::TYPE_DEEPSKY) {
-            $given = array_keys(array_filter(array_intersect_key($validated, array_flip(['visibility', ...self::DETAIL_FLAGS])), fn ($value) => $value !== null));
-            if ($given !== []) {
-                $warnings[] = implode(', ', $given) . ' only apply to deep-sky observations and were left out.';
-            }
+        $given    = fn (array $keys) => array_keys(array_filter(array_intersect_key($validated, array_flip($keys)), fn ($value) => $value !== null));
+        if ($type !== Observation::TYPE_DEEPSKY && $given(['visibility', ...self::DETAIL_FLAGS]) !== []) {
+            $warnings[] = implode(', ', $given(['visibility', ...self::DETAIL_FLAGS])) . ' only apply to deep-sky observations and were left out.';
+        }
+        if ($objectType !== self::DOUBLE_STAR_TYPE && $given(self::DOUBLE_STAR_FIELDS) !== []) {
+            $warnings[] = implode(', ', $given(self::DOUBLE_STAR_FIELDS)) . ' only apply to double stars and were left out.';
         }
 
         return $warnings;
