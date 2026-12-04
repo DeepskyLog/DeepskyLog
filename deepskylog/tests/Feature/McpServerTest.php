@@ -1,6 +1,7 @@
 <?php
 
 use App\Mcp\Servers\DeepskyLogServer;
+use App\Mcp\Tools\CreateObservation;
 use App\Mcp\Tools\CreateObservingList;
 use App\Mcp\Tools\GetCatalogProgress;
 use App\Mcp\Tools\GetMyProfile;
@@ -13,6 +14,7 @@ use App\Mcp\Tools\ListMyInstrumentSets;
 use App\Mcp\Tools\ListMyObservations;
 use App\Mcp\Tools\ListMyObservingLists;
 use App\Mcp\Tools\SearchObjects;
+use App\Mcp\Tools\UpdateObservation;
 use App\Mcp\Tools\UpdateObservingList;
 use App\Models\Observation;
 use App\Models\ObservingList;
@@ -110,6 +112,16 @@ it('offers creating a list only to a token that may write', function () {
 
     Sanctum::actingAs($user, ['read', 'write']);
     DeepskyLogServer::tools()->assertRegistered(CreateObservingList::class);
+});
+
+it('offers logging an observation only to a token that may write', function () {
+    $user = User::factory()->create();
+
+    Sanctum::actingAs($user, ['read']);
+    DeepskyLogServer::tools()->assertNotRegistered(CreateObservation::class)->assertNotRegistered(UpdateObservation::class);
+
+    Sanctum::actingAs($user, ['read', 'write']);
+    DeepskyLogServer::tools()->assertRegistered(CreateObservation::class)->assertRegistered(UpdateObservation::class);
 });
 
 it('gives the profile with the observer\'s own equipment only', function () {
@@ -407,4 +419,171 @@ it('renames an own list with a token that may write, keeping its link', function
     DeepskyLogServer::tool(UpdateObservingList::class, ['id' => $list->id, 'name' => 'Flat galaxies'])->assertOk();
     expect($list->fresh()->name)->toBe('Flat galaxies')
         ->and($taken->fresh()->name)->toBe('Friday night');
+});
+
+it('logs a deep-sky observation with a token that may write, the local time stored in UT', function () {
+    mcpObject('M 65');
+    $user = mcpObserver();
+    Sanctum::actingAs($user, ['read', 'write']);
+
+    DeepskyLogServer::tool(CreateObservation::class, [
+        'object'        => 'm65',
+        'night'         => '2026-03-01',
+        'time'          => '23:00',
+        'description'   => "Faint oval glow, brighter core.\n\nM 66 in the same field & mag <12 stars.",
+        'visibility'    => 3,
+        'magnification' => 120,
+        'seeing'        => 2,
+        'class'         => 'B',
+        'mottled'       => true,
+    ])->assertOk()->assertStructuredContent(fn ($json) => $json->where('object', 'M 65')
+        ->where('kind', 'deepsky')
+        ->where('date_ut', '2026-03-01')
+        ->where('time_ut', '22:00:00')
+        ->where('instrument', fn ($name) => str_ends_with($name, 'Dob'))
+        ->has('url')
+        ->etc());
+
+    $observation = Observation::query()->where('observer_username', $user->username)->sole();
+    $details     = DB::table('deepsky_observation_details')->where('observation_id', $observation->id)->first();
+    expect($observation->target_name)->toBe('M 65')
+        ->and($observation->instrument_id)->toBe($user->stdtelescope)
+        ->and($observation->location_id)->toBe($user->stdlocation)
+        ->and($observation->seeing)->toBe(2)
+        ->and($observation->observer_class)->toBe('B')
+        ->and($observation->description)->toContain('<p>Faint oval glow, brighter core.</p>')
+        ->and($observation->description)->toContain('&amp; mag &lt;12 stars.')
+        ->and((int) $details->visibility)->toBe(3)
+        ->and((float) $details->magnification)->toBe(120.0)
+        ->and((int) $details->mottled)->toBe(1)
+        ->and((int) $details->stellar)->toBe(0);
+});
+
+it('takes a time before noon as the morning after the night', function () {
+    mcpObject('M 65');
+    $user = mcpObserver();
+    Sanctum::actingAs($user, ['read', 'write']);
+
+    DeepskyLogServer::tool(CreateObservation::class, ['object' => 'M 65', 'night' => '2026-03-01', 'time' => '01:30', 'description' => 'Seen.'])
+        ->assertOk()
+        ->assertStructuredContent(fn ($json) => $json->where('date_ut', '2026-03-02')->where('time_ut', '00:30:00')->etc());
+});
+
+it('refuses an object below the horizon unless the observer confirmed it', function () {
+    mcpObject('M 65');
+    $user = mcpObserver();
+    Sanctum::actingAs($user, ['read', 'write']);
+    $arguments = ['object' => 'M 65', 'night' => '2026-03-01', 'time' => '10:00', 'description' => 'Seen.'];
+
+    DeepskyLogServer::tool(CreateObservation::class, $arguments)->assertHasErrors();
+    expect(Observation::query()->where('observer_username', $user->username)->exists())->toBeFalse();
+
+    DeepskyLogServer::tool(CreateObservation::class, $arguments + ['below_horizon_ok' => true])
+        ->assertOk()
+        ->assertStructuredContent(fn ($json) => $json->has('warnings', 1)->etc());
+});
+
+it('does not change an observation that is already there', function () {
+    mcpObject('M 65');
+    $user = mcpObserver();
+    Sanctum::actingAs($user, ['read', 'write']);
+    $arguments = ['object' => 'M 65', 'night' => '2026-03-01', 'time' => '23:00', 'description' => 'First.'];
+
+    DeepskyLogServer::tool(CreateObservation::class, $arguments)->assertOk();
+    DeepskyLogServer::tool(CreateObservation::class, ['description' => 'Second.'] + $arguments)->assertHasErrors();
+
+    expect(Observation::query()->where('observer_username', $user->username)->sole()->description)->toContain('First.');
+});
+
+it('refuses to log with a read token, an unknown object or equipment of another observer', function () {
+    mcpObject('M 65');
+    $user  = mcpObserver();
+    $other = InstrumentFactory::new()->create(['name' => 'Somebody elses', 'observer' => 'somebody']);
+    $base  = ['object' => 'M 65', 'night' => '2026-03-01', 'time' => '23:00', 'description' => 'Seen.'];
+
+    Sanctum::actingAs($user, ['read']);
+    DeepskyLogServer::tool(CreateObservation::class, $base)->assertHasErrors();
+
+    Sanctum::actingAs($user, ['read', 'write']);
+    DeepskyLogServer::tool(CreateObservation::class, ['object' => 'Nothing 1'] + $base)->assertHasErrors();
+    DeepskyLogServer::tool(CreateObservation::class, ['instrument_id' => $other->id] + $base)->assertHasErrors();
+    DeepskyLogServer::tool(CreateObservation::class, ['night' => now()->addDays(3)->toDateString()] + $base)->assertHasErrors();
+
+    expect(Observation::query()->where('observer_username', $user->username)->exists())->toBeFalse();
+});
+
+/** An observation of M 65 logged through the tool, on 1 March 2026 at 23:00 in Brussels. */
+function mcpLogged(User $user, array $arguments = []): Observation
+{
+    DeepskyLogServer::tool(CreateObservation::class, $arguments + [
+        'object' => 'M 65', 'night' => '2026-03-01', 'time' => '23:00', 'description' => 'Faint glow.', 'visibility' => 4, 'magnification' => 120, 'seeing' => 3,
+    ])->assertOk();
+
+    return Observation::query()->where('observer_username', $user->username)->latest('id')->first();
+}
+
+it('changes only the given fields of an own observation', function () {
+    mcpObject('M 65');
+    $user = mcpObserver();
+    Sanctum::actingAs($user, ['read', 'write']);
+    $observation = mcpLogged($user);
+
+    DeepskyLogServer::tool(UpdateObservation::class, ['id' => $observation->id, 'visibility' => 2, 'transparency' => 1, 'append_description' => 'Later: the core <brighter>.'])
+        ->assertOk()
+        ->assertStructuredContent(fn ($json) => $json->where('night', '2026-03-01')->where('local_time', '23:00')->etc());
+
+    $observation->refresh();
+    $details = DB::table('deepsky_observation_details')->where('observation_id', $observation->id)->first();
+    expect($observation->description)->toBe('<p>Faint glow.</p><p>Later: the core &lt;brighter&gt;.</p>')
+        ->and($observation->transparency)->toBe(1)
+        ->and($observation->seeing)->toBe(3)
+        ->and($observation->observed_time)->toBe('22:00:00')
+        ->and((int) $details->visibility)->toBe(2)
+        ->and((float) $details->magnification)->toBe(120.0);
+});
+
+it('moves an observation to another time in the same night and clears fields', function () {
+    mcpObject('M 65');
+    $user = mcpObserver();
+    Sanctum::actingAs($user, ['read', 'write']);
+    $observation = mcpLogged($user);
+
+    DeepskyLogServer::tool(UpdateObservation::class, ['id' => $observation->id, 'time' => '01:00', 'clear' => ['seeing', 'magnification']])
+        ->assertOk()
+        ->assertStructuredContent(fn ($json) => $json->where('night', '2026-03-01')->where('date_ut', '2026-03-02')->where('time_ut', '00:00:00')->etc());
+
+    $observation->refresh();
+    expect($observation->seeing)->toBeNull()
+        ->and(DB::table('deepsky_observation_details')->where('observation_id', $observation->id)->value('magnification'))->toBeNull();
+});
+
+it('refuses to change an observation into another kind, below the horizon, or of another observer', function () {
+    mcpObject('M 65');
+    DB::table('planets')->insertOrIgnore(['name' => 'Jupiter', 'slug' => 'jupiter']);
+    $user = mcpObserver();
+    Sanctum::actingAs($user, ['read', 'write']);
+    $observation = mcpLogged($user);
+    $other       = mcpObservation(User::factory()->create(), 'M 65');
+
+    DeepskyLogServer::tool(UpdateObservation::class, ['id' => $observation->id, 'object' => 'Jupiter'])->assertHasErrors(['not of the same kind']);
+    DeepskyLogServer::tool(UpdateObservation::class, ['id' => $observation->id, 'time' => '10:00'])->assertHasErrors(['below the horizon']);
+    DeepskyLogServer::tool(UpdateObservation::class, ['id' => $other->id, 'seeing' => 1])->assertHasErrors(['No observation of yours']);
+    DeepskyLogServer::tool(UpdateObservation::class, ['id' => $observation->id])->assertHasErrors(['Nothing to change']);
+
+    expect($observation->fresh()->observed_time)->toBe('22:00:00')->and($other->fresh()->seeing)->toBeNull();
+
+    Sanctum::actingAs($user, ['read']);
+    DeepskyLogServer::tool(UpdateObservation::class, ['id' => $observation->id, 'seeing' => 1])->assertHasErrors();
+    expect($observation->fresh()->seeing)->toBe(3);
+});
+
+it('refuses a change that makes an observation the duplicate of another', function () {
+    mcpObject('M 65');
+    $user = mcpObserver();
+    Sanctum::actingAs($user, ['read', 'write']);
+    mcpLogged($user);
+    $second = mcpLogged($user, ['time' => '23:30']);
+
+    DeepskyLogServer::tool(UpdateObservation::class, ['id' => $second->id, 'time' => '23:00'])->assertHasErrors(['another observation']);
+    expect($second->fresh()->observed_time)->toBe('22:30:00');
 });

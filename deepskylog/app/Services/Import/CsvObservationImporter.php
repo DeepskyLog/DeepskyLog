@@ -475,7 +475,7 @@ class CsvObservationImporter
      *
      * @return array{string|null, string|null, string|null, string|null}
      */
-    private function resolveObject(string $name): array
+    public function resolveObject(string $name): array
     {
         return $this->resolvedObjects[$name] ??= $this->lookUpObject($name);
     }

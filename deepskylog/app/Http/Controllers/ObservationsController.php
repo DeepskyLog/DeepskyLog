@@ -2706,6 +2706,9 @@ class ObservationsController extends Controller
         // type: the form fills it from the equipment, but it can be changed
         // (zoom eyepieces), and migrated observations have their own.
         $magnification = Observation::normalizeMagnification($validated['magnification'] ?? null);
+        // Planets, the Moon, lunar features, moons and asteroids have no
+        // detail table: the observation keeps it itself
+        $obs->magnification = Observation::magnificationTable($obs->target_type) === 'observations' ? $magnification : null;
         $obs->seeing = $validated['seeing'] ?? null;
         $obs->transparency = $validated['transparency'] ?? null;
         $obs->sqm = isset($validated['sqm']) && $validated['sqm'] !== '' ? round((float) $validated['sqm'], 2) : null;

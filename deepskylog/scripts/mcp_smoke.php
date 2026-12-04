@@ -12,7 +12,8 @@ $kernel->bootstrap();
 $args    = array_values(array_filter(array_slice($argv, 1), fn ($arg) => $arg !== '-v'));
 $verbose = in_array('-v', $argv, true);
 $user    = App\Models\User::where('username', $args[0] ?? 'wim')->firstOrFail();
-// A temporary token that may write, deleted again at the end (with the list it makes).
+// A temporary token that may write, deleted again at the end (with the list
+// and the observation it makes).
 $token = $user->createToken('mcp_smoke', ['read', 'write']);
 
 $id   = 0;
@@ -53,6 +54,9 @@ $calls = [
     ['get-observing-list', ['id' => $list]],
     ['get-catalog-progress', ['catalog' => 'H400', 'limit' => 20]],
     ['list-my-goals', []],
+    ['create-observation', ['object' => 'M 31', 'night' => date('Y-m-d', strtotime('-1 day')), 'time' => '22:00', 'description' => 'Made by mcp_smoke', 'below_horizon_ok' => true]],
+    // on the observation the call above made
+    ['update-observation', fn () => ['id' => App\Models\Observation::where('observer_username', $user->username)->where('description', 'like', '%Made by mcp_smoke%')->value('id'), 'seeing' => 2, 'append_description' => 'Changed by mcp_smoke']],
     ['create-observing-list', ['name' => 'mcp_smoke', 'objects' => ['M 31', 'M 32', 'Nothing 1']]],
     // on the list the call above made
     ['update-observing-list', fn () => ['id' => App\Models\ObservingList::where('owner_user_id', $user->id)->where('name', 'like', 'mcp_smoke%')->value('id'), 'description' => 'Made by mcp_smoke', 'public' => true]],
@@ -69,4 +73,6 @@ foreach ($calls as [$tool, $arguments]) {
 }
 
 App\Models\ObservingList::where('owner_user_id', $user->id)->where('name', 'like', 'mcp_smoke%')->each(fn ($list) => $list->delete());
+// Through the model, so the statistics follow
+App\Models\Observation::where('observer_username', $user->username)->where('description', 'like', '%Made by mcp_smoke%')->each(fn ($observation) => $observation->delete());
 $token->accessToken->delete();

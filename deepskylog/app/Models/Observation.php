@@ -56,6 +56,7 @@ class Observation extends Model
         'sqm',
         'seen_with_observation_id',
         'observer_class',
+        'magnification',
     ];
 
     /**
@@ -425,27 +426,41 @@ class Observation extends Model
     private string|null|false $storedMagnification = false;
 
     /**
+     * The table that holds the magnification of an observation of this kind
+     * of target: the detail table of a deep-sky or comet observation, else
+     * the observation itself (its magnification column, which stays null for
+     * deep-sky and comet observations).
+     */
+    public static function magnificationTable(?string $targetType): string
+    {
+        return match ($targetType) {
+            self::TYPE_DEEPSKY => 'deepsky_observation_details',
+            self::TYPE_COMET => 'comet_observation_details',
+            default => 'observations',
+        };
+    }
+
+    /**
      * Magnification stored with the observation (in deepsky_observation_details
-     * or comet_observation_details), or null when none was given. A value set
-     * on the model (e.g. by a join) is used as it is.
+     * or comet_observation_details, else in its own magnification column), or
+     * null when none was given.
      */
     public function getMagnificationAttribute(): ?string
     {
-        if (array_key_exists('magnification', $this->attributes)) {
-            return $this->attributes['magnification'];
+        $table = self::magnificationTable($this->attributes['target_type'] ?? null);
+        if ($table === 'observations' && array_key_exists('magnification', $this->attributes)) {
+            return self::storedMagnificationValue($this->attributes['magnification']);
         }
         if ($this->storedMagnification !== false) {
             return $this->storedMagnification;
         }
+        if (! $this->exists) {
+            return null;
+        }
 
-        $table = match ($this->attributes['target_type'] ?? null) {
-            self::TYPE_DEEPSKY => 'deepsky_observation_details',
-            self::TYPE_COMET => 'comet_observation_details',
-            default => null,
-        };
-        $value = $table !== null && $this->exists
-            ? DB::table($table)->where('observation_id', $this->getKey())->value('magnification')
-            : null;
+        $value = $table === 'observations'
+            ? DB::table('observations')->where('id', $this->getKey())->value('magnification')
+            : DB::table($table)->where('observation_id', $this->getKey())->value('magnification');
 
         return $this->storedMagnification = self::storedMagnificationValue($value);
     }
@@ -461,24 +476,17 @@ class Observation extends Model
     {
         $byTable = [];
         foreach ($observations as $observation) {
+            $table = self::magnificationTable($observation->attributes['target_type'] ?? null);
             if (! $observation->exists || $observation->storedMagnification !== false
-                || array_key_exists('magnification', $observation->attributes)) {
+                || ($table === 'observations' && array_key_exists('magnification', $observation->attributes))) {
                 continue;
             }
-            $table = match ($observation->attributes['target_type'] ?? null) {
-                self::TYPE_DEEPSKY => 'deepsky_observation_details',
-                self::TYPE_COMET => 'comet_observation_details',
-                default => null,
-            };
-            if ($table === null) {
-                $observation->storedMagnification = null;
-            } else {
-                $byTable[$table][$observation->getKey()] = $observation;
-            }
+            $byTable[$table][$observation->getKey()] = $observation;
         }
 
         foreach ($byTable as $table => $models) {
-            $values = DB::table($table)->whereIn('observation_id', array_keys($models))->pluck('magnification', 'observation_id');
+            $key = $table === 'observations' ? 'id' : 'observation_id';
+            $values = DB::table($table)->whereIn($key, array_keys($models))->pluck('magnification', $key);
             foreach ($models as $id => $observation) {
                 $observation->storedMagnification = self::storedMagnificationValue($values->get($id));
             }

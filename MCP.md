@@ -10,17 +10,18 @@ Claude acts as you, with the rights of a personal access token you make
 yourself. It sees your own observations, equipment, locations, lists and
 goals, and everything DeepskyLog shows publicly. It never sees other
 observers' private data, and it cannot change or delete anything. The
-exceptions are creating an observing list and changing the description of
-one of your own lists or making it public or private, and only with a token
-that has the `write` permission.
+exceptions are logging a new observation, changing one of your own
+observations, creating an observing list and changing the name, description
+or publicity of one of your own lists, and only with a token that has the
+`write` permission.
 
 ## 1. Make an access token
 
 1. Log in to DeepskyLog and open **API tokens** in the user menu
    (`/user/api-tokens`).
 2. Give the token a name, for instance `Claude`.
-3. Leave **read** ticked. Also tick **write** if Claude may create observing
-   lists and change their descriptions and publicity for you.
+3. Leave **read** ticked. Also tick **write** if Claude may log and change
+   observations, create observing lists and change your lists for you.
 4. Copy the token right away. DeepskyLog shows it only once.
 
 Treat the token like a password. If it leaks, delete it on the same page and
@@ -38,7 +39,7 @@ claude mcp add --transport http --scope user deepskylog \
 
 `--scope user` makes DeepskyLog available in every project. Leave it out to
 add it to the current project only. Check the connection with `/mcp` inside
-Claude Code: `deepskylog` should be listed as connected, with 12 tools, or 13
+Claude Code: `deepskylog` should be listed as connected, with 13 tools, or 17
 with a write token.
 
 ### Claude Desktop
@@ -181,6 +182,52 @@ description removes it. A new name may not be that of another of your lists;
 the link to the list stays the same. Making a public list private ends the subscriptions
 of other observers to it.
 
+### Logging an observation (write token only)
+
+- "Log M 51 for last night at 23:40: easily seen with direct vision at 150x,
+  two cores, a hint of the spiral arm. Seeing was good."
+- "I saw Jupiter at 01:15 this morning with my 4-inch refractor and the 9 mm
+  eyepiece. Log it: the GRS was on the central meridian."
+- "Log M 101 for 12 March from the Ardennes site: not seen, sky too bright."
+
+Claude writes down your own words, shows you what it will save and asks
+before it logs the observation *(create-observation)*. Give the night as the
+evening date and the local time at the location: a time before noon is the
+morning after that evening. Without a location or telescope, your standard
+ones are used; name an eyepiece, lens or filter to add it. For a deep-sky
+object Claude can also save the visibility (from "very simple, prominent
+object" to "definitely not seen"), the magnification and whether it looked
+stellar, extended, resolved or mottled; for any observation the seeing,
+transparency, SQM, limiting magnitude and your class (A, B or C).
+
+DeepskyLog checks the observation as the observation form does: an object
+below the horizon of the location at that moment is refused until you
+confirm the night, time and location are right, and an observation of the
+same object at the same moment with the same telescope is reported instead
+of saved twice. Add a drawing on the site: the answer has the link to the
+observation.
+
+### Changing an observation (write token only)
+
+- "In my observation of M 51 of last night, the time was 23:10, not 23:40."
+- "Add to my observation of NGC 891: the dust lane was visible with averted
+  vision at 200x."
+- "Change the visibility of my last M 101 observation to not seen, and
+  remove the filter."
+- "My observations of 14 March were made from the Ardennes site, not from
+  home. Change the location of all of them."
+
+Claude shows you what will change and asks before it changes an observation
+*(update-observation)*. Only the fields you name change. A new time stays in
+the same night, and a new location keeps the local time. Claude can replace
+the description with your new text, which loses its bold, lists and other
+formatting, or add a paragraph at its end. The object can only become
+another object of the same kind; for another kind, delete the observation on
+the site and log it again. The horizon check and the check for a second
+observation of the same object, moment and telescope apply here too. Only
+your own observations can be changed, and Claude can't delete them or
+change their drawing.
+
 ## 4. Questions that combine tools
 
 Claude is most useful when it chains several tools together:
@@ -208,7 +255,10 @@ Claude is most useful when it chains several tools together:
   easy, and above 1 very easy. Claude knows this scale and explains it.
 - Answers contain links to the DeepskyLog pages. Ask Claude for the link when
   you want to read more or edit something.
-- Claude can't log observations or change your data. Do that on the site.
+- Apart from logging and changing observations and creating and changing
+  your observing lists (with a write token), Claude can't change your data.
+  Delete observations, add drawings and change equipment and locations on
+  the site.
 - There is a limit of 60 requests a minute and 600 an hour. A long question
   can use a dozen requests.
 - To stop Claude's access, delete the token on `/user/api-tokens`.

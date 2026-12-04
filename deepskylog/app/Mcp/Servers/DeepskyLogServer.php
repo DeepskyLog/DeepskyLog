@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Servers;
 
+use App\Mcp\Tools\CreateObservation;
 use App\Mcp\Tools\CreateObservingList;
 use App\Mcp\Tools\GetCatalogProgress;
 use App\Mcp\Tools\GetMyProfile;
@@ -16,6 +17,7 @@ use App\Mcp\Tools\ListMyInstrumentSets;
 use App\Mcp\Tools\ListMyObservations;
 use App\Mcp\Tools\ListMyObservingLists;
 use App\Mcp\Tools\SearchObjects;
+use App\Mcp\Tools\UpdateObservation;
 use App\Mcp\Tools\UpdateObservingList;
 use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Attributes\Instructions;
@@ -26,8 +28,9 @@ use Laravel\Mcp\Server\Attributes\Version;
  * The MCP server of DeepskyLog (/mcp, routes/ai.php): an AI assistant the
  * observer connects with a personal access token reads their own data and
  * DeepskyLog's calculations through these tools. The tools read; only
- * CreateObservingList and UpdateObservingList write, and only
- * with a token that has the 'write' permission.
+ * CreateObservation, UpdateObservation, CreateObservingList and
+ * UpdateObservingList write, and only with a token that has the 'write'
+ * permission.
  */
 #[Name('DeepskyLog')]
 #[Version('1.0.0')]
@@ -56,6 +59,8 @@ class DeepskyLogServer extends Server
         GetObservingList::class,
         GetCatalogProgress::class,
         ListMyGoals::class,
+        CreateObservation::class,
+        UpdateObservation::class,
         CreateObservingList::class,
         UpdateObservingList::class,
     ];

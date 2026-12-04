@@ -253,7 +253,7 @@ trait SavesImportedObservations
      * an instrument matches too, after one with the same instrument: it gets
      * the instrument of the file.
      */
-    private function findExistingObservation(string $targetType, string $targetKey, string $observedOn, ?string $observedTime, ?int $instrumentId): ?Observation
+    public function findExistingObservation(string $targetType, string $targetKey, string $observedOn, ?string $observedTime, ?int $instrumentId): ?Observation
     {
         $base = fn() => Observation::query()
             ->where(fn($q) => $q->where('observer_user_id', $this->user->id)
