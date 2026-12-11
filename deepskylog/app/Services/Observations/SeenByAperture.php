@@ -47,8 +47,8 @@ class SeenByAperture
 
     public const MIN_SKY_VALUES = 3;
 
-    /** Bump when the shape of the cached result changes. */
-    private const VERSION = 1;
+    /** Bump when the shape of the cached result changes, or what it counts (2: a "naked eye" above 10 mm is not one). */
+    private const VERSION = 2;
 
     /**
      * The classes with observers, from the naked eye to large, and the sky

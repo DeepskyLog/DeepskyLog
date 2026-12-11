@@ -1002,8 +1002,10 @@ class OalObservationImporter
      */
     private function resolveOrCreateNakedEyeInstrument(ImportResult $result, int $row): ?int
     {
+        // Not binoculars stored with the wrong type (Instrument::isNakedEye())
         $inst = Instrument::where('user_id', $this->user->id)
             ->where('instrument_type_id', self::NAKED_EYE_TYPE)
+            ->where(fn ($query) => $query->whereNull('aperture_mm')->orWhere('aperture_mm', '<=', Instrument::NAKED_EYE_MAX_APERTURE_MM))
             ->orderByDesc('active')
             ->orderBy('id')
             ->first();

@@ -2,6 +2,7 @@
 
 namespace App\Services\Observations;
 
+use App\Models\Instrument;
 use App\Models\Observation;
 use App\Models\SuspectObservation;
 use App\Services\LocationSkyHistory;
@@ -26,16 +27,19 @@ use Illuminate\Support\Facades\DB;
  * reach of a star limit of the aperture under a very dark sky
  * (plausibleSql()): magnitudes of 20 to 22 (central stars of planetary
  * nebulae) "seen" with 200 mm would otherwise top the ranking. The naked eye
- * counts as an aperture of NAKED_EYE_MM, whatever its instrument stores (7
- * to 30 mm); another instrument below MIN_APERTURE_MM is a typing error (6
- * for 6 inch). The sky is the SQM or NELM of the observation, else,
+ * (its type and at most Instrument::NAKED_EYE_MAX_APERTURE_MM, nakedEyeSql())
+ * counts as an aperture of NAKED_EYE_MM, whatever its instrument stores (6 to
+ * 10 mm); a "naked eye" with a larger aperture is binoculars or a finder
+ * stored with the wrong type and counts with its aperture
+ * (instruments:repair-naked-eye corrects them); another instrument below
+ * MIN_APERTURE_MM is a typing error (6 for 6 inch). The sky is the SQM or NELM of the observation, else,
  * when it has neither, that of its location; values outside
  * LocationSkyHistory::SQM_RANGE / NELM_RANGE are typing errors.
  */
 class ApertureRecords
 {
     /** instrument_types.name of the naked eye (the id differs between databases). */
-    public const NAKED_EYE_TYPE = 'Naked Eye';
+    public const NAKED_EYE_TYPE = Instrument::NAKED_EYE_TYPE;
 
     /** The aperture of the naked eye: the pupil of a dark-adapted eye. */
     public const NAKED_EYE_MM = 7;
@@ -93,6 +97,9 @@ class ApertureRecords
     /** How long the ranking stays fresh, and then stale while it is recomputed. */
     public const CACHE_SECONDS = [3600, 86400];
 
+    /** Raised when what the rankings count changes, so the cached ones are not shown. */
+    private const CACHE_VERSION = 2;
+
     /**
      * The records of one deep-sky object (its canonical name): the seen
      * observation with the smallest aperture and those under the brightest
@@ -129,7 +136,21 @@ class ApertureRecords
     {
         $limit = self::limitFrom($limit);
 
-        return Cache::flexible("aperture_records:objects:{$limit}", self::CACHE_SECONDS, fn () => $this->computeRanking($limit));
+        return Cache::flexible(self::rankingKey('objects', $limit), self::CACHE_SECONDS, fn () => $this->computeRanking($limit));
+    }
+
+    private static function rankingKey(string $kind, int|string $limit): string
+    {
+        return 'aperture_records:v'.self::CACHE_VERSION.":{$kind}:{$limit}";
+    }
+
+    /** Forget the cached rankings, after instruments were corrected. */
+    public static function forgetRankings(): void
+    {
+        foreach ([...array_keys(self::LIMITS), self::ALL] as $limit) {
+            Cache::forget(self::rankingKey('objects', $limit));
+            Cache::forget(self::rankingKey('observers', $limit));
+        }
     }
 
     /**
@@ -143,7 +164,7 @@ class ApertureRecords
     {
         $limit = self::limitFrom($limit);
 
-        return Cache::flexible("aperture_records:observers:{$limit}", self::CACHE_SECONDS, fn () => $this->computeObservers($limit));
+        return Cache::flexible(self::rankingKey('observers', $limit), self::CACHE_SECONDS, fn () => $this->computeObservers($limit));
     }
 
     /**
@@ -205,7 +226,7 @@ class ApertureRecords
         return $this->restrict(Observation::query())
             ->select('observations.*')
             ->selectRaw(self::apertureSql().' AS record_aperture_mm')
-            ->selectRaw("CASE WHEN instrument_types.name = '".self::NAKED_EYE_TYPE."' THEN 1 ELSE 0 END AS record_naked_eye")
+            ->selectRaw(self::nakedEyeSql().' AS record_naked_eye')
             ->selectRaw(self::skySql('sqm').' AS record_sqm')
             ->selectRaw(self::skySql('nelm').' AS record_nelm')
             ->selectRaw('CASE WHEN '.self::ownSkySql().' THEN 0 ELSE 1 END AS record_sky_from_location');
@@ -259,16 +280,22 @@ class ApertureRecords
             .' AND deepsky_observation_details.visibility = '.(int) Observation::VISIBILITY_NOT_SEEN.')';
     }
 
-    /** Whether the instrument is the naked eye. */
+    /** Whether the instrument is the naked eye (Instrument::isNakedEye()). */
     public static function nakedEyeSql(): string
     {
-        return "CASE WHEN instrument_types.name = '".self::NAKED_EYE_TYPE."' THEN 1 ELSE 0 END";
+        return 'CASE WHEN '.self::nakedEyeCondition().' THEN 1 ELSE 0 END';
+    }
+
+    private static function nakedEyeCondition(): string
+    {
+        return "(instrument_types.name = '".self::NAKED_EYE_TYPE."'"
+            .' AND (instruments.aperture_mm IS NULL OR instruments.aperture_mm <= '.Instrument::NAKED_EYE_MAX_APERTURE_MM.'))';
     }
 
     /** The aperture in mm, the naked eye as NAKED_EYE_MM; null when unknown. */
     public static function apertureSql(): string
     {
-        return "CASE WHEN instrument_types.name = '".self::NAKED_EYE_TYPE."' THEN ".self::NAKED_EYE_MM
+        return 'CASE WHEN '.self::nakedEyeCondition().' THEN '.self::NAKED_EYE_MM
             .' WHEN instruments.aperture_mm >= '.self::MIN_APERTURE_MM.' THEN instruments.aperture_mm END';
     }
 
@@ -400,7 +427,7 @@ class ApertureRecords
             ->select('observations.id', 'observations.observer_username', 'observations.observed_on', "{$column} AS record_group",
                 'objects.name', 'objects.slug', 'objects.type', 'objects.mag')
             ->selectRaw(self::apertureSql().' AS aperture_mm')
-            ->selectRaw("CASE WHEN instrument_types.name = '".self::NAKED_EYE_TYPE."' THEN 1 ELSE 0 END AS naked_eye")
+            ->selectRaw(self::nakedEyeSql().' AS naked_eye')
             ->orderBy('aperture_mm')
             ->orderBy('observations.observed_on')
             ->orderBy('observations.id')

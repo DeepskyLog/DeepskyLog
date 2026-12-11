@@ -11,6 +11,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
@@ -225,6 +226,16 @@ class CreateInstrument extends Component
             'photo' => 'nullable|image',
             'description' => 'nullable|string',
         ]);
+
+        // The naked eye is a pupil of a few mm: a larger aperture is binoculars
+        // or a finder with the wrong type, which the aperture records would
+        // count as the naked eye (Instrument::isNakedEye()).
+        if (InstrumentType::whereKey($data['instrument_type_id'])->value('name') === Instrument::NAKED_EYE_TYPE
+            && (float) $data['aperture_mm'] * (Auth::user()->showInches ? 25.4 : 1) > Instrument::NAKED_EYE_MAX_APERTURE_MM) {
+            throw ValidationException::withMessages([
+                'aperture_mm' => __('The naked eye has an aperture of at most :mm mm. Choose Binoculars or Finderscope as the type.', ['mm' => Instrument::NAKED_EYE_MAX_APERTURE_MM]),
+            ]);
+        }
 
         $photoPath = null;
         if ($this->photo) {

@@ -68,7 +68,7 @@ it('counts per aperture class the observers who saw an object and those who did 
     seenByApertureObservation($a, 203, 'M 51', true);
     seenByApertureObservation($b, 200, 'M 51', true);
     // The naked eye is a class of its own
-    seenByApertureObservation($c, 30, 'M 51', false, ApertureRecords::NAKED_EYE_TYPE);
+    seenByApertureObservation($c, 7, 'M 51', false, ApertureRecords::NAKED_EYE_TYPE);
 
     $result = (new SeenByAperture)->forObject('M 51');
     $small = seenByApertureClass($result, 'small');

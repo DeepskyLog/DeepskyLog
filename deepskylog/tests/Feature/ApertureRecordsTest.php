@@ -68,8 +68,16 @@ it('finds the smallest aperture with which an object was seen, leaving out doubt
     expect($record->id)->toBe($suspect->id)
         ->and((float) $record->record_aperture_mm)->toBe(35.0);
 
+    // A "naked eye" of 30 mm is a finder or binoculars with the wrong type:
+    // it counts with its aperture, not as the naked eye
+    $wrongType = apertureRecordsObservation($user, apertureRecordsInstrument($user, 30, ApertureRecords::NAKED_EYE_TYPE), 'M 51', '2024-02-02');
+    $record = (new ApertureRecords)->forObject('M 51')['aperture'];
+    expect($record->id)->toBe($wrongType->id)
+        ->and((float) $record->record_aperture_mm)->toBe(30.0)
+        ->and((bool) $record->record_naked_eye)->toBeFalse();
+
     // The naked eye counts as a 7 mm pupil, whatever its instrument stores
-    $eye = apertureRecordsObservation($user, apertureRecordsInstrument($user, 30, ApertureRecords::NAKED_EYE_TYPE), 'M 51', '2024-02-01');
+    $eye = apertureRecordsObservation($user, apertureRecordsInstrument($user, 6, ApertureRecords::NAKED_EYE_TYPE), 'M 51', '2024-02-01');
     $record = (new ApertureRecords)->forObject('M 51')['aperture'];
     expect($record->id)->toBe($eye->id)
         ->and((float) $record->record_aperture_mm)->toBe(7.0)

@@ -79,6 +79,16 @@ class Instrument extends Model
     /** The instrument type of binoculars, used with both eyes. */
     public const BINOCULARS_TYPE = 'Binoculars';
 
+    /** The instrument type of the naked eye (the id differs between databases). */
+    public const NAKED_EYE_TYPE = 'Naked Eye';
+
+    /**
+     * The largest aperture (mm) of the naked eye: a dark-adapted pupil is 5
+     * to 8 mm. A "naked eye" with a larger aperture is binoculars or a
+     * finder stored with the wrong type (an Omegon 20x80 of 80 mm).
+     */
+    public const NAKED_EYE_MAX_APERTURE_MM = 10;
+
     /**
      * The exit pupil (mm) assumed for binoculars without a magnification, as
      * of 10x50 binoculars.
@@ -102,6 +112,13 @@ class Instrument extends Model
     public function isBinocular(): bool
     {
         return $this->instrument_type?->name === self::BINOCULARS_TYPE;
+    }
+
+    /** Whether this is the naked eye: of that type and at most NAKED_EYE_MAX_APERTURE_MM. */
+    public function isNakedEye(): bool
+    {
+        return $this->instrument_type?->name === self::NAKED_EYE_TYPE
+            && ($this->aperture_mm === null || (float) $this->aperture_mm <= self::NAKED_EYE_MAX_APERTURE_MM);
     }
 
     public function sluggable(): array
