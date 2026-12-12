@@ -5,12 +5,14 @@ namespace App\Livewire;
 use App\Models\Location;
 use App\Models\ObservingList;
 use App\Services\NightWindow;
+use App\Services\ObjectSources;
 use App\Services\ObservingListTimes;
 use App\Support\EphemerisDate;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -21,6 +23,9 @@ use Livewire\Component;
  * sees the times
  * ObservingListTimes proposes, and saves them in the list (its owner) or as a
  * new list (any observer who makes lists). The owner can also remove them.
+ * Other catalogs and lists (`sources`, keys of ObjectSources) are planned
+ * together with the list; their objects with a time are only saved in a new
+ * list.
  */
 class ObservingListTimesPanel extends Component
 {
@@ -46,6 +51,18 @@ class ObservingListTimesPanel extends Component
     public int $gap = ObservingListTimes::MINUTES_BETWEEN;
 
     public string $newName = '';
+
+    /** @var list<string> other catalogs and lists to plan with the list: 'catalog:<name>' or 'list:<id>' */
+    public array $sources = [];
+
+    /** @var array{0: string, 1: array{names: list<string>, labels: list<string>}}|array{} */
+    private array $sourceCache = [];
+
+    /** Leave out the deep-sky objects the observer has seen. */
+    public bool $skipSeen = false;
+
+    /** @var array<string, true>|null */
+    private ?array $seenCache = null;
 
     /** Whether the proposed times are shown. */
     public bool $showProposal = false;
@@ -103,12 +120,12 @@ class ObservingListTimesPanel extends Component
     public function propose(): void
     {
         $this->validate();
-        $this->showProposal = true;
+        $this->showProposal = $this->validateObjectCount();
     }
 
     public function save()
     {
-        abort_unless($this->isOwner, 403);
+        abort_unless($this->isOwner && $this->sources === [], 403);
         $list     = $this->list();
         $proposal = $this->proposal();
         if ($proposal === null) {
@@ -130,7 +147,7 @@ class ObservingListTimesPanel extends Component
             return null;
         }
 
-        $list = ObservingListTimes::saveAsNew($user, $this->list(), $this->location(), $proposal, Str::limit(trim($this->newName), 250, ''));
+        $list = ObservingListTimes::saveAsNew($user, $this->list(), $this->location(), $proposal, Str::limit(trim($this->newName), 250, ''), $this->sourceObjects()['labels']);
         session()->flash('success', __('Observing list created with :count object(s).', ['count' => $list->items()->count()]));
 
         return redirect()->route('observing-list.show', $list);
@@ -157,7 +174,73 @@ class ObservingListTimesPanel extends Component
             'minutes'     => ['required', 'integer', 'min:1', 'max:60'],
             'gap'         => ['required', 'integer', 'min:0', 'max:30'],
             'newName'     => ['nullable', 'string', 'max:250'],
+            'sources'     => ['array', 'max:'.ObservingListTimes::MAX_SOURCES],
+            'sources.*'   => ['string', Rule::in(array_keys($this->sourceOptions()))],
         ];
+    }
+
+    /**
+     * Too many objects to plan at once: the list's and those of the sources.
+     */
+    protected function validateObjectCount(): bool
+    {
+        $count = count(ObservingListTimes::names($this->list(), $this->sourceObjects()['names']));
+        if ($count > ObservingListTimes::MAX_OBJECTS) {
+            $this->addError('sources', __('These catalogs and lists hold :count objects; at most :max can be planned at once. Choose fewer or smaller ones.', [
+                'count' => $count, 'max' => ObservingListTimes::MAX_OBJECTS,
+            ]));
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * The objects of the chosen sources, read once per request.
+     *
+     * @return array{names: list<string>, labels: list<string>}
+     */
+    private function sourceObjects(): array
+    {
+        $key = implode('|', $this->sources);
+        if (($this->sourceCache[0] ?? null) !== $key) {
+            $this->sourceCache = [$key, $this->sources === []
+                ? ['names' => [], 'labels' => []]
+                : ObservingListTimes::sources($this->sources, Auth::user(), $this->list())];
+        }
+
+        return $this->sourceCache[1];
+    }
+
+    /**
+     * The objects to leave out: the deep-sky objects the observer has seen,
+     * when asked.
+     *
+     * @return array<string, true>
+     */
+    private function skip(): array
+    {
+        if (! $this->skipSeen || ! Auth::user()) {
+            return [];
+        }
+
+        return $this->seenCache ??= ObservingListTimes::seenObjects(Auth::user());
+    }
+
+    /**
+     * The catalogs and the observer's own and subscribed lists but this one.
+     *
+     * @return array<string, string>
+     */
+    private function sourceOptions(): array
+    {
+        return ObjectSources::options(Auth::user())
+            ->reject(fn (array $source) => $source['key'] === 'list:'.$this->listId)
+            ->mapWithKeys(fn (array $source) => [$source['key'] => $source['type'] === 'catalog'
+                ? __('Catalog: :name', ['name' => $source['label']])
+                : __('Observing list: :name', ['name' => $source['label']])])
+            ->all();
     }
 
     /**
@@ -166,7 +249,10 @@ class ObservingListTimesPanel extends Component
     private function proposal(): ?array
     {
         $this->validate();
-        $proposal = ObservingListTimes::propose($this->list(), $this->location(), $this->night, $this->from ?: null, $this->until ?: null, (float) $this->minAltitude, $this->minutes, $this->gap);
+        if (! $this->validateObjectCount()) {
+            return null;
+        }
+        $proposal = ObservingListTimes::propose($this->list(), $this->location(), $this->night, $this->from ?: null, $this->until ?: null, (float) $this->minAltitude, $this->minutes, $this->gap, $this->sourceObjects()['names'], $this->skip());
         if ($proposal === null) {
             $this->addError('from', __('It does not get dark during this night at this location: choose the hours.'));
         }
@@ -218,7 +304,7 @@ class ObservingListTimesPanel extends Component
 
         $proposal = null;
         if ($this->showProposal && $location && ! $this->getErrorBag()->any()) {
-            $proposal = ObservingListTimes::propose($list, $location, $this->night, $this->from ?: null, $this->until ?: null, (float) $this->minAltitude, $this->minutes, $this->gap);
+            $proposal = ObservingListTimes::propose($list, $location, $this->night, $this->from ?: null, $this->until ?: null, (float) $this->minAltitude, $this->minutes, $this->gap, $this->sourceObjects()['names'], $this->skip());
         }
 
         return view('livewire.observing-list-times-panel', [
@@ -230,6 +316,7 @@ class ObservingListTimesPanel extends Component
             'plannedNight'    => $list->planned_night && $list->hasPlannedTimes() ? $list->planned_night : null,
             'defaultName'     => preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->night) ? ObservingListTimes::newListName($list, $this->night) : '',
             'canCreate'       => (bool) Auth::user()?->can('create', ObservingList::class),
+            'sourceOptions'   => $this->sourceOptions(),
         ]);
     }
 }

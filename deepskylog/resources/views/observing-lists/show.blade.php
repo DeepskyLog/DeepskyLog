@@ -281,6 +281,7 @@
                         $exportOalBase = route('observing-list.export.oal', $list);
                         $exportStellariumBase = route('observing-list.export.stellarium', $list);
                         $exportPifinderBase = route('observing-list.export.pifinder', $list);
+                        $exportTimedOption = $list->hasPlannedTimes();
                     @endphp
 
                     <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
@@ -387,7 +388,7 @@
                                         @endif
                                     </form>
                                 @endif
-                                <div class="ml-auto flex items-center gap-2" x-data="{ open: false }" x-cloak>
+                                <div class="ml-auto flex items-center gap-2" x-data="{ open: false, timed: @js($exportTimedOption), exportUrl(base) { return this.timed ? base + '?timed=1' : base } }" x-cloak>
                                     @auth
                                         @include('object-sets.link', ['params' => ['source' => 'list', 'list' => $list->slug]])
                                         @include('object-report.link', ['params' => ['source' => 'list', 'list' => $list->slug]])
@@ -406,23 +407,29 @@
                                             class="origin-top-right absolute right-0 mt-2 w-56 rounded-md shadow-lg bg-gray-800 ring-1 ring-black ring-opacity-5 focus:outline-none z-50"
                                             style="display:none;">
                                             <div class="py-1 text-sm text-gray-100" role="menu" aria-orientation="vertical">
-                                                <a href="{{ $exportNamesBase }}" target="_blank" rel="nofollow noopener noreferrer"
+                                                @if ($exportTimedOption)
+                                                    <label class="flex items-center gap-2 px-4 py-2 border-b border-gray-700 cursor-pointer">
+                                                        <input type="checkbox" x-model="timed" class="rounded border-gray-600 bg-gray-900 text-indigo-600 focus:ring-indigo-500">
+                                                        <span>{{ __('Only the objects with a time') }}</span>
+                                                    </label>
+                                                @endif
+                                                <a href="{{ $exportNamesBase }}" :href="exportUrl(@js($exportNamesBase))" target="_blank" rel="nofollow noopener noreferrer"
                                                     class="block px-4 py-2 hover:bg-gray-700" role="menuitem">{{ __('Export names (PDF)') }}</a>
-                                                <a href="{{ $exportTableBase }}" target="_blank" rel="nofollow noopener noreferrer"
+                                                <a href="{{ $exportTableBase }}" :href="exportUrl(@js($exportTableBase))" target="_blank" rel="nofollow noopener noreferrer"
                                                     class="block px-4 py-2 hover:bg-gray-700" role="menuitem">{{ __('Export table (PDF)') }}</a>
-                                                <a href="{{ $exportArgoBase }}" target="_blank" rel="nofollow noopener noreferrer"
+                                                <a href="{{ $exportArgoBase }}" :href="exportUrl(@js($exportArgoBase))" target="_blank" rel="nofollow noopener noreferrer"
                                                     class="block px-4 py-2 hover:bg-gray-700" role="menuitem">{{ __('Export Argo Navis') }}</a>
-                                                <a href="{{ $exportSkylistBase }}" target="_blank" rel="nofollow noopener noreferrer"
+                                                <a href="{{ $exportSkylistBase }}" :href="exportUrl(@js($exportSkylistBase))" target="_blank" rel="nofollow noopener noreferrer"
                                                     class="block px-4 py-2 hover:bg-gray-700" role="menuitem">{{ __('Export SkySafari (.skylist)') }}</a>
-                                                <a href="{{ $exportStxtBase }}" target="_blank" rel="nofollow noopener noreferrer"
+                                                <a href="{{ $exportStxtBase }}" :href="exportUrl(@js($exportStxtBase))" target="_blank" rel="nofollow noopener noreferrer"
                                                     class="block px-4 py-2 hover:bg-gray-700" role="menuitem">{{ __('Export SkyTools (.txt)') }}</a>
-                                                <a href="{{ $exportApdBase }}" target="_blank" rel="nofollow noopener noreferrer"
+                                                <a href="{{ $exportApdBase }}" :href="exportUrl(@js($exportApdBase))" target="_blank" rel="nofollow noopener noreferrer"
                                                     class="block px-4 py-2 hover:bg-gray-700" role="menuitem">{{ __('Export AstroPlanner (.apd)') }}</a>
-                                                <a href="{{ $exportStellariumBase }}" target="_blank" rel="nofollow noopener noreferrer"
+                                                <a href="{{ $exportStellariumBase }}" :href="exportUrl(@js($exportStellariumBase))" target="_blank" rel="nofollow noopener noreferrer"
                                                     class="block px-4 py-2 hover:bg-gray-700" role="menuitem">{{ __('Export Stellarium (.sol)') }}</a>
-                                                <a href="{{ $exportPifinderBase }}" target="_blank" rel="nofollow noopener noreferrer"
+                                                <a href="{{ $exportPifinderBase }}" :href="exportUrl(@js($exportPifinderBase))" target="_blank" rel="nofollow noopener noreferrer"
                                                     class="block px-4 py-2 hover:bg-gray-700" role="menuitem">{{ __('Export PiFinder (.pifinder)') }}</a>
-                                                <a href="{{ $exportOalBase }}" target="_blank" rel="nofollow noopener noreferrer"
+                                                <a href="{{ $exportOalBase }}" :href="exportUrl(@js($exportOalBase))" target="_blank" rel="nofollow noopener noreferrer"
                                                     class="block px-4 py-2 hover:bg-gray-700" role="menuitem">{{ __('Export OAL') }}</a>
                                             </div>
                                         </div>

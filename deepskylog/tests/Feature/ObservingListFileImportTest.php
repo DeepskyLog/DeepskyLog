@@ -474,6 +474,60 @@ it('exports a list in the native format of the PiFinder', function () {
         ->and($objects[5])->toBe(['name' => 'Jupiter', 'obj_type' => 'Pla', 'ra' => 0.0, 'dec' => 0.0]);
 });
 
+/** Items of the test list, some with a planned moment (UTC), in a list planned for a night in Brussels. */
+function olfiPlannedItems($test, array $items): void
+{
+    $test->list->update(['planned_night' => '2026-12-12', 'planned_timezone' => 'Europe/Brussels']);
+    $i = 0;
+    foreach ($items as $name => $at) {
+        $test->list->items()->create([
+            'object_name' => $name, 'source_mode' => 'manual', 'added_by_user_id' => $test->owner->id,
+            'sort_order' => $i++, 'planned_at' => $at, 'item_description' => $name === 'B 33' ? 'Use the H-beta' : null,
+        ]);
+    }
+}
+
+it('exports only the objects with a time of a planned list when asked, in time order', function () {
+    olfiPlannedItems($this, ['NGC 7000' => '2026-12-12 20:15:00', 'M 31' => null, 'B 33' => '2026-12-12 19:30:00', 'Jupiter' => null]);
+
+    $all = $this->actingAs($this->owner)->get(route('observing-list.export.pifinder', $this->list))->assertOk();
+    $objects = json_decode($all->streamedContent(), true, 512, JSON_THROW_ON_ERROR)['objects'];
+    // The objects with a time first, in time order, the time at the start of the notes.
+    expect(array_column($objects, 'name'))->toBe(['B 33', 'NGC 7000', 'M 31', 'Jupiter'])
+        ->and($objects[0]['notes'])->toBe('20:30 – Use the H-beta')
+        ->and($objects[1]['notes'])->toBe('21:15')
+        ->and($objects[2])->not->toHaveKey('notes');
+
+    $timed = $this->get(route('observing-list.export.pifinder', [$this->list, 'timed' => 1]))->assertOk();
+    expect(array_column(json_decode($timed->streamedContent(), true, 512, JSON_THROW_ON_ERROR)['objects'], 'name'))
+        ->toBe(['B 33', 'NGC 7000']);
+
+    // The other exports too.
+    $names = $this->get(route('observing-list.export.stxt', [$this->list, 'timed' => 1]))->assertOk();
+    expect($names->streamedContent())->toBe("B 33\nNGC 7000\n");
+});
+
+it('ignores the option to export only the objects with a time for a list without times', function () {
+    foreach (['NGC 7000', 'M 31'] as $i => $name) {
+        $this->list->items()->create([
+            'object_name' => $name, 'source_mode' => 'manual', 'added_by_user_id' => $this->owner->id, 'sort_order' => $i,
+        ]);
+    }
+
+    $response = $this->actingAs($this->owner)->get(route('observing-list.export.stxt', [$this->list, 'timed' => 1]))->assertOk();
+    expect(collect(explode("\n", trim($response->streamedContent())))->sort()->values()->all())->toBe(['M 31', 'NGC 7000']);
+});
+
+it('offers the option to export only the objects with a time on the page of a planned list', function () {
+    $this->actingAs($this->owner)->get(route('observing-list.show', $this->list))->assertOk()
+        ->assertDontSee('Only the objects with a time');
+
+    olfiPlannedItems($this, ['NGC 7000' => '2026-12-12 20:15:00', 'M 31' => null]);
+
+    $this->get(route('observing-list.show', $this->list))->assertOk()
+        ->assertSee('Only the objects with a time');
+});
+
 it('only exports a private list for the PiFinder for its owner', function () {
     $this->list->update(['public' => false]);
 

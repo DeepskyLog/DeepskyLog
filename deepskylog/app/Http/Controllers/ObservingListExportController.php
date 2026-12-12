@@ -8,6 +8,7 @@ use App\Services\Import\OalSchemaValidator;
 use App\Services\Oal\OalWriter;
 use App\Services\PiFinderList;
 use App\Services\StellariumList;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -21,7 +22,7 @@ class ObservingListExportController extends Controller
         $this->authorize('view', $list);
 
         try {
-            [, $rows] = $this->resolveRows($list);
+            [, $rows] = $this->resolveRows($list, $request);
 
             $names = $rows->pluck('display_name')->filter()->values();
             $title = __('Objects in observing list ":name"', ['name' => $list->name]);
@@ -45,7 +46,7 @@ class ObservingListExportController extends Controller
         $this->authorize('view', $list);
 
         try {
-            [$comp, $rows] = $this->resolveRows($list);
+            [$comp, $rows] = $this->resolveRows($list, $request);
 
             $data = $rows->map(function ($row) use ($comp) {
                 return [
@@ -88,7 +89,7 @@ class ObservingListExportController extends Controller
         $this->authorize('view', $list);
 
         try {
-            [, $rows] = $this->resolveRows($list);
+            [, $rows] = $this->resolveRows($list, $request);
 
             $typeMap = [
                 'ASTER' => 'ASTERISM',
@@ -178,7 +179,7 @@ class ObservingListExportController extends Controller
         $this->authorize('view', $list);
 
         try {
-            [, $rows] = $this->resolveRows($list);
+            [, $rows] = $this->resolveRows($list, $request);
 
             $planetNames = array_map('strtolower', ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Moon', 'Sun']);
 
@@ -234,7 +235,7 @@ class ObservingListExportController extends Controller
         $this->authorize('view', $list);
 
         try {
-            [, $rows] = $this->resolveRows($list);
+            [, $rows] = $this->resolveRows($list, $request);
 
             $names = $rows->filter(fn ($row) => ($row->source_table ?? '') === 'objects')
                 ->map(fn ($row) => $row->obj_name ?? $row->name)->filter()->unique()->values()->all();
@@ -268,14 +269,17 @@ class ObservingListExportController extends Controller
 
     /**
      * The list for the PiFinder (`.pifinder`, App\Services\PiFinderList),
-     * its objects in the order of the list with the notes of its items.
+     * its objects in the order of the list with the notes of its items. In a
+     * list with times the objects with a time come first, in time order, and
+     * their notes start with the time in the list's time zone, as the
+     * PiFinder has no field for it.
      */
     public function pifinder(Request $request, ObservingList $list)
     {
         $this->authorize('view', $list);
 
         try {
-            [, $rows] = $this->resolveRows($list);
+            [, $rows] = $this->resolveRows($list, $request);
 
             $items = $list->items()->orderBy('sort_order')->orderBy('id')->get(['object_name', 'item_description']);
             $position = [];
@@ -292,22 +296,31 @@ class ObservingListExportController extends Controller
                 [$row->name ?? null, $row->obj_name ?? null, $row->display_name ?? null],
             )));
 
+            $timezone = $list->planned_timezone ?: 'UTC';
+            $plannedAt = fn ($row) => trim((string) ($row->list_planned_at ?? ''));
+
             $pifinder = new PiFinderList();
-            $rows->sortBy(function ($row) use ($keysOf, $position) {
+            $rows->sortBy(function ($row) use ($keysOf, $position, $plannedAt) {
+                $index = PHP_INT_MAX;
                 foreach ($keysOf($row) as $key) {
                     if (isset($position[$key])) {
-                        return $position[$key];
+                        $index = $position[$key];
+                        break;
                     }
                 }
 
-                return PHP_INT_MAX;
-            })->each(function ($row) use ($pifinder, $keysOf, $notes) {
+                return [$plannedAt($row) === '' ? 1 : 0, $plannedAt($row), $index];
+            })->each(function ($row) use ($pifinder, $keysOf, $notes, $plannedAt, $timezone) {
                 $note = null;
                 foreach ($keysOf($row) as $key) {
                     if (isset($notes[$key])) {
                         $note = $notes[$key];
                         break;
                     }
+                }
+                if ($plannedAt($row) !== '') {
+                    $time = Carbon::parse($plannedAt($row), 'UTC')->setTimezone($timezone)->format('H:i');
+                    $note = trim($time . ' – ' . strip_tags((string) $note), ' –');
                 }
                 $pifinder->addSearchRow($row, $note);
             });
@@ -325,7 +338,7 @@ class ObservingListExportController extends Controller
         $this->authorize('view', $list);
 
         try {
-            [, $rows] = $this->resolveRows($list);
+            [, $rows] = $this->resolveRows($list, $request);
 
             $names = $rows->pluck('display_name')->filter()->values();
             $content = implode("\n", $names->all()) . "\n";
@@ -345,7 +358,7 @@ class ObservingListExportController extends Controller
         $this->authorize('view', $list);
 
         try {
-            [, $rows] = $this->resolveRows($list);
+            [, $rows] = $this->resolveRows($list, $request);
 
             $tmp = tempnam(sys_get_temp_dir(), 'dsl_observing_list_apd_');
             if ($tmp === false) {
@@ -401,7 +414,7 @@ class ObservingListExportController extends Controller
         $this->authorize('view', $list);
 
         try {
-            [, $rows] = $this->resolveRows($list);
+            [, $rows] = $this->resolveRows($list, $request);
 
             $names = $rows->filter(fn ($row) => ($row->source_table ?? '') === 'objects')
                 ->map(fn ($row) => $row->obj_name ?? $row->name)->filter()->unique()->values()->all();
@@ -469,7 +482,12 @@ class ObservingListExportController extends Controller
         }
     }
 
-    private function resolveRows(ObservingList $list): array
+    /**
+     * The rows of the list as its table gives them. For a list with times,
+     * `?timed=1` (the default of the export menu of such a list) keeps only
+     * the objects with a time, in time order.
+     */
+    private function resolveRows(ObservingList $list, ?Request $request = null): array
     {
         $component = new AdvancedObjectSearchTable();
 
@@ -492,6 +510,12 @@ class ObservingListExportController extends Controller
 
         $query = $component->datasource();
         $rows = $query ? $query->get() : collect();
+
+        if ($request?->boolean('timed') && $list->hasPlannedTimes()) {
+            $rows = $rows->filter(fn ($row) => trim((string) ($row->list_planned_at ?? '')) !== '')
+                ->sortBy(fn ($row) => (string) $row->list_planned_at)
+                ->values();
+        }
 
         return [$component, $rows];
     }

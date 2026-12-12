@@ -20,6 +20,10 @@ use Illuminate\Support\Facades\DB;
  * a new list instead. Objects without a position
  * (an unknown name, a comet without orbital elements), never high enough in
  * those hours or for which there is no time left get no time.
+ *
+ * The objects of other catalogs and lists (sources(), keys of ObjectSources)
+ * can be planned together with those of the list, at most MAX_OBJECTS in
+ * all; only saveAsNew() keeps them, and only the ones that got a time.
  */
 class ObservingListTimes
 {
@@ -29,6 +33,12 @@ class ObservingListTimes
 
     /** The default minutes to move to the next object and find it. */
     public const MINUTES_BETWEEN = 0;
+
+    /** The most objects planned at once, the list's and those of the other sources together. */
+    public const MAX_OBJECTS = 10000;
+
+    /** The most other catalogs and lists planned with the list. */
+    public const MAX_SOURCES = 20;
 
     /**
      * The window of the night (Y-m-d, its evening) at the location: from and
@@ -68,25 +78,29 @@ class ObservingListTimes
     /**
      * The proposed times: for each object with a time, in the order to
      * observe them, the moment, its window and its altitude then; the
-     * objects without one with the reason ('unknown', 'never' or 'time').
-     * Null when there is no window.
+     * objects without one with the reason ('unknown', 'never', 'time', or
+     * 'seen' for those of $skip: names in lower case, as seenObjects()
+     * gives them). Null when there is no window.
+     *
+     * @param  list<string>  $extraNames
+     * @param  array<string, true>  $skip
      *
      * @return array{night: string, start: int, end: int, timezone: string, objects: list<array{name: string, at: int, from: int, until: int, altitude: float}>, missed: list<array{name: string, reason: string}>}|null
      */
-    public static function propose(ObservingList $list, Location $location, string $night, ?string $from, ?string $until, float $minAltitude = self::MIN_ALTITUDE, int $minutes = self::MINUTES_PER_OBJECT, int $gap = self::MINUTES_BETWEEN): ?array
+    public static function propose(ObservingList $list, Location $location, string $night, ?string $from, ?string $until, float $minAltitude = self::MIN_ALTITUDE, int $minutes = self::MINUTES_PER_OBJECT, int $gap = self::MINUTES_BETWEEN, array $extraNames = [], array $skip = []): ?array
     {
         $window = self::window($location, $night, $from, $until);
         if ($window === null) {
             return null;
         }
 
-        $names     = $list->items()->orderBy('sort_order')->orderBy('id')->pluck('object_name')->map(fn ($name) => (string) $name)->all();
+        $names     = self::names($list, $extraNames);
         $middle    = Carbon::createFromTimestamp(intdiv($window->start + $window->end, 2), 'UTC');
         $positions = ListTargetPositions::at($names, (float) $location->latitude, (float) $location->longitude, $middle);
 
         $points = [];
         foreach ($names as $index => $name) {
-            if (isset($positions[$name])) {
+            if (isset($positions[$name]) && ! isset($skip[mb_strtolower($name)])) {
                 $points[$index] = $positions[$name];
             }
         }
@@ -109,7 +123,12 @@ class ObservingListTimes
         $timed  = array_flip(array_column($schedule['order'], 0));
         foreach ($names as $index => $name) {
             if (! isset($timed[$index])) {
-                $missed[] = ['name' => $name, 'reason' => ! isset($points[$index]) ? 'unknown' : ($visibility[$index]['intervals'] === [] ? 'never' : 'time')];
+                $missed[] = ['name' => $name, 'reason' => match (true) {
+                    isset($skip[mb_strtolower($name)]) => 'seen',
+                    ! isset($points[$index])           => 'unknown',
+                    $visibility[$index]['intervals'] === [] => 'never',
+                    default                            => 'time',
+                }];
             }
         }
 
@@ -121,6 +140,67 @@ class ObservingListTimes
             'objects'  => $objects,
             'missed'   => $missed,
         ];
+    }
+
+    /**
+     * The names of the list's objects in its order, then those of
+     * $extraNames the list does not hold (case-insensitive).
+     *
+     * @param  list<string>  $extraNames
+     * @return list<string>
+     */
+    public static function names(ObservingList $list, array $extraNames = []): array
+    {
+        $names = [];
+        foreach ($list->items()->orderBy('sort_order')->orderBy('id')->pluck('object_name') as $name) {
+            $names[mb_strtolower((string) $name)] ??= (string) $name;
+        }
+        foreach ($extraNames as $name) {
+            if (trim((string) $name) !== '') {
+                $names[mb_strtolower((string) $name)] ??= (string) $name;
+            }
+        }
+
+        return array_values($names);
+    }
+
+    /**
+     * The deep-sky objects the observer has seen (not-seen observations left
+     * out), by name in lower case: the $skip of propose().
+     *
+     * @return array<string, true>
+     */
+    public static function seenObjects(User $observer): array
+    {
+        return EquipmentGain::seenObjectNames($observer);
+    }
+
+    /**
+     * The objects of other catalogs and lists (keys of ObjectSources: any
+     * catalog, a list the viewer owns or subscribed to; other keys and the
+     * list itself are left out) to plan with the list: their names, in the
+     * order of the sources, and the labels of the sources.
+     *
+     * @param  list<string>  $keys
+     * @return array{names: list<string>, labels: list<string>}
+     */
+    public static function sources(array $keys, ?User $viewer, ObservingList $list): array
+    {
+        $options = ObjectSources::options($viewer)->keyBy('key');
+        $names   = [];
+        $labels  = [];
+        foreach (array_unique(array_map('strval', $keys)) as $key) {
+            $source = $options->get($key);
+            if ($source === null || $key === 'list:'.$list->id) {
+                continue;
+            }
+            $labels[] = (string) $source['label'];
+            foreach (ObjectSources::objects($source) as $object) {
+                $names[] = (string) $object['object_name'];
+            }
+        }
+
+        return ['names' => $names, 'labels' => $labels];
     }
 
     /**
@@ -164,32 +244,45 @@ class ObservingListTimes
      * Save the list with the proposed times as a new list of the observer,
      * in the same order as save(); the list itself does not change.
      */
-    public static function saveAsNew(User $owner, ObservingList $list, Location $location, array $proposal, ?string $name = null): ObservingList
+    public static function saveAsNew(User $owner, ObservingList $list, Location $location, array $proposal, ?string $name = null, array $sourceLabels = []): ObservingList
     {
         $times = [];
         foreach ($proposal['objects'] as $object) {
             $times[mb_strtolower($object['name'])] = $object;
         }
-        $names = $list->items()->orderBy('sort_order')->orderBy('id')->get(['object_name', 'item_description', 'sort_order'])
-            ->sortBy(fn ($item) => isset($times[mb_strtolower((string) $item->object_name)])
-                ? [0, $times[mb_strtolower((string) $item->object_name)]['at']]
-                : [1, (int) $item->sort_order])
+        $entries = $list->items()->orderBy('sort_order')->orderBy('id')->get(['object_name', 'item_description', 'sort_order'])
+            ->map(fn ($item) => ['name' => (string) $item->object_name, 'note' => $item->item_description, 'sort' => (int) $item->sort_order]);
+        // The objects of the other sources only when they got a time.
+        $inList = $entries->mapWithKeys(fn (array $entry) => [mb_strtolower($entry['name']) => true]);
+        foreach ($proposal['objects'] as $object) {
+            if (! isset($inList[mb_strtolower($object['name'])])) {
+                $entries->push(['name' => $object['name'], 'note' => null, 'sort' => PHP_INT_MAX]);
+            }
+        }
+        $entries = $entries->sortBy(fn (array $entry) => isset($times[mb_strtolower($entry['name'])])
+            ? [0, $times[mb_strtolower($entry['name'])]['at']]
+            : [1, $entry['sort']])
             ->values();
 
         $details = [];
-        foreach ($names as $item) {
-            $time                                 = $times[mb_strtolower((string) $item->object_name)] ?? null;
-            $details[(string) $item->object_name] = ['note' => $item->item_description] + ($time ? ['at' => $time['at'], 'from' => $time['from'], 'until' => $time['until']] : []);
+        foreach ($entries as $entry) {
+            $time                    = $times[mb_strtolower($entry['name'])] ?? null;
+            $details[$entry['name']] = ['note' => $entry['note']] + ($time ? ['at' => $time['at'], 'from' => $time['from'], 'until' => $time['until']] : []);
         }
 
         $listName = html_entity_decode((string) $list->name, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $date     = Carbon::parse($proposal['night'])->locale(app()->getLocale())->isoFormat('LL');
+        $description = $sourceLabels === []
+            ? __('The objects of :list with their times for the night of :date.', ['list' => $listName, 'date' => $date])
+            : __('The objects of :list with their times for the night of :date, and those of :sources that got a time.', [
+                'list' => $listName, 'date' => $date, 'sources' => implode(', ', $sourceLabels),
+            ]);
 
         return ObservingList::createWithObjects(
             $owner,
             trim((string) $name) ?: self::newListName($list, $proposal['night']),
-            $names->pluck('object_name')->all(),
-            __('The objects of :list with their times for the night of :date.', ['list' => $listName, 'date' => $date]),
+            $entries->pluck('name')->all(),
+            $description,
             false,
             $details,
             ['night' => $proposal['night'], 'timezone' => $proposal['timezone'], 'location_id' => $location->id],

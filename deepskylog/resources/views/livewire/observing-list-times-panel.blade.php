@@ -9,6 +9,8 @@
         ->locale(app()->getLocale())
         ->isoFormat("dddd LL");
     $twelveHours = (bool) (auth()->user()?->showInches ?? false);
+    // A catalog leaves thousands of objects without a time.
+    $missedShown = 50;
 @endphp
 
 <div
@@ -229,6 +231,52 @@
                 </label>
             </div>
 
+            @if ($sourceOptions)
+                <div class="text-sm">
+                    <span class="mb-1 block text-gray-400">{{
+                        __(
+                            "Also plan the objects of",
+                        )
+                    }}</span>
+                    <x-searchable-multiselect
+                        wire-model="sources"
+                        :options="$sourceOptions"
+                        :placeholder="__('Search catalogs and observing lists…')"
+                    />
+                    @error ("sources")
+                        <span
+                            class="mt-1 block text-red-400"
+                            >{{ $message }}</span
+                        >
+                    @enderror
+                    @error ("sources.*")
+                        <span
+                            class="mt-1 block text-red-400"
+                            >{{ $message }}</span
+                        >
+                    @enderror
+                    <span class="mt-1 block text-xs text-gray-500">{{
+                        __(
+                            "Other catalogs and observing lists, planned together with this list (at most :max objects in all). Their objects with a time are saved in a new list.",
+                            ["max" => \App\Services\ObservingListTimes::MAX_OBJECTS],
+                        )
+                    }}</span>
+                </div>
+            @endif
+
+            <label class="flex items-center gap-2 text-sm text-gray-300">
+                <input
+                    type="checkbox"
+                    wire:model.live="skipSeen"
+                    class="rounded border-gray-600 bg-gray-900 text-blue-600 focus:ring-blue-500"
+                />
+                {{
+                    __(
+                        "Leave out the objects I have seen",
+                    )
+                }}
+            </label>
+
             <div class="flex flex-wrap items-center gap-3">
                 <button
                     type="button"
@@ -351,7 +399,8 @@
                                         "altitude" => $minAltitude
                                     ]),
                                     "time" => __("No time left:"),
-                                    "unknown" => __("Position unknown:")
+                                    "unknown" => __("Position unknown:"),
+                                    "seen" => __("Seen before:")
                                 ]
                                 as $reason => $label)
                                 @php
@@ -367,16 +416,19 @@
                                     <p>{{ $label }} {{
                                         implode(
                                             ", ",
-                                            $names,
+                                            array_slice($names, 0, $missedShown),
                                         )
-                                    }}</p>
+                                    }}
+                                    @if (count($names) > $missedShown)
+                                            {{ __("and :count more", ["count" => count($names) - $missedShown]) }}
+                                        @endif</p>
                                 @endif
                             @endforeach
                         </div>
                     @endif
 
                     <div class="flex flex-wrap items-center gap-3">
-                        @if ($isOwner)
+                        @if ($isOwner && $sources === [])
                             <button
                                 type="button"
                                 wire:click="save"
@@ -415,7 +467,7 @@
                     @error ("newName")
                         <p class="text-sm text-red-400">{{ $message }}</p>
                     @enderror
-                    @if ($isOwner)
+                    @if ($isOwner && $sources === [])
                         <p class="text-xs text-gray-500">{{
                             __(
                                 "Saving puts the objects with a time first, in their order; the objects without a time lose theirs.",
