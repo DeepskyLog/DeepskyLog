@@ -92,25 +92,15 @@ function change_account()
 
   echo "<br />";
 
-  $upload_dir = 'common/observer_pics';
-	$dir = opendir($instDir.$upload_dir);
-
   echo "<label class=\"control-label\">" . _("Change profile picture") . "</label>
-        <input id=\"images\" name=\"image\" type=\"file\" data-show-remove=\"false\" accept=\"image/*\" class=\"file-loading\">";
+        <input id=\"images\" name=\"image\" type=\"file\" data-show-remove=\"false\" accept=\"image/jpeg,image/png,image/gif,image/webp\" class=\"file-loading\">";
 
-  // Check existence of avatar for the observer
-  $imaLocation = $baseURL."/images/noAvatar.jpg";
-  $oldFile = '';
-  while (FALSE!==($file=readdir($dir)))
-  { if(("."==$file)||(".."==$file))                                            // skip current directory and directory above
-    continue;
-  	if(fnmatch($loggedUser.".gif",$file)||fnmatch($loggedUser.".jpg",$file)||fnmatch($loggedUser.".png",$file))
-  	{
-      $oldFile = $upload_dir."/".$file;
-  	  $imaLocation = $baseURL.$upload_dir."/".$file;
-  	}
+  // The picture of the new application, which both sites show.
+  $imaLocation = $objObserver->getProfilePictureUrl($loggedUser);
+  if ($imaLocation == '') {
+    $imaLocation = $baseURL."/images/noAvatar.jpg";
   }
-  echo "<input id=\"oldFile\" name=\"oldFile\" value=\"" . $oldFile . "\" type=\"hidden\">";
+  $imaLocation = htmlspecialchars($imaLocation, ENT_QUOTES);
 
   // The javascript for the fileinput plugins
   echo "<script type=\"text/javascript\">";

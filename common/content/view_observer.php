@@ -629,24 +629,15 @@ function viewObserver()
     }
 
     echo "<hr />";
-    $dir = opendir($instDir . 'common/observer_pics');
-    while (false !== ($file = readdir($dir))) {
-        if (("." == $file) or (".." == $file)) {
-            continue; // skip current directory and directory above
-        }
-        if (fnmatch($user . ".gif", $file)
-            || fnmatch($user . ".jpg", $file)
-            || fnmatch($user . ".png", $file)
-        ) {
-            echo "<div>";
-            echo "<a href=\"" . $baseURL . "common/observer_pics/" . $file
-                . "\" data-lightbox=\"image-1\" data-title=\"\">";
-            echo "<img class=\"viewobserver\" src=\"" . $baseURL
-                . "common/observer_pics/" . $file
-                . "\" alt=\"" . $firstname . "&nbsp;" . $name . "\"></img>
+    // The picture of the new application, which both sites show.
+    $picture = htmlspecialchars($objObserver->getProfilePictureUrl($user), ENT_QUOTES);
+    if ($picture != '') {
+        echo "<div>";
+        echo "<a href=\"" . $picture . "\" data-lightbox=\"image-1\" data-title=\"\">";
+        echo "<img class=\"viewobserver\" src=\"" . $picture
+            . "\" alt=\"" . $firstname . "&nbsp;" . $name . "\"></img>
               </a></div>";
-            echo "<hr />";
-        }
+        echo "<hr />";
     }
 
     echo "</div>";

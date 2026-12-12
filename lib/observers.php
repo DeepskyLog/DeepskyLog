@@ -54,6 +54,12 @@ class Observers
     // Rows of observers read in this request (getObserverProperty()).
     private static $_rows = [];
 
+    // users.profile_photo_path of the observers read in this request.
+    private static $_photos = [];
+
+    // The largest side of a profile picture uploaded here, in pixels.
+    private const PICTURE_SIZE = 400;
+
     // The teams of the new application.
     private const TEAM_OBSERVERS = 1;
     private const TEAM_ADMINISTRATORS = 2;
@@ -929,22 +935,18 @@ class Observers
                     );
                 }
                 $_SESSION['lang'] = $_POST['language'];
-                if ($_FILES['image']['tmp_name'] != "") {
-                    if ($_POST['oldFile'] != '') {
-                        unlink($_POST['oldFile']);
-                    }
-                    $upload_dir = 'common/observer_pics';
-                    $dir = opendir($upload_dir);
-                    // resize code
-                    include_once $instDir . "common/control/resize.php";
-                    $original_image = $_FILES['image']['tmp_name'];
-                    $destination_image = $upload_dir . "/" . $loggedUser . ".jpg";
-                    $new_image = image_createThumb(
-                        $original_image, $destination_image, 300, 300, 75
-                    );
+                $pictureError = '';
+                if (isset($_FILES['image']) && $_FILES['image']['error'] == UPLOAD_ERR_INI_SIZE) {
+                    $pictureError = _('The profile picture is too large.');
+                } elseif (isset($_FILES['image']) && $_FILES['image']['tmp_name'] != "") {
+                    // Stored as the picture of the new application, which both sites show.
+                    $pictureError = $this->saveProfilePicture($loggedUser, $_FILES['image']['tmp_name']);
                 }
 
                 $entryMessage .= _("Your account has been successfully updated!");
+                if ($pictureError != '') {
+                    $entryMessage .= ' ' . $pictureError;
+                }
                 $_GET ['user'] = $loggedUser;
                 $_GET ['indexAction'] = 'change_account';
             }
@@ -1166,5 +1168,162 @@ class Observers
         // Return to the change account page.
         $_GET['indexAction'] = 'change_account';
     }
+
+    /**
+     * The URL of the profile picture of an observer, or '' when there is none.
+     * Both sites show the picture of the new application: users.profile_photo_path,
+     * a file on its public disk ($baseURLNew storage/...) or the URL of the
+     * picture of a Google or GitHub account.
+     *
+     * @param string $id The observerid.
+     *
+     * @return string
+     */
+    public function getProfilePictureUrl($id)
+    {
+        global $objDatabase_new, $baseURLNew;
+        $id = html_entity_decode((string) $id, ENT_QUOTES, 'UTF-8');
+        if (!array_key_exists($id, self::$_photos)) {
+            self::$_photos[$id] = (string) $objDatabase_new->selectSingleValue(
+                "SELECT profile_photo_path FROM users WHERE username = "
+                . $objDatabase_new->quote($id),
+                'profile_photo_path',
+                ''
+            );
+        }
+        $path = self::$_photos[$id];
+        if ($path === '') {
+            return '';
+        }
+        if (filter_var($path, FILTER_VALIDATE_URL)) {
+            return $path;
+        }
+        return rtrim((string) $baseURLNew, '/') . '/storage/' . $path;
+    }
+
+    /**
+     * Stores an uploaded picture as the profile picture of an observer, as the
+     * new application does: a JPEG under profile-photos/ on its public disk
+     * ($newStorageDir), named in users.profile_photo_path. The previous picture
+     * is deleted, and so is a picture in the old folder common/observer_pics.
+     *
+     * @param string $id      The observerid.
+     * @param string $tmpFile The uploaded file.
+     *
+     * @return string '' when saved, else the message for the observer.
+     */
+    public function saveProfilePicture($id, $tmpFile)
+    {
+        global $objDatabase_new, $newStorageDir, $instDir;
+        $failed = _('The profile picture could not be saved. Please try again later.');
+        if (!$newStorageDir) {
+            error_log('Observers: $newStorageDir is not set, the profile picture of ' . $id . ' is not saved.');
+            return $failed;
+        }
+        $userId = $this->_userId($id);
+        if (!$userId) {
+            return $failed;
+        }
+        $image = $this->_readPicture($tmpFile);
+        if ($image === null) {
+            return _('The profile picture could not be read. Please use a JPG, PNG or GIF image.');
+        }
+
+        $storage = rtrim($newStorageDir, '/') . '/';
+        if (!is_dir($storage . 'profile-photos')) {
+            @mkdir($storage . 'profile-photos', 0775, true);
+        }
+        // A random name, as Laravel's storePublicly() gives.
+        $file = 'profile-photos/' . bin2hex(random_bytes(20)) . '.jpg';
+        $saved = @imagejpeg($image, $storage . $file, 85);
+        imagedestroy($image);
+        if (!$saved || !is_file($storage . $file)) {
+            error_log('Observers: the profile picture of ' . $id . ' could not be written to ' . $storage . $file);
+            return $failed;
+        }
+
+        $previous = (string) $objDatabase_new->selectSingleValue(
+            "SELECT profile_photo_path FROM users WHERE id = " . (int) $userId,
+            'profile_photo_path',
+            ''
+        );
+        $this->_updateUser($userId, 'profile_photo_path = ' . $objDatabase_new->quote($file));
+        self::$_photos = [];
+
+        if ($previous !== '' && !filter_var($previous, FILTER_VALIDATE_URL)
+            && strpos($previous, '..') === false && is_file($storage . $previous)
+        ) {
+            @unlink($storage . $previous);
+        }
+        // The picture of the old folder is no longer shown anywhere.
+        $name = html_entity_decode((string) $id, ENT_QUOTES, 'UTF-8');
+        if (strpos($name, '/') === false && strpos($name, '..') === false) {
+            foreach (['jpg', 'gif', 'png'] as $extension) {
+                $old = $instDir . 'common/observer_pics/' . $name . '.' . $extension;
+                if (is_file($old)) {
+                    @unlink($old);
+                }
+            }
+        }
+        return '';
+    }
+
+    /**
+     * An uploaded picture as an image of at most PICTURE_SIZE pixels, upright
+     * (the EXIF orientation of a phone photo applied) and on white where it is
+     * transparent; null when GD cannot read it.
+     *
+     * @param string $file The uploaded file.
+     *
+     * @return resource|\GdImage|null
+     */
+    private function _readPicture($file)
+    {
+        $info = @getimagesize($file);
+        if (!$info) {
+            return null;
+        }
+        switch ($info[2]) {
+            case IMAGETYPE_JPEG:
+                $source = @imagecreatefromjpeg($file);
+                break;
+            case IMAGETYPE_PNG:
+                $source = @imagecreatefrompng($file);
+                break;
+            case IMAGETYPE_GIF:
+                $source = @imagecreatefromgif($file);
+                break;
+            case IMAGETYPE_WEBP:
+                $source = function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($file) : false;
+                break;
+            default:
+                $source = false;
+        }
+        if (!$source) {
+            return null;
+        }
+
+        if ($info[2] == IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+            $exif = @exif_read_data($file);
+            $angles = [3 => 180, 6 => -90, 8 => 90];
+            if (!empty($exif['Orientation']) && isset($angles[$exif['Orientation']])) {
+                $rotated = imagerotate($source, $angles[$exif['Orientation']], 0);
+                if ($rotated) {
+                    imagedestroy($source);
+                    $source = $rotated;
+                }
+            }
+        }
+
+        $width = imagesx($source);
+        $height = imagesy($source);
+        $scale = min(1, self::PICTURE_SIZE / max($width, $height));
+        $newWidth = max(1, (int) round($width * $scale));
+        $newHeight = max(1, (int) round($height * $scale));
+        $image = imagecreatetruecolor($newWidth, $newHeight);
+        imagefill($image, 0, 0, imagecolorallocate($image, 255, 255, 255));
+        imagecopyresampled($image, $source, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
+        imagedestroy($source);
+        return $image;
+    }
 }
-?>

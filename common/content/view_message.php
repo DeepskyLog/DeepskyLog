@@ -34,14 +34,10 @@ function view_message() {
 		// Show the picture of the sender
 		$senderId = $objMessages->getSender ( $id );
 		
-		$dir = opendir ( $instDir . 'common/observer_pics' );
-		while ( FALSE !== ($file = readdir ( $dir )) ) {
-			if (("." == $file) or (".." == $file))
-				continue; // skip current directory and directory above
-			if (fnmatch ( $senderId . ".gif", $file ) || fnmatch ( $senderId . ".jpg", $file ) || fnmatch ( $senderId . ".png", $file )) {
-		        echo "<img height=\"72\" src=\"" . $baseURL . "/common/observer_pics/" . $file . "\" class=\"img-rounded pull-right\">";
-			}
-		}		
+		$picture = $objObserver->getProfilePictureUrl ( $senderId );
+		if ($picture != '') {
+			echo "<img height=\"72\" src=\"" . htmlspecialchars ( $picture, ENT_QUOTES ) . "\" class=\"img-rounded pull-right\">";
+		}
 		echo "</h3>";
 		
 		if ($senderId == "DeepskyLog") {

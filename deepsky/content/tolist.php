@@ -67,14 +67,9 @@ function tolist()
             echo $content2;
         } else {
             // Show a picture of the creator of the list.
-            $dir = opendir($instDir . 'common/observer_pics');
-            while (false !== ($file = readdir($dir))) {
-                if (("." == $file) or (".." == $file)) {
-                    continue;
-                } // skip current directory and directory above
-                if (fnmatch($listowner . ".gif", $file) || fnmatch($listowner . ".jpg", $file) || fnmatch($listowner . ".png", $file)) {
-                    echo "<img height=\"72\" src=\"" . $baseURL . "/common/observer_pics/" . $file . "\" class=\"img-rounded pull-right\">";
-                }
+            $picture = $objObserver->getProfilePictureUrl($listowner);
+            if ($picture != '') {
+                echo "<img height=\"72\" src=\"" . htmlspecialchars($picture, ENT_QUOTES) . "\" class=\"img-rounded pull-right\">";
             }
 
             // Add a link to send a message to the creator of the list.

@@ -92,13 +92,9 @@ function new_message() {
 		echo "</div>";
 
 		echo "<div class=\"col-md-1\">";
-		$dir = opendir ( $instDir . 'common/observer_pics' );
-		while ( FALSE !== ($file = readdir ( $dir )) ) {
-			if (("." == $file) or (".." == $file))
-				continue; // skip current directory and directory above
-			if (fnmatch ( $receiverId . ".gif", $file ) || fnmatch ( $receiverId . ".jpg", $file ) || fnmatch ( $receiverId . ".png", $file )) {
-				echo "<br /><br /><img height=\"72\" src=\"" . $baseURL . "/common/observer_pics/" . $file . "\" class=\"img-rounded pull-right\">";
-			}
+		$picture = $objObserver->getProfilePictureUrl ( $receiverId );
+		if ($picture != '') {
+			echo "<br /><br /><img height=\"72\" src=\"" . htmlspecialchars ( $picture, ENT_QUOTES ) . "\" class=\"img-rounded pull-right\">";
 		}
 		echo "</div>";
 

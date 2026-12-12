@@ -3165,19 +3165,11 @@ Correct observations which have been imported will not be registered for a secon
             ) . "</a>";
 
         // Show the picture of the observer
-        $dir = opendir($instDir . 'common/observer_pics');
-        while (false !== ($file = readdir($dir))) {
-            if (("." == $file) or (".." == $file)) {
-                continue; // skip current directory and directory above
-            }
-            if (fnmatch($observer . ".gif", $file)
-                || fnmatch($observer . ".jpg", $file)
-                || fnmatch($observer . ".png", $file)
-            ) {
-                echo "<img height=\"72\" src=\"" . $baseURL
-                    . "/common/observer_pics/" . $file
-                    . "\" class=\"img-rounded pull-right\">";
-            }
+        $picture = $objObserver->getProfilePictureUrl($observer);
+        if ($picture != '') {
+            echo "<img height=\"72\" src=\""
+                . htmlspecialchars($picture, ENT_QUOTES)
+                . "\" class=\"img-rounded pull-right\">";
         }
 
         echo "</td>";

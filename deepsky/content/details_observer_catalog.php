@@ -16,14 +16,9 @@ function details_observer_catalog() {
 	echo "<div id=\"main\">";
 	echo "<h4>" . $firstname . "&nbsp;" . $name . "</h4>";
 	echo "<hr />";
-	$upload_dir = 'common/observer_pics';
-	$dir = opendir ( $instDir . $upload_dir );
-	while ( FALSE !== ($file = readdir ( $dir )) ) {
-		if (("." == $file) or (".." == $file))
-			continue; // skip current directory and directory above
-		if (fnmatch ( html_entity_decode ( $_GET ['user'] ) . ".gif", $file ) || fnmatch ( html_entity_decode ( $_GET ['user'] ) . ".jpg", $file ) || fnmatch ( html_entity_decode ( $_GET ['user'] ) . ".png", $file ))
-			echo "<p><img class=\"viewobserver\" src=\"" . $baseURL . $upload_dir . "/" . $file . "\" alt=\"" . $firstname . "&nbsp;" . $name . "\"></img></p>";
-	}
+	$picture = $objObserver->getProfilePictureUrl ( $_GET ['user'] );
+	if ($picture != '')
+		echo "<p><img class=\"viewobserver\" src=\"" . htmlspecialchars ( $picture, ENT_QUOTES ) . "\" alt=\"" . $firstname . "&nbsp;" . $name . "\"></img></p>";
 	$cat = $objUtil->checkGetKey ( 'catalog', 'M' );
 	$observedObjectsFromCatalog = $objObservation->getObservedFromCatalog ( $_GET ['user'], $cat ); // number of objects observed by this observer
 	if ($partof)

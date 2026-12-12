@@ -26,20 +26,10 @@ global $loggedUser;
 
 function getObserverImage($name)
 {
-    global $instDir;
-    // Show the picture of the sender, this is crazy, should be in database
-    $dir = opendir($instDir . 'common/observer_pics');
-    while (false !== ($file = readdir($dir))) {
-        if (("." == $file) or (".." == $file)) {
-            continue; // skip current directory and directory above
-        }
-        if (fnmatch($name . ".gif", $file) ||
-            fnmatch($name . ".jpg", $file) ||
-            fnmatch($name . ".png", $file)
-        ) {
-            return "/common/observer_pics/" . $file;
-        }
-    }
+    global $objObserver;
+    // The picture of the new application, which both sites show.
+    $url = $objObserver->getProfilePictureUrl($name);
+    return $url == '' ? null : $url;
 };
 
 global $objDatabase, $objObject;
