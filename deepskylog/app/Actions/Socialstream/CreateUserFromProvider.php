@@ -6,6 +6,7 @@ use App\Models\Message;
 use App\Models\Team;
 use App\Models\User;
 use App\Support\OAuthEmail;
+use App\Support\TakenUsernames;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use JoelButcher\Socialstream\Contracts\CreatesConnectedAccounts;
@@ -103,7 +104,8 @@ class CreateUserFromProvider implements CreatesUserFromProvider
         $base = Str::limit(Str::studly($words), 25, '') ?: 'Observer';
 
         $username = $base;
-        for ($suffix = 2; User::where('username', $username)->exists(); $suffix++) {
+        // Also skip a username the data still uses (`TakenUsernames`).
+        for ($suffix = 2; TakenUsernames::isTaken($username); $suffix++) {
             $username = $base . $suffix;
         }
 

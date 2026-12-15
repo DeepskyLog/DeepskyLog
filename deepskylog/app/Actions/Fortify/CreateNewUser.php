@@ -6,6 +6,7 @@ use App\Models\Message;
 use App\Models\Team;
 use App\Models\User;
 use App\Support\OAuthEmail;
+use App\Support\TakenUsernames;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -30,7 +31,9 @@ class CreateNewUser implements CreatesNewUsers
             // Letters, digits, spaces (many old usernames are full names) and
             // _ . -, so no @: login treats anything that looks like an email
             // address as one, and such a username could never be used to log in.
-            'username' => ['required', 'string', 'max:30', 'regex:'.self::USERNAME_PATTERN, 'unique:users'],
+            // Not a username the data still uses (`TakenUsernames`): the new
+            // account would get the observations and messages of that name.
+            'username' => ['required', 'string', 'max:30', 'regex:'.self::USERNAME_PATTERN, 'unique:users', TakenUsernames::rule()],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users', OAuthEmail::notGeneratedRule()],
             'password' => $this->passwordRules(),
             'terms' => Jetstream::hasTermsAndPrivacyPolicyFeature() ? ['accepted', 'required'] : '',
