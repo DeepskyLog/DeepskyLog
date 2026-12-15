@@ -266,6 +266,9 @@ it('filters observation results by observing list and atlas page', function () {
         'updated_at' => now(),
     ]);
 
+    // The list is private: only its owner searches in it
+    $this->actingAs($user);
+
     $component = new ObservationSearchTable();
     if (method_exists($component, 'boot')) {
         $component->boot();

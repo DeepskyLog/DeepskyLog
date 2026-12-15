@@ -69,6 +69,8 @@ class AdvancedObjectSearchTable extends PowerGridComponent
     public string $observingStatus = 'all';
     public array $observingLists = [];
     public string $observingListsMode = 'in';
+    // [the chosen ids joined, the ones the viewer may see] of viewableObservingListIds()
+    private ?array $viewableListIds = null;
     public array $nameSearchCatalogs = [];
     public string $nameSearchNumber = '';
     public string $nameText = '';
@@ -281,10 +283,7 @@ class AdvancedObjectSearchTable extends PowerGridComponent
         // null = no filter; 'zero' = match nothing; [$mode, $names] = filter.
         $preloadedListFilter = null;
         if (!empty($this->observingLists)) {
-            $listIds = array_filter(array_map(function ($entry) {
-                $id = (int) $entry;
-                return $id > 0 ? $id : null;
-            }, $this->observingLists));
+            $listIds = $this->viewableObservingListIds();
 
             if (empty($listIds)) {
                 $preloadedListFilter = 'zero';
@@ -1407,7 +1406,23 @@ class AdvancedObjectSearchTable extends PowerGridComponent
         }
 
         $firstListId = (int) ($this->observingLists[0] ?? 0);
-        return $firstListId > 0 ? $firstListId : null;
+        return $firstListId > 0 && in_array($firstListId, $this->viewableObservingListIds(), true) ? $firstListId : null;
+    }
+
+    /**
+     * The chosen lists the viewer may see: the ids come from the query string and
+     * the browser, and a private list's objects and times are its owner's only.
+     *
+     * @return list<int>
+     */
+    private function viewableObservingListIds(): array
+    {
+        $key = implode(',', $this->observingLists);
+        if ($this->viewableListIds === null || $this->viewableListIds[0] !== $key) {
+            $this->viewableListIds = [$key, ObservingList::viewableIds($this->observingLists, Auth::user())];
+        }
+
+        return $this->viewableListIds[1];
     }
 
     private function currentVisibleObjectNames(): array

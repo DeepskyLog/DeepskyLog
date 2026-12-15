@@ -287,7 +287,7 @@
                                 $mapLocations = $location->user->locations->map(function($loc) use ($fstOffset) {
                                     return [
                                         'id' => $loc->id,
-                                        'name' => $loc->name,
+                                        'name' => html_entity_decode((string) $loc->name, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
                                         'latitude' => $loc->latitude,
                                         'longitude' => $loc->longitude,
                                         'sqm' => $loc->getSqm($fstOffset) ?? 'Unknown',
@@ -298,7 +298,7 @@
                             } else {
                                 $mapLocations = [[
                                     'id' => $location->id,
-                                    'name' => $location->name,
+                                    'name' => html_entity_decode((string) $location->name, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
                                     'latitude' => $location->latitude,
                                     'longitude' => $location->longitude,
                                     'sqm' => $location->getSqm($fstOffset) ?? 'Unknown',
@@ -310,11 +310,16 @@
 
                         var locations = @json($mapLocations);
 
+                        // Leaflet inserts a string popup as HTML: the name is the observer's own text.
+                        function escapeHtml(value) {
+                            return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+                        }
+
                         locations.forEach(function(loc) {
-                            var popupContent = `<strong>${loc.name}</strong><br>` +
-                                `SQM: ${loc.sqm}<br>` +
-                                `NELM: ${loc.nelm}<br>` +
-                                `Bortle: ${loc.bortle}`;
+                            var popupContent = `<strong>${escapeHtml(loc.name)}</strong><br>` +
+                                `SQM: ${escapeHtml(loc.sqm)}<br>` +
+                                `NELM: ${escapeHtml(loc.nelm)}<br>` +
+                                `Bortle: ${escapeHtml(loc.bortle)}`;
                             var marker = L.marker([loc.latitude, loc.longitude]).addTo(map)
                                 .bindPopup(popupContent);
                             if (loc.id === {{ $location->id }}) {

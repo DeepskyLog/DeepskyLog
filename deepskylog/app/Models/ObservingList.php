@@ -281,6 +281,43 @@ class ObservingList extends Model
     }
 
     /**
+     * The ids among $ids of the lists $viewer may see, as ObservingListPolicy::view()
+     * decides: public lists, and the viewer's own. In the order given, each once.
+     * The search tables take list ids from the query string and the browser, so
+     * they filter on this before reading a list's items.
+     *
+     * @param  iterable<int|string>  $ids
+     * @return list<int>
+     */
+    public static function viewableIds(iterable $ids, ?User $viewer): array
+    {
+        $wanted = [];
+        foreach ($ids as $id) {
+            $id = (int) $id;
+            if ($id > 0) {
+                $wanted[$id] = $id;
+            }
+        }
+        if ($wanted === []) {
+            return [];
+        }
+
+        $visible = self::query()
+            ->whereIn('id', array_values($wanted))
+            ->where(function ($query) use ($viewer) {
+                $query->where('public', true);
+                if ($viewer !== null) {
+                    $query->orWhere('owner_user_id', $viewer->id);
+                }
+            })
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        return array_values(array_intersect($wanted, $visible));
+    }
+
+    /**
      * The lists of an observer have unique names: add " (2)", " (3)", ... to
      * a name that is taken.
      */

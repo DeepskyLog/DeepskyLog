@@ -501,7 +501,8 @@ final class ObservationSearchTable extends PowerGridComponent
         }
 
         if (!empty($this->observingLists)) {
-            $listIds = array_values(array_filter(array_map(fn($entry) => ($id = (int) $entry) > 0 ? $id : null, $this->observingLists)));
+            // The ids come from the query string and the browser: only lists the viewer may see
+            $listIds = \App\Models\ObservingList::viewableIds($this->observingLists, Auth::user());
 
             if (empty($listIds)) {
                 $query->whereRaw('1 = 0');
