@@ -65,6 +65,61 @@ class Sessions {
 		}
 		return $slug;
 	}
+	// The co-observers a session may get, as the new site's CreateSession:
+	// an observer with an account who did not block the logged-in observer,
+	// or one the session already holds (old sessions name observers without
+	// an account). The session is copied to their account and their
+	// observations of those nights are linked to it. The logged-in observer
+	// (the first of a new session) always stays.
+	private function allowedObservers($observers, $sessionid) {
+		global $objDatabase_new, $loggedUser;
+		$stored = array();
+		if ($sessionid > 0) {
+			foreach ($objDatabase_new->prepareAndSelectRecordsetArray("SELECT observer FROM sessionObservers WHERE sessionid = ?", array((int) $sessionid)) as $row) {
+				$stored [] = $row ['observer'];
+			}
+		}
+		$me = html_entity_decode($loggedUser, ENT_QUOTES, 'UTF-8');
+		$allowed = array();
+		foreach ($observers as $observer) {
+			if ($observer == $loggedUser || in_array($observer, $stored, true)) {
+				$allowed [] = $observer;
+				continue;
+			}
+			$rows = $objDatabase_new->prepareAndSelectRecordsetArray(
+				"SELECT u.id FROM users u WHERE u.username = ? AND NOT EXISTS ("
+				. "SELECT 1 FROM message_blocks b JOIN users me ON me.id = b.blocked_user_id "
+				. "WHERE b.user_id = u.id AND me.username = ?)",
+				array(html_entity_decode($observer, ENT_QUOTES, 'UTF-8'), $me)
+			);
+			if (count($rows) > 0) {
+				$allowed [] = $observer;
+			}
+		}
+		return $allowed;
+	}
+	// A session takes one of the logged-in observer's locations, or the one it
+	// already has (as the new site's CreateSession).
+	private function isAllowedLocation($location, $sessionid) {
+		global $objDatabase_new, $loggedUser;
+		if ($sessionid > 0 && (int) $location == (int) $this->getSessionPropertyFromId($sessionid, 'locationid')) {
+			return true;
+		}
+		$rows = $objDatabase_new->prepareAndSelectRecordsetArray(
+			"SELECT l.id FROM locations l JOIN users u ON u.id = l.user_id WHERE l.id = ? AND u.username = ?",
+			array((int) $location, html_entity_decode($loggedUser, ENT_QUOTES, 'UTF-8'))
+		);
+		return count($rows) > 0;
+	}
+	// Only the observer of a session (or an administrator) changes it.
+	private function canChangeSession($sessionid) {
+		global $loggedUser;
+		if (array_key_exists('admin', $_SESSION) && $_SESSION ['admin'] == 'yes') {
+			return true;
+		}
+		$owner = $this->getSessionPropertyFromId($sessionid, 'observerid');
+		return $owner !== '' && html_entity_decode($owner, ENT_QUOTES, 'UTF-8') === html_entity_decode($loggedUser, ENT_QUOTES, 'UTF-8');
+	}
 	public function validateSession() {
 		global $loggedUser, $instDir, $_FILES;
 		if (! ($loggedUser))
@@ -89,6 +144,13 @@ class Sessions {
 			if (($val - $val2) == 1) {
 				$observers [] = $k;
 			}
+		}
+		$observers = $this->allowedObservers($observers, - 1);
+		if (! $this->isAllowedLocation($_POST ['site'], - 1)) {
+			global $entryMessage;
+			$entryMessage .= _('Choose one of your own locations for the session.');
+			$_GET ['indexAction'] = 'add_session';
+			return;
 		}
 		$current_session = $this->addSession ( $_POST ['sessionname'], $_POST ['beginday'], $_POST ['beginmonth'], $_POST ['beginyear'], $_POST ['beginhours'], $_POST ['beginminutes'], $_POST ['endday'], $_POST ['endmonth'], $_POST ['endyear'], $_POST ['endhours'], $_POST ['endminutes'], $_POST ['site'], $_POST ['weather'], $_POST ['equipment'], $_POST ['comments'], $_POST ['description_language'], $observers, - 1 );
 
@@ -580,6 +642,9 @@ class Sessions {
 			throw new Exception (_('You should be logged in to be able to send messages.'));
 
 		$sessionid = $objUtil->checkRequestKey ( 'sessionid' );
+		if (! $this->canChangeSession($sessionid)) {
+			return _('You can only change your own sessions.');
+		}
 
 		// The observers
 		$observers = Array ();
@@ -629,6 +694,10 @@ class Sessions {
 			$site = $_POST ['site'];
 		}
 
+		$observers = $this->allowedObservers($observers, $sessionid);
+		if (! $this->isAllowedLocation($site, $sessionid)) {
+			return _('Choose one of your own locations for the session.');
+		}
 		$current_session = $this->addSession ( $_POST ['sessionname'], $_POST ['beginday'], $_POST ['beginmonth'], $_POST ['beginyear'], $_POST ['beginhours'], $_POST ['beginminutes'], $_POST ['endday'], $_POST ['endmonth'], $_POST ['endyear'], $_POST ['endhours'], $_POST ['endminutes'], $site, $_POST ['weather'], $_POST ['equipment'], $_POST ['comments'], $_POST ['description_language'], $observers, $sessionid );
 
 		if ($_FILES ['picture'] ['tmp_name'] != "") 		// picture to upload
