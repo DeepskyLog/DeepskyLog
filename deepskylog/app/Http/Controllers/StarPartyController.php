@@ -24,7 +24,6 @@ use App\Support\EphemerisDate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -121,10 +120,8 @@ class StarPartyController extends Controller
         }
 
         $party = new StarParty(['user_id' => $user->id]);
-        DB::transaction(function () use ($request, $party, $user) {
-            $this->save($request, $party);
-            StarPartyParticipant::create(['star_party_id' => $party->id, 'user_id' => $user->id, 'status' => StarPartyParticipant::GOING]);
-        });
+        // The organiser is not a participant until they answer themselves.
+        $this->save($request, $party);
 
         return redirect()->route('star-parties.show', $party)
             ->with('success', __('The starparty has been saved. Invite observers below.'));

@@ -350,7 +350,7 @@
 
                     @auth
                         @php($answers = collect(\App\Models\StarPartyParticipant::ANSWERS)->filter(fn ($answer) => $answer !== $status && $party->canAnswer($user, $answer)))
-                        @if ($answers->isNotEmpty() && (int) $party->user_id !== (int) $user->id)
+                        @if ($answers->isNotEmpty())
                             <div class="mt-3 flex flex-wrap gap-2">
                                 @foreach ($answers as $answer)
                                     <form method="POST" action="{{ route("star-parties.answer", $party) }}">

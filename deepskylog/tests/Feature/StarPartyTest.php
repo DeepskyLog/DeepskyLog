@@ -57,7 +57,6 @@ function starParty(User $organiser, array $attributes = []): StarParty
         $party->useLocation(starPartyLocation($organiser));
     }
     $party->save();
-    StarPartyParticipant::create(['star_party_id' => $party->id, 'user_id' => $organiser->id, 'status' => StarPartyParticipant::GOING]);
 
     return $party->fresh();
 }
@@ -92,7 +91,13 @@ it('lets an observer organise a starparty at one of their locations', function (
         ->and($party->timezone)->toBe('Europe/Brussels')
         ->and($party->country)->toBe('Belgium')
         ->and($party->nights())->toHaveCount(2)
-        ->and($party->statusOf($organiser))->toBe(StarPartyParticipant::GOING);
+        ->and($party->statusOf($organiser))->toBeNull()
+        ->and($party->goingCount())->toBe(0);
+
+    // The organiser answers like any other observer
+    $this->actingAs($organiser)->get(route('star-parties.show', $party))->assertSee(__('I come'));
+    $this->actingAs($organiser)->post(route('star-parties.answer', $party), ['status' => StarPartyParticipant::GOING])->assertSessionHas('success');
+    expect($party->fresh()->statusOf($organiser))->toBe(StarPartyParticipant::GOING);
 
     // The site stays when the location is deleted
     $location->delete();
@@ -194,6 +199,8 @@ it('records the answers and tells the organiser', function () {
     $organiser = User::factory()->create();
     $observer  = User::factory()->create(['name' => 'Eager observer']);
     $party     = starParty($organiser, ['max_participants' => 2]);
+    $this->actingAs($organiser)->post(route('star-parties.answer', $party), ['status' => 'going'])->assertSessionHas('success');
+    expect(Message::count())->toBe(0);
 
     $this->actingAs($observer)->post(route('star-parties.answer', $party), ['status' => 'going'])->assertSessionHas('success');
     expect($party->fresh()->statusOf($observer))->toBe(StarPartyParticipant::GOING);
@@ -293,7 +300,7 @@ it('lets the organiser take an observer off the starparty', function () {
     $observer    = User::factory()->create();
     $party       = starParty($organiser);
     $participant = StarPartyParticipant::create(['star_party_id' => $party->id, 'user_id' => $observer->id, 'status' => StarPartyParticipant::GOING]);
-    $own         = $party->participants()->where('user_id', $organiser->id)->firstOrFail();
+    $own         = StarPartyParticipant::create(['star_party_id' => $party->id, 'user_id' => $organiser->id, 'status' => StarPartyParticipant::GOING]);
 
     $this->actingAs($observer)->delete(route('star-parties.participants.destroy', [$party, $participant]))->assertForbidden();
     $this->actingAs($organiser)->delete(route('star-parties.participants.destroy', [$party, $own]))->assertForbidden();
@@ -339,7 +346,7 @@ it('reminds the observers who come a few days before the first night, once', fun
 
     $this->artisan('star-parties:send-reminders --apply')->assertSuccessful();
     expect(Message::where('receiver', $going->username)->value('subject'))->toStartWith('Reminder: the starparty Autumn starparty')
-        ->and(Message::where('receiver', $organiser->username)->exists())->toBeTrue()
+        ->and(Message::where('receiver', $organiser->username)->exists())->toBeFalse()
         ->and(Message::where('receiver', $invited->username)->exists())->toBeFalse()
         ->and($party->fresh()->reminder_sent_at)->not->toBeNull();
 
