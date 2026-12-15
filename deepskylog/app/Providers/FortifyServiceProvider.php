@@ -100,7 +100,12 @@ class FortifyServiceProvider extends ServiceProvider
                 return null;
             }
 
-            if (! LegacyPassword::isMd5($user->password) && Hash::check((string) $request->password, (string) $user->password)) {
+            // A password of 32 hex digits only counts as an old MD5 password
+            // (LegacyPassword::isRefusedPassword()): else the MD5 hash itself
+            // would open an account whose hash users:rehash-md5-passwords wrapped.
+            if (! LegacyPassword::isMd5($user->password)
+                && ! LegacyPassword::isRefusedPassword((string) $request->password)
+                && Hash::check((string) $request->password, (string) $user->password)) {
                 return $user;
             }
 

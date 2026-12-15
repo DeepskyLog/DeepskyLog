@@ -203,6 +203,7 @@
     ":temperature °C": ":temperature °C",
     ":time after the first": ":time na de eerste",
     ":type atlas - :paper :orientation": ":type-atlas - :paper :orientation",
+    "A password of 32 characters that are all digits and the letters a to f is not allowed. Choose another password.": "Een wachtwoord van 32 tekens die allemaal cijfers en de letters a tot f zijn, is niet toegestaan. Kies een ander wachtwoord.",
     "A, B or C: your own grade of the observation (A = top observation, B = good, C = record that the object was seen)": "A, B of C: je eigen beoordeling van de waarneming (A = topwaarneming, B = goed, C = registratie dat het object gezien is)",
     "AAVSO": "AAVSO",
     "AAVSO chart of :star": "AAVSO-kaart van :star",

@@ -1,11 +1,13 @@
 <?php
 
+use App\Actions\Fortify\UpdateUserPassword;
 use App\Models\Team;
 use App\Models\User;
 use App\Support\LegacyPassword;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use JoelButcher\Socialstream\Contracts\AuthenticatesOAuthCallback;
 use JoelButcher\Socialstream\Contracts\CreatesConnectedAccounts;
 use Laravel\Socialite\Two\User as ProviderUser;
@@ -55,6 +57,50 @@ it('wraps the MD5 passwords in bcrypt, and they still log in', function () {
     $this->post('/login', ['email' => $legacy->email, 'password' => 's3cret']);
     $this->assertAuthenticatedAs($legacy);
     expect(Hash::check('s3cret', $legacy->fresh()->password))->toBeTrue();
+});
+
+it('does not take the MD5 hash itself as the password of a wrapped account', function () {
+    // Someone with a copy of the old database knows the MD5 hashes: a wrapped
+    // hash is bcrypt of those 32 hex digits, which a normal check would accept.
+    $user = User::factory()->create(['password' => LegacyPassword::md5('s3crét')]);
+    $this->artisan('users:rehash-md5-passwords --apply')->assertSuccessful();
+
+    foreach ([LegacyPassword::md5('s3crét'), strtoupper(LegacyPassword::md5('s3crét'))] as $hash) {
+        $this->post('/login', ['email' => $user->email, 'password' => $hash]);
+        $this->assertGuest();
+    }
+
+    // The observer still logs in with the password, accents and all
+    $this->post('/login', ['email' => $user->email, 'password' => 's3crét']);
+    $this->assertAuthenticatedAs($user);
+    expect(Hash::check('s3crét', $user->fresh()->password))->toBeTrue();
+});
+
+it('does not take the MD5 hash as the password the old site set as bcrypt of it', function () {
+    // The old site's administrator form stored md5() of the password, which
+    // its setter hashed again: the same as a wrapped hash.
+    $user = User::factory()->create(['password' => password_hash(md5('n3w-pass'), PASSWORD_BCRYPT)]);
+
+    $this->post('/login', ['email' => $user->email, 'password' => md5('n3w-pass')]);
+    $this->assertGuest();
+
+    $this->post('/login', ['email' => $user->email, 'password' => 'n3w-pass']);
+    $this->assertAuthenticatedAs($user);
+});
+
+it('refuses a password of 32 hex digits', function () {
+    $user = User::factory()->create(['password' => Hash::make('old-password')]);
+    $hex = md5('anything');
+    $this->actingAs($user);
+
+    expect(fn () => (new UpdateUserPassword)->update($user, [
+        'current_password' => 'old-password', 'password' => $hex, 'password_confirmation' => $hex,
+    ]))->toThrow(ValidationException::class);
+
+    (new UpdateUserPassword)->update($user, [
+        'current_password' => 'old-password', 'password' => $hex.'g', 'password_confirmation' => $hex.'g',
+    ]);
+    expect(Hash::check($hex.'g', $user->fresh()->password))->toBeTrue();
 });
 
 it('throttles logins that differ only in capitalisation together', function () {

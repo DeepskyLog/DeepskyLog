@@ -10,12 +10,30 @@ use Illuminate\Support\Facades\Hash;
  * users:rehash-md5-passwords wraps the remaining ones in bcrypt (bcrypt of the
  * MD5 hash), so no plain MD5 hash stays in the database; check() accepts both
  * forms. The login replaces either with a normal hash of the password.
+ *
+ * Nothing tells a wrapped hash from the bcrypt hash of a normal password, and
+ * a wrapped hash is the bcrypt of 32 hex digits: checked as a normal hash, it
+ * would take the MD5 hash itself, from a copy of the old database, as the
+ * password. So a typed password of 32 hex digits is never checked as a normal
+ * password (isRefusedPassword()), only through check() against its own MD5,
+ * and nobody can choose such a password. The old site (lib/observers.php,
+ * checkPassword()) follows the same rule.
  */
 class LegacyPassword
 {
     public static function isMd5(?string $hash): bool
     {
         return $hash !== null && preg_match('/^[0-9a-f]{32}$/i', $hash) === 1;
+    }
+
+    /**
+     * Whether a password typed or chosen is 32 hex digits, the form of an MD5
+     * hash: such a password is never checked against a bcrypt hash as is, and
+     * passwordRules() refuses it.
+     */
+    public static function isRefusedPassword(?string $password): bool
+    {
+        return self::isMd5($password);
     }
 
     public static function md5(string $password): string

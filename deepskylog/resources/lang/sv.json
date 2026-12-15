@@ -203,6 +203,7 @@
     ":temperature °C": ":temperature °C",
     ":time after the first": ":time efter den första",
     ":type atlas - :paper :orientation": ":type-atlas - :paper :orientation",
+    "A password of 32 characters that are all digits and the letters a to f is not allowed. Choose another password.": "Ett lösenord på 32 tecken som alla är siffror och bokstäverna a till f är inte tillåtet. Välj ett annat lösenord.",
     "A, B or C: your own grade of the observation (A = top observation, B = good, C = record that the object was seen)": "A, B eller C: din egen bedömning av observationen (A = toppobservation, B = bra, C = notering att objektet sågs)",
     "AAVSO": "AAVSO",
     "AAVSO chart of :star": "AAVSO-karta för :star",
