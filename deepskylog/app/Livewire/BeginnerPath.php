@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\ObservingList;
 use App\Services\BeginnerPath as Path;
 use App\Services\EquipmentGain;
 use App\Services\RevisitObjects;
@@ -34,6 +35,7 @@ class BeginnerPath extends Component
     public function start()
     {
         $user     = Auth::user();
+        abort_unless($user && $user->can('create', ObservingList::class), 403);
         $location = EquipmentGain::location($user, (int) $this->location ?: null);
         if (! $location) {
             $this->addError('location', __('Add a location to see which objects you can see.'));

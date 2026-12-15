@@ -135,6 +135,20 @@
             />
             <x-input-error for="email" class="mt-2"/>
 
+            @if (\App\Actions\Fortify\UpdateUserProfileInformation::needsPassword($this->user, $state))
+                <div class="mt-4">
+                    <x-input
+                        id="current_password_email"
+                        label="{{ __('Enter your password to change your email address.') }}"
+                        type="password"
+                        class="mt-1 block w-full"
+                        wire:model="state.current_password"
+                        autocomplete="current-password"
+                    />
+                    <x-input-error for="current_password" class="mt-2"/>
+                </div>
+            @endif
+
             @if (
 
                 Laravel\Fortify\Features::enabled(

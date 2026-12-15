@@ -52,7 +52,7 @@ function fakePushService(array $statuses = []): object
     return $fake;
 }
 
-function pushSubscriptionData(string $endpoint = 'https://push.example.com/send/abc'): array
+function pushSubscriptionData(string $endpoint = 'https://fcm.googleapis.com/fcm/send/abc'): array
 {
     return ['endpoint' => $endpoint, 'keys' => ['p256dh' => 'BKey' . md5($endpoint), 'auth' => 'auth' . md5($endpoint)], 'contentEncoding' => 'aes128gcm'];
 }
@@ -71,13 +71,13 @@ it('stores, renews and removes the subscription of a browser', function () {
 
     // The service worker hands over a renewed subscription without login or CSRF token
     auth()->logout();
-    $this->postJson(route('push-subscriptions.renew'), pushSubscriptionData('https://push.example.com/send/new') + ['old_endpoint' => 'https://push.example.com/send/unknown'])
+    $this->postJson(route('push-subscriptions.renew'), pushSubscriptionData('https://fcm.googleapis.com/fcm/send/new') + ['old_endpoint' => 'https://fcm.googleapis.com/fcm/send/unknown'])
         ->assertNotFound();
-    $this->postJson(route('push-subscriptions.renew'), pushSubscriptionData('https://push.example.com/send/new') + ['old_endpoint' => 'https://push.example.com/send/abc'])
+    $this->postJson(route('push-subscriptions.renew'), pushSubscriptionData('https://fcm.googleapis.com/fcm/send/new') + ['old_endpoint' => 'https://fcm.googleapis.com/fcm/send/abc'])
         ->assertOk();
-    expect($user->pushSubscriptions()->pluck('endpoint')->all())->toBe(['https://push.example.com/send/new']);
+    expect($user->pushSubscriptions()->pluck('endpoint')->all())->toBe(['https://fcm.googleapis.com/fcm/send/new']);
 
-    $this->actingAs($user)->deleteJson(route('push-subscriptions.destroy'), ['endpoint' => 'https://push.example.com/send/new'])->assertOk();
+    $this->actingAs($user)->deleteJson(route('push-subscriptions.destroy'), ['endpoint' => 'https://fcm.googleapis.com/fcm/send/new'])->assertOk();
     expect($user->pushSubscriptions()->count())->toBe(0);
 });
 
@@ -92,26 +92,50 @@ it('gives a browser to the observer who last turned it on, and keeps the newest 
 
     for ($i = 0; $i < PushNotifications::MAX_PER_USER + 2; $i++) {
         $this->travel(1)->minutes();
-        PushNotifications::subscribe($first, pushSubscriptionData('https://push.example.com/send/' . $i));
+        PushNotifications::subscribe($first, pushSubscriptionData('https://fcm.googleapis.com/fcm/send/' . $i));
     }
     expect($first->pushSubscriptions()->count())->toBe(PushNotifications::MAX_PER_USER)
-        ->and(PushSubscription::forEndpoint('https://push.example.com/send/0'))->toBeNull()
-        ->and(PushSubscription::forEndpoint('https://push.example.com/send/' . (PushNotifications::MAX_PER_USER + 1)))->not->toBeNull();
+        ->and(PushSubscription::forEndpoint('https://fcm.googleapis.com/fcm/send/0'))->toBeNull()
+        ->and(PushSubscription::forEndpoint('https://fcm.googleapis.com/fcm/send/' . (PushNotifications::MAX_PER_USER + 1)))->not->toBeNull();
 });
 
 it('sends to all browsers of the observer and forgets the ones that are gone', function () {
     $user = User::factory()->create();
-    PushNotifications::subscribe($user, pushSubscriptionData('https://push.example.com/send/phone'));
-    PushNotifications::subscribe($user, pushSubscriptionData('https://push.example.com/send/old'));
-    PushNotifications::subscribe(User::factory()->create(), pushSubscriptionData('https://push.example.com/send/other'));
+    PushNotifications::subscribe($user, pushSubscriptionData('https://fcm.googleapis.com/fcm/send/phone'));
+    PushNotifications::subscribe($user, pushSubscriptionData('https://fcm.googleapis.com/fcm/send/old'));
+    PushNotifications::subscribe(User::factory()->create(), pushSubscriptionData('https://fcm.googleapis.com/fcm/send/other'));
 
-    $fake = fakePushService(['https://push.example.com/send/old' => 410]);
+    $fake = fakePushService(['https://fcm.googleapis.com/fcm/send/old' => 410]);
 
     expect(PushNotifications::send($user, 'Title', 'Text', 'https://deepskylog.test/x', 'tag'))->toBe(1)
-        ->and(collect($fake->sent)->pluck('endpoint')->sort()->values()->all())->toBe(['https://push.example.com/send/old', 'https://push.example.com/send/phone'])
+        ->and(collect($fake->sent)->pluck('endpoint')->sort()->values()->all())->toBe(['https://fcm.googleapis.com/fcm/send/old', 'https://fcm.googleapis.com/fcm/send/phone'])
         ->and($fake->sent[0]['payload'])->toMatchArray(['title' => 'Title', 'body' => 'Text', 'url' => 'https://deepskylog.test/x', 'tag' => 'tag'])
-        ->and(PushSubscription::forEndpoint('https://push.example.com/send/old'))->toBeNull()
-        ->and(PushSubscription::forEndpoint('https://push.example.com/send/phone')->last_used_at)->not->toBeNull();
+        ->and(PushSubscription::forEndpoint('https://fcm.googleapis.com/fcm/send/old'))->toBeNull()
+        ->and(PushSubscription::forEndpoint('https://fcm.googleapis.com/fcm/send/phone')->last_used_at)->not->toBeNull();
+});
+
+it('accepts only endpoints of the browsers\' push services', function () {
+    expect(PushNotifications::isPushServiceEndpoint('https://fcm.googleapis.com/fcm/send/abc'))->toBeTrue()
+        ->and(PushNotifications::isPushServiceEndpoint('https://updates.push.services.mozilla.com/wpush/v2/abc'))->toBeTrue()
+        ->and(PushNotifications::isPushServiceEndpoint('https://web.push.apple.com/abc'))->toBeTrue()
+        ->and(PushNotifications::isPushServiceEndpoint('https://wns2-par02p.notify.windows.com/w/?token=abc'))->toBeTrue()
+        ->and(PushNotifications::isPushServiceEndpoint('https://127.0.0.1/abc'))->toBeFalse()
+        ->and(PushNotifications::isPushServiceEndpoint('https://localhost/abc'))->toBeFalse()
+        ->and(PushNotifications::isPushServiceEndpoint('https://fcm.googleapis.com.evil.example/abc'))->toBeFalse()
+        ->and(PushNotifications::isPushServiceEndpoint('https://evilfcm.googleapis.com.example/abc'))->toBeFalse()
+        ->and(PushNotifications::isPushServiceEndpoint('https://user@fcm.googleapis.com/abc'))->toBeFalse()
+        ->and(PushNotifications::isPushServiceEndpoint('https://fcm.googleapis.com:8443/abc'))->toBeFalse()
+        ->and(PushNotifications::isPushServiceEndpoint('http://fcm.googleapis.com/abc'))->toBeFalse();
+
+    $user = User::factory()->create();
+    $this->actingAs($user)->postJson(route('push-subscriptions.store'), pushSubscriptionData('https://10.0.0.5/internal'))->assertUnprocessable();
+    expect(PushSubscription::count())->toBe(0);
+
+    // One stored before the check is never posted to
+    PushSubscription::forceCreate(['user_id' => $user->id, 'endpoint' => 'https://10.0.0.5/internal', 'endpoint_hash' => PushSubscription::hashOf('https://10.0.0.5/internal'), 'public_key' => 'k', 'auth_token' => 'a', 'content_encoding' => 'aes128gcm']);
+    $fake = fakePushService();
+    expect(PushNotifications::send($user, 'Title', 'Text', 'https://example.com'))->toBe(0)
+        ->and($fake->sent)->toBe([]);
 });
 
 it('sends nothing without VAPID keys', function () {
@@ -127,11 +151,11 @@ it('sends nothing without VAPID keys', function () {
 it('sends a test notification only to a browser of the observer', function () {
     $user = User::factory()->create();
     PushNotifications::subscribe($user, pushSubscriptionData());
-    PushNotifications::subscribe(User::factory()->create(), pushSubscriptionData('https://push.example.com/send/other'));
+    PushNotifications::subscribe(User::factory()->create(), pushSubscriptionData('https://fcm.googleapis.com/fcm/send/other'));
     $fake = fakePushService();
 
-    $this->actingAs($user)->postJson(route('push-subscriptions.test'), ['endpoint' => 'https://push.example.com/send/other'])->assertNotFound();
-    $this->actingAs($user)->postJson(route('push-subscriptions.test'), ['endpoint' => 'https://push.example.com/send/abc'])->assertOk()->assertJson(['ok' => true]);
+    $this->actingAs($user)->postJson(route('push-subscriptions.test'), ['endpoint' => 'https://fcm.googleapis.com/fcm/send/other'])->assertNotFound();
+    $this->actingAs($user)->postJson(route('push-subscriptions.test'), ['endpoint' => 'https://fcm.googleapis.com/fcm/send/abc'])->assertOk()->assertJson(['ok' => true]);
     expect($fake->sent)->toHaveCount(1);
 });
 

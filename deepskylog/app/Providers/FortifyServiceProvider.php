@@ -36,6 +36,9 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->singleton(RegisterResponseContract::class, RegisterResponse::class);
         $this->app->singleton(VerifyEmailResponseContract::class, VerifyEmailResponse::class);
         $this->app->singleton(OAuthRegisterResponseContract::class, OAuthRegisterResponse::class);
+        // The forgotten password form answers the same for every address
+        $this->app->bind(\Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse::class, \App\Http\Responses\PasswordResetLinkRequestResponse::class);
+        $this->app->bind(\Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse::class, \App\Http\Responses\PasswordResetLinkRequestResponse::class);
     }
 
     /**

@@ -157,6 +157,7 @@ it('saves the other profile fields when the email changes', function () {
         'fstOffset' => 0.5,
         'copyrightSelection' => 'Enter your own copyright text',
         'copyright' => 'Me',
+        'current_password' => 'password',
     ]);
 
     $user->refresh();

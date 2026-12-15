@@ -269,7 +269,7 @@ class MessagesController extends Controller
     {
         return $this->isReceiver($message, $user)
             || $message->sender === $user->username
-            || $this->userIsAdmin($user);
+            || $user->isAdministrator();
     }
 
     private function isReceiver(Message $message, User $user): bool
@@ -398,7 +398,7 @@ class MessagesController extends Controller
 
         /** @var User $sender */
         $sender = Auth::user();
-        $isAdmin = $this->userIsAdmin($sender);
+        $isAdmin = $sender->isAdministrator();
 
         // If receiver is 'all' and user is admin, broadcast
         if ($request->receiver === 'all' && $isAdmin) {
@@ -698,7 +698,7 @@ class MessagesController extends Controller
         $message = Message::findOrFail($id);
 
         // only allow sender or administrator to bulk-delete
-        if ($message->sender !== $user->username && ! $this->userIsAdmin($user)) {
+        if ($message->sender !== $user->username && ! $user->isAdministrator()) {
             abort(403);
         }
 
@@ -932,7 +932,9 @@ class MessagesController extends Controller
     }
 
     /**
-     * Determine if a given user is in the Administrators team.
+     * Determine if a given user is in the Administrators team, whatever role
+     * they work in now: such an observer can't be blocked. Not for
+     * permissions, which go by isAdministrator().
      * Using a static query avoids calling instance methods that some static analyzers
      * may not resolve when the model uses traits.
      *

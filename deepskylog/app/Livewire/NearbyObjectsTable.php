@@ -31,6 +31,7 @@ use App\Models\UserTableSetting;
 class NearbyObjectsTable extends PowerGridComponent
 {
     use \App\Livewire\Concerns\ExportsInTableOrder;
+    use \App\Livewire\Concerns\KeepsOwnPreviewEquipment;
 
     public string $tableName = 'nearby-objects-table';
     public string $primaryKey = 'id';
@@ -53,8 +54,11 @@ class NearbyObjectsTable extends PowerGridComponent
     // When set, these override the authenticated user's standard instrument/eyepiece
     // for the purpose of on-page computations like Best Mag and (optionally)
     // inline contrast reserve calculation.
+    #[\Livewire\Attributes\Locked]
     public ?int $previewInstrumentId = null;
+    #[\Livewire\Attributes\Locked]
     public ?int $previewEyepieceId = null;
+    #[\Livewire\Attributes\Locked]
     public ?int $previewLensId = null;
 
     /**
@@ -3222,6 +3226,7 @@ class NearbyObjectsTable extends PowerGridComponent
                     $this->previewInstrumentId = isset($p['instrument']) && $p['instrument'] !== '' ? intval($p['instrument']) : $this->previewInstrumentId;
                     $this->previewEyepieceId = isset($p['eyepiece']) && $p['eyepiece'] !== '' ? intval($p['eyepiece']) : $this->previewEyepieceId;
                     $this->previewLensId = array_key_exists('lens', $p) && $p['lens'] !== '' ? (is_null($p['lens']) ? null : intval($p['lens'])) : $this->previewLensId;
+                    $this->keepOwnPreviewEquipment();
 
                     // Helper: recursive finder to locate a key anywhere inside nested payloads
                     $finder = function ($needle, $haystack) use (&$finder) {

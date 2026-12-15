@@ -43,7 +43,7 @@ class Message extends Model
 
     public static function sanitizeHtml(?string $html): string
     {
-        return Html::purify($html);
+        return Html::purifyMessage($html);
     }
 
     public function getSafeMessageAttribute(): string

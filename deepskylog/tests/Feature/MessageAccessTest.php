@@ -311,3 +311,17 @@ it('keeps the script of the message page inside the page', function () {
 
     expect(strpos($html, 'var deleteMsg'))->toBeLessThan(strrpos($html, '</html>'));
 });
+
+it('gives an administrator working as observer an observer\'s rights on messages', function () {
+    $admin = User::factory()->create();
+    $administrators = $this->getTeamFromString('Administrators');
+    $observers = $this->getTeamFromString('Observers');
+    $admin->teams()->attach([$administrators->id, $observers->id]);
+    $admin->switchTeam($observers);
+    $message = createTestMessage($this->bob->username, $this->alice->username);
+
+    $this->actingAs($admin)->get(route('messages.show', $message->id))->assertForbidden();
+
+    $admin->switchTeam($administrators);
+    $this->actingAs($admin->fresh())->get(route('messages.show', $message->id))->assertOk();
+});

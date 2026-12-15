@@ -40,6 +40,9 @@ class ObservingRequestsPage extends Component
 
     public function createList()
     {
+        $user = Auth::user();
+        abort_unless($user && $user->can('create', ObservingList::class), 403);
+
         $names = ObservingRequests::forViewer(Auth::user())->pluck('object_name')->unique()->values()->all();
         if ($names === []) {
             return null;

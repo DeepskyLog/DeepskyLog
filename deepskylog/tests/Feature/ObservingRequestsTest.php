@@ -49,7 +49,10 @@ function orqInstrument(User $user, int $apertureMm): Instrument
 /** An observer with a standard telescope of $apertureMm and a standard location. */
 function orqObserver(int $apertureMm = 400): User
 {
+    $team = test()->getTeamFromString('Observers');
     $user = User::factory()->create();
+    $user->teams()->attach($team);
+    $user->switchTeam($team);
     $instrument = orqInstrument($user, $apertureMm);
     $location = LocationFactory::new()->create([
         'user_id'  => $user->id, 'observer' => $user->username, 'name' => 'Backyard', 'latitude' => 50.8, 'longitude' => 4.7,

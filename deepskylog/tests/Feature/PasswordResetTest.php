@@ -106,3 +106,18 @@ it('sends the reset password mail in the language of the site', function () {
         ->and($html)->not->toContain('logo-mail.png')
         ->and(collect($email->getAttachments())->map->getName()->all())->toContain(EmbedMailLogo::CID);
 });
+
+it('answers the same whether an address has an account or not', function () {
+    Notification::fake();
+    $user = User::factory()->create();
+
+    $known = $this->from('/forgot-password')->post('/forgot-password', ['email' => $user->email]);
+    $unknown = $this->from('/forgot-password')->post('/forgot-password', ['email' => 'nobody-here@example.com']);
+    $again = $this->from('/forgot-password')->post('/forgot-password', ['email' => $user->email]);
+
+    foreach ([$known, $unknown, $again] as $response) {
+        $response->assertRedirect('/forgot-password')
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status', \App\Http\Responses\PasswordResetLinkRequestResponse::message());
+    }
+});

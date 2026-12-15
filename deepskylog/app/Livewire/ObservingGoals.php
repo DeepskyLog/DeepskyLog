@@ -22,6 +22,7 @@ class ObservingGoals extends Component
 
     public bool $showForm = false;
 
+    #[\Livewire\Attributes\Locked]
     public ?int $editingId = null;
 
     public string $name = '';
@@ -189,7 +190,7 @@ class ObservingGoals extends Component
         if ($isOwner && $this->showForm) {
             $sources = ObjectSources::options($viewer);
             // The list of an edited goal the observer no longer subscribed to
-            $goal = $this->editingId !== null ? ObservingGoal::find($this->editingId) : null;
+            $goal = $this->editingId !== null ? ObservingGoal::where('user_id', $viewer->id)->find($this->editingId) : null;
             if ($goal !== null && $goal->source() !== null && ! $sources->contains('key', $goal->source()['key'])) {
                 $sources->push($goal->source() + ['label' => html_entity_decode($goal->source_label, ENT_QUOTES | ENT_HTML5, 'UTF-8')]);
             }

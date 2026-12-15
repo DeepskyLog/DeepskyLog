@@ -57,6 +57,24 @@ class LegacyPassword
         return self::isWrapped($hash) && Hash::check(self::md5($password), $hash);
     }
 
+    /**
+     * Whether $password is the account's password, as the login checks it: a
+     * bcrypt hash (a password of 32 hex digits never, see isRefusedPassword()),
+     * or the MD5 password of the old DeepskyLog, plain or wrapped.
+     */
+    public static function verify(?string $password, ?string $hash): bool
+    {
+        if ($password === null || $password === '' || $hash === null || $hash === '') {
+            return false;
+        }
+
+        if (! self::isMd5($hash) && ! self::isRefusedPassword($password) && Hash::check($password, $hash)) {
+            return true;
+        }
+
+        return self::check($password, $hash);
+    }
+
     public static function wrap(string $md5): string
     {
         return Hash::make(strtolower($md5));

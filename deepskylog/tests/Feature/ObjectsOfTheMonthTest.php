@@ -321,3 +321,22 @@ it('leaves the month out of the subtitle', function (string $title, string $subt
     ['Object van de maand Januari (en februari?) 2011: BOC10', 'BOC10'],
     ['Object van de Maand Januari 2021', 'Object van de Maand Januari 2021'],
 ]);
+
+it('takes only https links to threads of the forum from the feed', function () {
+    expect(\App\Services\ObjectsOfTheMonth\AstroforumFeed::isThreadUrl('https://www.astroforum.nl/threads/x.1487192/'))->toBeTrue()
+        ->and(\App\Services\ObjectsOfTheMonth\AstroforumFeed::isThreadUrl('javascript:alert(1)//threads/x.1/'))->toBeFalse()
+        ->and(\App\Services\ObjectsOfTheMonth\AstroforumFeed::isThreadUrl('http://www.astroforum.nl/threads/x.1/'))->toBeFalse()
+        ->and(\App\Services\ObjectsOfTheMonth\AstroforumFeed::isThreadUrl('https://127.0.0.1/threads/x.1/'))->toBeFalse()
+        ->and(\App\Services\ObjectsOfTheMonth\AstroforumFeed::isThreadUrl('https://www.astroforum.nl.evil.example/threads/x.1/'))->toBeFalse()
+        ->and(\App\Services\ObjectsOfTheMonth\AstroforumFeed::isThreadUrl('https://www.astroforum.nl:8080/threads/x.1/'))->toBeFalse();
+
+    $rss = '<?xml version="1.0"?><rss><channel>'
+        .'<item><title>A</title><link>javascript:alert(1)//threads/a.11/</link><pubDate>Tue, 20 Oct 2026 20:42:08 +0000</pubDate></item>'
+        .'<item><title>B</title><link>https://10.0.0.1/threads/b.12/</link><pubDate>Tue, 20 Oct 2026 20:42:08 +0000</pubDate></item>'
+        .'<item><title>C</title><link>https://www.astroforum.nl/threads/c.13/</link><pubDate>Tue, 20 Oct 2026 20:42:08 +0000</pubDate></item>'
+        .'</channel></rss>';
+    Http::fake(['*' => Http::response($rss)]);
+
+    expect(array_column(app(\App\Services\ObjectsOfTheMonth\AstroforumFeed::class)->threads(), 'id'))->toBe([13])
+        ->and(app(\App\Services\ObjectsOfTheMonth\AstroforumFeed::class)->firstPost('https://10.0.0.1/threads/b.12/'))->toBeNull();
+});

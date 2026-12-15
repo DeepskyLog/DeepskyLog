@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\ObjectOfTheMonth;
+use App\Services\ObjectsOfTheMonth\AstroforumFeed;
 use App\Services\ObjectsOfTheMonth\ObjectsInText;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -47,7 +48,14 @@ class ImportObjectsOfTheMonthArchive extends Command
             if ($line === [null]) {
                 continue;
             }
-            $threads[] = array_combine($header, $line);
+            $thread = array_combine($header, $line);
+            // The link is shown on the pages: only a thread of the forum
+            if (! AstroforumFeed::isThreadUrl((string) $thread['url'])) {
+                $this->warn('Skipped thread '.$thread['thread_id'].': not a link to a thread of the forum.');
+
+                continue;
+            }
+            $threads[] = $thread;
         }
         fclose($handle);
 

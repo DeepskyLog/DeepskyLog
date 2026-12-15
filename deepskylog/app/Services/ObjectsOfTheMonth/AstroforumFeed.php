@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\Http;
  */
 class AstroforumFeed
 {
+    /** The host of the forum's threads. */
+    public const FORUM_HOST = 'www.astroforum.nl';
+
     /** The months in Dutch, and in English for a title written in English. */
     private const MONTHS = [
         'januari' => 1, 'februari' => 2, 'maart' => 3, 'april' => 4, 'mei' => 5, 'juni' => 6, 'juli' => 7,
@@ -49,7 +52,7 @@ class AstroforumFeed
         $threads = [];
         foreach ($xml->channel->item as $item) {
             $url = trim((string) $item->link);
-            if (! preg_match('#/threads/[^/]*?\.?(\d+)/?$#', $url, $match)) {
+            if (! self::isThreadUrl($url) || ! preg_match('#/threads/[^/]*?\.?(\d+)/?$#', $url, $match)) {
                 continue;
             }
             $threads[] = [
@@ -63,9 +66,28 @@ class AstroforumFeed
         return $threads;
     }
 
+    /**
+     * Whether a link is an https address on the forum (FORUM_HOST), so a
+     * spoofed feed can neither make the server fetch another address nor put
+     * a javascript: link on the page.
+     */
+    public static function isThreadUrl(string $url): bool
+    {
+        $parts = parse_url($url);
+
+        return is_array($parts)
+            && strtolower($parts['scheme'] ?? '') === 'https'
+            && strtolower($parts['host'] ?? '') === self::FORUM_HOST
+            && ! isset($parts['user']) && ! isset($parts['pass']) && ! isset($parts['port'])
+            && str_starts_with($parts['path'] ?? '', '/threads/');
+    }
+
     /** The text of the first post of a thread, or null when the forum did not answer. */
     public function firstPost(string $url): ?string
     {
+        if (! self::isThreadUrl($url)) {
+            return null;
+        }
         $html = $this->get($url);
         if ($html === null) {
             return null;

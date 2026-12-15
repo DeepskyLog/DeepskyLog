@@ -1316,6 +1316,10 @@ Route::middleware('auth:sanctum')->post('user/aladin-defaults', function (Reques
     $user = $request->user();
     if (!$user)
         return response()->json(['error' => 'Unauthenticated'], 401);
+    // A personal access token only changes settings with the write
+    // permission; the browser's session (a transient token) may.
+    if (! $user->tokenCan('write'))
+        return response()->json(['error' => 'This token may only read'], 403);
 
     $data = $request->only(['instrument_id', 'eyepiece_id', 'lens_id']);
     try {

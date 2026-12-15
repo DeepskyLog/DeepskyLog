@@ -4,6 +4,7 @@ namespace App\Actions\Fortify;
 
 use App\Models\Country;
 use App\Models\User;
+use App\Support\LegacyPassword;
 use App\Support\OAuthEmail;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -42,6 +43,18 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
             'icqname' => ['nullable', 'string', 'regex:/^\s*[A-Za-z]{3}\d{0,2}\s*$/'],
             // The AAVSO observer code: a few letters (and digits), for the export of variable star estimates.
             'aavso_code' => ['nullable', 'string', 'regex:/^\s*[A-Za-z0-9]{1,8}\s*$/'],
+            // A new email address needs the password (of an account that has
+            // one): with only a stolen session, nobody takes over the account
+            // through the forgotten password mail.
+            'current_password' => self::needsPassword($user, $input)
+                ? ['required', 'string', function (string $attribute, mixed $value, \Closure $fail) use ($user) {
+                    if (! LegacyPassword::verify((string) $value, $user->password)) {
+                        $fail(__('The provided password does not match your current password.'));
+                    }
+                }]
+                : ['nullable'],
+        ], [
+            'current_password.required' => __('Enter your password to change your email address.'),
         ])->validateWithBag('updateProfileInformation');
 
         if (isset($input['photo'])) {
@@ -71,6 +84,17 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
         } else {
             $user->save();
         }
+    }
+
+    /**
+     * Whether the input changes the email address of an account that has a
+     * password (one made with Google or GitHub may have none).
+     *
+     * @param  array<string, mixed>  $input
+     */
+    public static function needsPassword(User $user, array $input): bool
+    {
+        return isset($input['email']) && $input['email'] !== $user->email && ! empty($user->password);
     }
 
     /**

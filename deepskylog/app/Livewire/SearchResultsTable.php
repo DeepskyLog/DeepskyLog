@@ -49,8 +49,11 @@ class SearchResultsTable extends PowerGridComponent
     // "Not yet seen by me" toggle of the search results page, ?unseen=1).
     #[Locked]
     public bool $unseenByMe = false;
+    #[\Livewire\Attributes\Locked]
     public ?int $previewInstrumentId = null;
+    #[\Livewire\Attributes\Locked]
     public ?int $previewLensId = null;
+    #[\Livewire\Attributes\Locked]
     public ?int $previewEyepieceId = null;
 
     public bool $hasPendingCalculations = false;

@@ -35,6 +35,19 @@ class PushNotifications
     /** Seconds to wait for a push service. */
     public const TIMEOUT = 10;
 
+    /**
+     * The hosts of the browsers' push services: Chrome, Edge (also on
+     * Android), Opera, Samsung Internet and Brave use FCM, Firefox Mozilla's
+     * autopush, Safari Apple's, Edge on Windows WNS. A subdomain counts too.
+     */
+    public const PUSH_SERVICE_HOSTS = [
+        'fcm.googleapis.com',
+        'android.googleapis.com',
+        'push.services.mozilla.com',
+        'push.apple.com',
+        'notify.windows.com',
+    ];
+
     public static function enabled(): bool
     {
         return (bool) config('services.webpush.enabled')
@@ -78,6 +91,13 @@ class PushNotifications
             'icon'  => asset('images/icons/icon-192.png'),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
+        // Never post to an address that is not a push service (an endpoint
+        // stored before the check, or written into the table by hand).
+        $subscriptions = array_values(array_filter($subscriptions, fn (PushSubscription $s) => self::isPushServiceEndpoint($s->endpoint)));
+        if ($subscriptions === []) {
+            return 0;
+        }
+
         try {
             $client = $this->client();
             $byHash = [];
@@ -110,6 +130,30 @@ class PushNotifications
 
             return 0;
         }
+    }
+
+    /**
+     * Whether an endpoint is an https address of one of the push services of
+     * the browsers (PUSH_SERVICE_HOSTS, or a subdomain of one), so the server
+     * never posts to an address on its own network (SSRF).
+     */
+    public static function isPushServiceEndpoint(string $endpoint): bool
+    {
+        $parts = parse_url($endpoint);
+        if (! is_array($parts) || strtolower($parts['scheme'] ?? '') !== 'https' || isset($parts['user']) || isset($parts['pass'])) {
+            return false;
+        }
+        if (isset($parts['port']) && (int) $parts['port'] !== 443) {
+            return false;
+        }
+        $host = strtolower(rtrim((string) ($parts['host'] ?? ''), '.'));
+        foreach (self::PUSH_SERVICE_HOSTS as $allowed) {
+            if ($host === $allowed || str_ends_with($host, '.'.$allowed)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

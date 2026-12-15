@@ -69,3 +69,15 @@ it('returns the message subject as plain text', function () {
     // Printed with {{ }}, so the decoded "<img" is escaped again.
     expect(e($message->safe_subject))->not->toContain('<img');
 });
+
+it('removes class attributes, so a text cannot cover the page with the site\'s classes', function () {
+    expect(Html::purify('<div class="fixed inset-0 z-50 bg-gray-900">Log in again</div>'))
+        ->toBe('<div>Log in again</div>');
+});
+
+it('keeps only images of DeepskyLog itself in a message', function () {
+    $html = Message::sanitizeHtml('<p><img src="https://tracker.example/pixel.gif" alt="t"><img src="/images/a.png" alt="a"><a href="https://elsewhere.example/">link</a></p>');
+
+    expect($html)->not->toContain('tracker.example')
+        ->toContain('/images/a.png', 'https://elsewhere.example/');
+});

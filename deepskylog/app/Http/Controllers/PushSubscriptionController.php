@@ -88,7 +88,11 @@ class PushSubscriptionController extends Controller
     private function validateSubscription(Request $request): array
     {
         return $request->validate([
-            'endpoint'        => ['required', 'string', 'max:2048', 'url:https'],
+            'endpoint'        => ['required', 'string', 'max:2048', 'url:https', function (string $attribute, mixed $value, \Closure $fail) {
+                if (! PushNotifications::isPushServiceEndpoint((string) $value)) {
+                    $fail('validation.url')->translate();
+                }
+            }],
             'keys.p256dh'     => ['required', 'string', 'max:255'],
             'keys.auth'       => ['required', 'string', 'max:255'],
             'contentEncoding' => ['nullable', 'string', 'max:16'],
