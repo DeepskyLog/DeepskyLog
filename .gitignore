@@ -33,3 +33,6 @@ deepskylog/storage/tnt/tnt.sqlite
 deepskylog/storage/tnt/search_index
 deepskylog/storage/tnt/search_index-shm
 deepskylog/storage/tnt/search_index-wal
+
+# Security review: describes exploits, never commit
+SECURITY-REVIEW-2026-12.md
