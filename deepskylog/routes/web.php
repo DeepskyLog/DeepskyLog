@@ -998,6 +998,8 @@ Route::get('/observing-lists/discover', [App\Http\Controllers\ObservingListContr
 // Logging in to the DeepskyLog GoTo app with Google or GitHub (AppLoginController)
 Route::get('/app/login', [App\Http\Controllers\AppLoginController::class, 'start'])
     ->name('app-login.start')->middleware(['doNotCacheResponse', 'throttle:20,1']);
+Route::post('/app/login', [App\Http\Controllers\AppLoginController::class, 'confirm'])
+    ->name('app-login.confirm')->middleware(['auth', 'doNotCacheResponse', 'throttle:20,1']);
 Route::get('/app/login/redeem', [App\Http\Controllers\AppLoginController::class, 'redeem'])
     ->name('app-login.redeem')->middleware(['doNotCacheResponse', 'throttle:20,1']);
 

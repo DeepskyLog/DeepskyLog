@@ -4,6 +4,8 @@ namespace App\Livewire;
 
 use App\Jobs\BuildSessionCopies;
 use App\Jobs\SendSessionInvitations;
+use App\Models\Location;
+use App\Models\MessageBlock;
 use App\Models\ObservationSession;
 use App\Models\User;
 use App\Services\SessionObservationLinker;
@@ -192,6 +194,52 @@ class CreateSession extends Component
         ]);
     }
 
+    /**
+     * The co-observers the session has now (none for a new session).
+     *
+     * @return list<string>
+     */
+    private function storedOtherObservers(): array
+    {
+        return $this->session ? array_values(array_map('strval', $this->session->otherObservers())) : [];
+    }
+
+    /**
+     * Whether the location may be the session's: one of its observer's
+     * locations, or the location it already has.
+     */
+    private function isAllowedLocation(mixed $locationId): bool
+    {
+        if ($this->session && (int) $locationId === (int) $this->session->locationid) {
+            return true;
+        }
+        $owner = User::where('username', $this->observer)->value('id');
+
+        return $owner !== null && Location::where('id', (int) $locationId)->where('user_id', $owner)->exists();
+    }
+
+    /**
+     * The co-observers without those who blocked the one saving the session
+     * or its observer.
+     *
+     * @return list<string>
+     */
+    private function allowedOtherObservers(): array
+    {
+        $names = array_values(array_unique(array_map('strval', is_array($this->otherObservers) ? $this->otherObservers : [])));
+        $actors = User::whereIn('username', array_filter([Auth::user()?->username, $this->observer]))->pluck('id')->all();
+        if ($names === [] || $actors === []) {
+            return $names;
+        }
+        $blocking = User::whereIn('username', $names)
+            ->whereIn('id', MessageBlock::whereIn('blocked_user_id', $actors)->select('user_id'))
+            ->pluck('username')
+            ->map(fn ($u) => mb_strtolower($u))
+            ->all();
+
+        return array_values(array_filter($names, fn ($name) => ! in_array(mb_strtolower($name), $blocking, true)));
+    }
+
     public function save()
     {
         // Debug: log raw incoming date values to diagnose timezone/format issues
@@ -213,7 +261,12 @@ class CreateSession extends Component
         $data = $this->validate([
             'name' => 'required|min:3|max:200',
             'observer' => 'nullable|exists:users,username',
-            'locationid' => 'required|exists:locations,id',
+            // One of the session observer's locations, or the one it has.
+            'locationid' => ['required', 'integer', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (! $this->isAllowedLocation($value)) {
+                    $fail('validation.exists')->translate();
+                }
+            }],
             'begindate' => 'required|date',
             'enddate' => 'required|date',
             'weather' => 'nullable|string',
@@ -222,8 +275,19 @@ class CreateSession extends Component
             'active' => 'nullable|boolean',
             'otherObservers' => 'nullable|array',
             'photo' => 'nullable|image|max:4096',
-            'otherObservers.*' => 'string',
+            // An observer with an account, or one the session already holds
+            // (old sessions name observers without one).
+            'otherObservers.*' => ['string', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (! in_array($value, $this->storedOtherObservers(), true) && ! User::where('username', $value)->exists()) {
+                    $fail('validation.exists')->translate();
+                }
+            }],
         ]);
+
+        // An observer who blocked the one saving the session or its observer
+        // gets no copy, no links and no invitation (left out without a word,
+        // as the invitations already did).
+        $this->otherObservers = $this->allowedOtherObservers();
 
         // Normalize date-only inputs into full datetime strings (midnight) so datetime DB columns are populated correctly
         if (! empty($this->begindate)) {
