@@ -1,39 +1,55 @@
 <?php
 
-use App\Support\Timezones;
+use App\Models\User;
 use Database\Factories\LocationFactory;
+use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
+use Tests\Support\CreateLocationCountingLookups;
 
-it('tells time zone names from offsets', function (string $timezone, bool $expected) {
-    expect(Timezones::isIdentifier($timezone))->toBe($expected);
-})->with([
-    ['Europe/Brussels', true],
-    ['UTC', true],
-    ['CET', true],
-    ['60', false],
-    ['-300', false],
-    ['+01:00', false],
-    ['Foo/Bar', false],
-    ['', false],
-]);
+// The location form sends the time zone as a hidden field: a value PHP does
+// not know would break every page that uses the location's time zone.
 
-it('finds the time zone of a site from its offset and position', function (int $minutes, ?float $latitude, ?float $longitude, string $expected) {
-    expect(Timezones::fromOffset($minutes, $latitude, $longitude))->toBe($expected);
-})->with([
-    'Leuven' => [60, 50.88, 4.70, 'Europe/Brussels'],
-    'Swiss Alps' => [60, 46.0, 7.5, 'Europe/Zurich'],
-    'New York' => [-300, 40.7, -74.0, 'America/New_York'],
-    'London' => [0, 51.5, -0.1, 'Europe/London'],
-    'no position, whole hours' => [-480, null, null, 'Etc/GMT+8'],
-    'no position, UT' => [0, null, null, 'UTC'],
-    'no position, half an hour' => [330, null, null, 'UTC'],
-]);
+it('looks an unknown time zone up again instead of storing it', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    CreateLocationCountingLookups::$lookups = 0;
 
-it('repairs the locations that got an offset as their time zone', function () {
-    $offset = LocationFactory::new()->create(['observer' => '', 'timezone' => '60', 'latitude' => 50.88, 'longitude' => 4.70]);
-    $named = LocationFactory::new()->create(['observer' => '', 'timezone' => 'Europe/Paris', 'latitude' => 50.88, 'longitude' => 4.70]);
+    // The test double looks nothing up, so the time zone stays missing.
+    Livewire::test(CreateLocationCountingLookups::class)
+        ->set('name', 'Dark site')
+        ->set('latitude', 50.5)
+        ->set('longitude', 4.5)
+        ->set('elevation', 100)
+        ->set('country', 'Belgium')
+        ->set('timezone', 'Mars/Olympus_Mons')
+        ->call('save')
+        ->assertHasErrors(['timezone' => 'required']);
 
-    (require database_path('migrations/2026_10_20_000000_repair_numeric_location_timezones.php'))->up();
+    expect(CreateLocationCountingLookups::$lookups)->toBeGreaterThan(0)
+        ->and(DB::table('locations')->where('name', 'Dark site')->exists())->toBeFalse();
+});
 
-    expect($offset->fresh()->timezone)->toBe('Europe/Brussels')
-        ->and($named->fresh()->timezone)->toBe('Europe/Paris');
+it('stores a valid time zone and keeps that of an edited location', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    Livewire::test(CreateLocationCountingLookups::class)
+        ->set('name', 'Dark site')
+        ->set('latitude', 50.5)
+        ->set('longitude', 4.5)
+        ->set('elevation', 100)
+        ->set('country', 'Belgium')
+        ->set('timezone', 'Europe/Brussels')
+        ->call('save')
+        ->assertHasNoErrors();
+    expect(DB::table('locations')->where('name', 'Dark site')->value('timezone'))->toBe('Europe/Brussels');
+
+    $location = LocationFactory::new()->create([
+        'user_id' => $user->id, 'observer' => $user->username, 'latitude' => 22.6, 'longitude' => 88.4,
+        'elevation' => 10, 'country' => 'India', 'timezone' => 'Asia/Kolkata',
+    ]);
+    Livewire::test(CreateLocationCountingLookups::class, ['location' => $location->fresh()])
+        ->call('save')
+        ->assertHasNoErrors();
+    expect($location->fresh()->timezone)->toBe('Asia/Kolkata');
 });

@@ -82,6 +82,29 @@ class Country extends Model
         return self::$names[$code] ?? (Countries::getList('en')[$code] ?? null);
     }
 
+    /**
+     * Whether a name is a country DeepskyLog knows (codeFor()), or 'Unknown',
+     * which a location gets when the reverse geocoder finds none.
+     */
+    public static function isKnownName(?string $name): bool
+    {
+        return $name === 'Unknown' || self::codeFor($name) !== null;
+    }
+
+    /**
+     * A stored country name or code that is not in the country list, as the
+     * label of a chart: ApexCharts writes the labels into its legend and
+     * tooltip as HTML, and the old site and older forms stored any text. The
+     * characters that could start markup are left out.
+     */
+    public static function chartLabel(string $text): string
+    {
+        $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = preg_replace('/[<>&"]+/u', ' ', $text) ?? '';
+
+        return mb_substr(trim(preg_replace('/\s+/u', ' ', $text) ?? ''), 0, 60);
+    }
+
     private static function withoutBrackets(string $name): string
     {
         return trim(preg_replace('/\s*\(.*\)\s*/', ' ', $name));

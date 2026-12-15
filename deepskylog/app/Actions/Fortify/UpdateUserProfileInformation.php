@@ -2,12 +2,14 @@
 
 namespace App\Actions\Fortify;
 
+use App\Models\Country;
 use App\Models\User;
 use App\Support\OAuthEmail;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Laravel\Fortify\Contracts\UpdatesUserProfileInformation;
+use Monarobase\CountryList\CountryListFacade as Countries;
 
 class UpdateUserProfileInformation implements UpdatesUserProfileInformation
 {
@@ -18,11 +20,22 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
      */
     public function update(User $user, array $input): void
     {
+        // The country of residence is the ISO code of the select. An account
+        // can still hold a country name of the old site (users:fill-country
+        // converts them daily): its code, so the profile can still be saved.
+        $country = trim((string) ($input['country'] ?? ''));
+        $codes = Countries::getList('en');
+        if ($country !== '' && ! array_key_exists(strtoupper($country), $codes)) {
+            $country = Country::codeFor($country) ?? $country;
+        }
+        $input['country'] = $country === '' ? '' : (array_key_exists(strtoupper($country), $codes) ? strtoupper($country) : $country);
+
         Validator::make($input, [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id), OAuthEmail::notGeneratedRule($user->email)],
             'photo' => ['nullable', 'mimes:jpg,jpeg,png', 'max:1024'],
-            'country' => ['string'],
+            // A code of the country list; the charts of /statistics show it
+            'country' => ['nullable', 'string', Rule::in(array_keys($codes))],
             'about' => ['nullable', 'string', 'max:1000'],
             'fstOffset' => ['numeric', 'min:-5.0', 'max:5.0'],
             // The ICQ/COBS observer code: three letters and up to two digits (KAR02).

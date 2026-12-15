@@ -49,8 +49,9 @@ class CountriesChart
             if ($countryModel && $countryModel->code) {
                 $countryName = Countries::getOne($countryModel->code, app()->getLocale()) ?? $countryModel->country;
             } else {
-                // Fallback to the raw country text from the locations table if no Country model is found.
-                $countryName = $item->country;
+                // Fallback to the country text from the locations table if no Country model is found,
+                // without the characters that could make markup of the legend and tooltip.
+                $countryName = Country::chartLabel((string) $item->country);
             }
 
             // Skip empty country names.

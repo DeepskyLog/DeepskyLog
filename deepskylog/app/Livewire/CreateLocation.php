@@ -63,6 +63,9 @@ class CreateLocation extends Component
         'sqm' => 'nullable|numeric|min:15|max:22',
         'nelm' => 'nullable|numeric|min:0|max:8',
         'bortle' => 'nullable|integer|between:1,9',
+        // A hidden field the browser sends: save() replaces a time zone PHP
+        // does not know by a new lookup (isValidTimezone()).
+        'timezone' => 'required|string|max:64',
         // limit to 5MB by default (value is in kilobytes for Laravel validation)
         'photo' => 'nullable|image|max:5120',
     ];
@@ -106,6 +109,11 @@ class CreateLocation extends Component
             abort_unless($this->location->canBeEditedBy(Auth::user()), 403);
         }
 
+        // An unknown time zone (the field is sent by the browser) is looked up again.
+        if (! self::isValidTimezone($this->timezone)) {
+            $this->timezone = null;
+        }
+
         // Only look the elevation, country and time zone up for a new location,
         // moved coordinates or values that are still missing.
         if ($this->needsLookup()) {
@@ -116,6 +124,13 @@ class CreateLocation extends Component
         $photoPath = null;
 
         $this->country = Country::canonicalName($this->country);
+        // The country is a hidden field the browser sends: only a country
+        // DeepskyLog knows is stored (the statistics show it as a chart label),
+        // or the one the location already has (a former country of old data).
+        $storedCountry = $this->location ? Country::canonicalName($this->location->country) : null;
+        if (! Country::isKnownName($this->country) && $this->country !== $storedCountry) {
+            $this->country = 'Unknown';
+        }
 
         // Validate first to ensure uploaded file is acceptable before any processing.
         // The form values are validated, not the stored ones: -999 (no value) and
@@ -199,6 +214,22 @@ class CreateLocation extends Component
         $this->description = $value;
     }
 
+    private static function isValidTimezone(mixed $timezone): bool
+    {
+        // Not listIdentifiers(): it leaves out old aliases (US/Eastern) that
+        // PHP still accepts, depending on its time zone database.
+        if (! is_string($timezone) || $timezone === '' || strlen($timezone) > 64) {
+            return false;
+        }
+        try {
+            new \DateTimeZone($timezone);
+
+            return true;
+        } catch (\Exception) {
+            return false;
+        }
+    }
+
     private function needsLookup(): bool
     {
         if (! $this->update) {
@@ -266,7 +297,8 @@ class CreateLocation extends Component
                 ],
             ]);
             $data = json_decode($response->getBody(), true);
-            $this->timezone = ($data['ianaTimeId'] ?? '') ?: ($this->timezone ?: 'UTC');
+            $timezone = $data['ianaTimeId'] ?? null;
+            $this->timezone = self::isValidTimezone($timezone) ? $timezone : ($this->timezone ?: 'UTC');
         } catch (GuzzleException $e) {
             $this->timezone = $this->timezone ?: 'UTC';
         }

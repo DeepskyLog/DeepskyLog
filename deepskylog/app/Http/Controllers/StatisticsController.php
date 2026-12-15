@@ -544,7 +544,7 @@ class StatisticsController extends Controller
         $values = [];
 
         foreach ($counts as $country => $count) {
-            $labels[] = $localizedCountries[$country] ?? $country;
+            $labels[] = $localizedCountries[$country] ?? Country::chartLabel((string) $country);
             $values[] = $count;
         }
 
@@ -566,7 +566,7 @@ class StatisticsController extends Controller
         $labels = [];
         $values = [];
         foreach ($counts as $code => $count) {
-            $labels[] = ObserverCountries::label($code) ?? $code;
+            $labels[] = ObserverCountries::label($code) ?? Country::chartLabel((string) $code);
             $values[] = $count;
         }
 
@@ -634,9 +634,11 @@ class StatisticsController extends Controller
         $labels = [];
         foreach ($countryNames as $country) {
             $code = Country::codeFor($country);
+            // A name not in the country list is the stored text: ApexCharts writes
+            // the labels as HTML, so without the characters that could make markup.
             $labels[$country] = $code !== null
-                ? (Countries::getOne($code, app()->getLocale()) ?? $country)
-                : $country;
+                ? (Countries::getOne($code, app()->getLocale()) ?? Country::chartLabel($country))
+                : Country::chartLabel($country);
         }
 
         return $labels;
