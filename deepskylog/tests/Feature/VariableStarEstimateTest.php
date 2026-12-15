@@ -204,9 +204,15 @@ it('draws the light curve of the estimates in deepskylog on the object page', fu
         'variable_magnitude' => '11.8',
     ]))->assertSessionHasNoErrors();
 
-    // An observer's name cannot end the script
-    $this->blade('<x-variable-star-light-curve object-name="SS Cyg" slug="ss-cyg" />')
+    // An observer's name cannot end the script, and the tooltip, which
+    // ApexCharts writes as HTML, escapes it
+    // (the component pushes its script to the layout's stack)
+    $this->blade('<x-variable-star-light-curve object-name="SS Cyg" slug="ss-cyg" />@stack("scripts")')
+        ->assertSee('new ApexCharts(', false)
         ->assertDontSee('</script><b>', false)
+        ->assertSee('escapeHtml(point.observer)', false)
+        ->assertDontSee("' (' + point.observer + ')'", false);
+    $this->blade('<x-variable-star-light-curve object-name="SS Cyg" slug="ss-cyg" />')
         ->assertSee('Light curve')
         ->assertSee(route('observation.create', ['slug' => 'ss-cyg']), false);
 

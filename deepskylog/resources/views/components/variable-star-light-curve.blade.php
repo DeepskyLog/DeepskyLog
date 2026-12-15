@@ -41,20 +41,22 @@
                 const options = {!! json_encode($lightCurve->getAdditionalOptions(), JSON_HEX_TAG | JSON_HEX_AMP) !!};
                 const labels = @json(["fainter" => __("fainter than"), "timeUnknown" => __("time unknown")]);
                 const pointOf = (seriesIndex, dataPointIndex, w) => w.config.series[seriesIndex].data[dataPointIndex];
+                {{-- ApexCharts writes the formatters' text into the tooltip as HTML: the observer's name is their own text --}}
+                const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
                 options.tooltip.x = {
                     formatter: (value, { seriesIndex, dataPointIndex, w }) => {
                         const point = pointOf(seriesIndex, dataPointIndex, w);
                         const date = new Date(value).toISOString();
                         return point && !point.timeKnown
-                            ? date.slice(0, 10) + ' (' + labels.timeUnknown + ')'
+                            ? date.slice(0, 10) + ' (' + escapeHtml(labels.timeUnknown) + ')'
                             : date.slice(0, 16).replace('T', ' ') + ' UT';
                     },
                 };
                 options.tooltip.y = {
                     formatter: (value, { seriesIndex, dataPointIndex, w }) => {
                         const point = pointOf(seriesIndex, dataPointIndex, w);
-                        const magnitude = (point && point.fainter ? labels.fainter + ' ' : '') + Number(value).toFixed(1);
-                        return point ? magnitude + ' (' + point.observer + ')' : magnitude;
+                        const magnitude = (point && point.fainter ? escapeHtml(labels.fainter) + ' ' : '') + Number(value).toFixed(1);
+                        return point ? magnitude + ' (' + escapeHtml(point.observer) + ')' : magnitude;
                     },
                 };
                 options.chart.events = {
