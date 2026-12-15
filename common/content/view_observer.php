@@ -172,11 +172,19 @@ function viewObserver()
     if (array_key_exists('admin', $_SESSION) && ($_SESSION['admin'] == "yes")) {
         // admin logged in
         echo "<br />";
-        echo "<form class=\"form-horizontal\" role=\"form\" action=\""
+        // A POST with a token of the session: a link or a form of another
+        // site cannot change an observer's address or password, and the
+        // password does not end up in the URL and the server logs.
+        if (empty($_SESSION['adminFormToken'])) {
+            $_SESSION['adminFormToken'] = bin2hex(random_bytes(32));
+        }
+        echo "<form class=\"form-horizontal\" role=\"form\" method=\"post\" action=\""
             . $baseURL . "index.php\" >";
 
         echo "<input type=\"hidden\" name=\"indexAction\" "
             . "value=\"change_emailNameFirstname_Password\" />";
+        echo "<input type=\"hidden\" name=\"adminFormToken\" "
+            . "value=\"" . $_SESSION['adminFormToken'] . "\" />";
         echo "<input type=\"hidden\" name=\"user\" value=\"" . $user . "\" />";
         echo "<div class=\"form-group\">";
         echo "<label class=\"col-sm-2 control-label\">"
@@ -218,8 +226,8 @@ function viewObserver()
              <label for=\"password\" class=\"col-sm-2 control-label\">"
             . _("Password") . "</label>
              <div class=\"col-sm-3\">
-              <input type=\"text\" name=\"password\" class=\"form-control\""
-            . " id=\"password\" value=\"\" />
+              <input type=\"password\" name=\"password\" class=\"form-control\""
+            . " id=\"password\" value=\"\" autocomplete=\"new-password\" />
            </div>
              <div class=\"col-sm-2\">
                  <input type=\"submit\" class=\"btn btn-primary\""

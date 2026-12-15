@@ -512,6 +512,13 @@ class Observers
      * or wrapped in bcrypt. Those are replaced by a bcrypt hash, as the new
      * application does.
      *
+     * Nothing tells a wrapped hash (bcrypt of the 32 hex digits of the MD5
+     * hash) from the bcrypt hash of a normal password: checked as a normal
+     * password, the MD5 hash itself, from a copy of the old database, would
+     * open the account. So a password of 32 hex digits is only checked as an
+     * old MD5 password, and nobody can choose one (isRefusedPassword(); the
+     * new application's LegacyPassword follows the same rule).
+     *
      * @param string $id     The observerid.
      * @param string $posted The password from the form.
      *
@@ -526,16 +533,56 @@ class Observers
         }
         if (preg_match('/^[0-9a-f]{32}$/i', $hash)) {
             $ok = hash_equals(strtolower($hash), md5($posted));
-        } elseif (password_verify($plain, $hash)) {
+        } elseif (!self::isRefusedPassword($plain) && password_verify($plain, $hash)) {
             return true;
         } else {
             $ok = password_verify(md5($posted), $hash)
-                || password_verify(md5(htmlentities($plain)), $hash);
+                || password_verify(md5(htmlentities($plain)), $hash)
+                // updatePassword() stored the posted, HTML-encoded password
+                // until December 2026 (é as &eacute;), which no check matched.
+                || ($posted !== $plain && !self::isRefusedPassword($posted) && password_verify($posted, $hash));
         }
         if ($ok) {
             $this->setObserverProperty($id, 'password', $plain);
         }
         return $ok;
+    }
+
+    /**
+     * Whether a password is 32 hex digits, the form of an MD5 hash: such a
+     * password is never checked against a bcrypt hash as is, and cannot be
+     * chosen (see checkPassword()).
+     *
+     * @param string $password The password, not HTML-encoded.
+     *
+     * @return bool
+     */
+    public static function isRefusedPassword($password)
+    {
+        return preg_match('/^[0-9a-f]{32}$/i', (string) $password) === 1;
+    }
+
+    /**
+     * Checks a new password and stores it for the observer. The value is the
+     * password as typed, not HTML-encoded: the util constructor encodes all
+     * posted values, so decode them first.
+     *
+     * @param string $id       The observerid.
+     * @param string $password The new password, not HTML-encoded.
+     *
+     * @return string An error message, or '' when the password was stored.
+     */
+    public function setPassword($id, $password)
+    {
+        if ($password === '') {
+            return _("The new password may not be empty.");
+        }
+        if (self::isRefusedPassword($password)) {
+            return _("A password of 32 characters that are all digits and the letters a to f is not allowed. Choose another password.");
+        }
+        $this->setObserverProperty($id, 'password', $password);
+
+        return '';
     }
 
     /**
@@ -1141,13 +1188,16 @@ class Observers
         if (strcmp($login, $loggedUser) == 0) {
             // We check if we can change the password
             if ($this->checkPassword($login, $passwd)) {
+                // The posted values are HTML-encoded (util constructor): store
+                // the password as typed, as checkPassword() and the new
+                // application check it.
+                $newPassword = html_entity_decode($newPassword, ENT_COMPAT, 'UTF-8');
+                $confirmNewPassword = html_entity_decode($confirmNewPassword, ENT_COMPAT, 'UTF-8');
                 if (strcmp($newPassword, $confirmNewPassword) != 0) {
                     $entryMessage = _("The new password and the confirmed password are not the same. Unable to change the password.");
+                } elseif (($error = $this->setPassword($loggedUser, $newPassword)) !== '') {
+                    $entryMessage = $error;
                 } else {
-                    $this->setObserverProperty(
-                        $loggedUser, 'password', $newPassword
-                    );
-
                     $entryMessage = _("The password is successfully changed.");
 
                     // Make sure we are still logged in.

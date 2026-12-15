@@ -797,23 +797,36 @@ function instructions()
         $_GET ['indexAction'] = "detail_observer";
     }
 
+    // The administrator's form on the observer page (view_observer.php): only
+    // a POST with the token of the session, so a link or another site's form
+    // cannot change an address or a password, and no password is in a URL.
     if (($objUtil->checkSessionKey('admin') == 'yes') && ($objUtil->checkGetKey('indexAction') == "change_emailNameFirstname_Password")) {
-        if (($_SESSION ['admin'] == "yes") && ($theuser = $objUtil->checkGetKey('user')) && $objUtil->checkGetKey('change_email_name_firstname')) {
-            $email = $objUtil->checkGetKey('email', 2);
+        $formToken = $objUtil->checkPostKey('adminFormToken');
+        $validPost = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+            && !empty($_SESSION['adminFormToken']) && is_string($formToken)
+            && hash_equals($_SESSION['adminFormToken'], $formToken);
+        $theuser = $objUtil->checkPostKey('user');
+        if (!$validPost) {
+            $entryMessage .= "The form has expired: nothing was changed. Please try again.";
+        } elseif ($theuser && $objUtil->checkPostKey('change_email_name_firstname')) {
+            $email = $objUtil->checkPostKey('email', 2);
             $objObserver->setObserverProperty($theuser, 'email', $email);
-            $name = $objUtil->checkGetKey('name', 2);
+            $name = $objUtil->checkPostKey('name', 2);
             $objObserver->setObserverProperty($theuser, 'name', $name);
-            $firstname = $objUtil->checkGetKey('firstname', 2);
+            $firstname = $objUtil->checkPostKey('firstname', 2);
             $objObserver->setObserverProperty($theuser, 'firstname', $firstname);
             $entryMessage .= "Email, name and firstname are successfully updated!";
             unset($_SESSION ['observersArr']);
-        }
-        if (($_SESSION ['admin'] == "yes") && ($theuser = $objUtil->checkGetKey('user')) && $objUtil->checkGetKey('change_password')) {
-            if ($password = $objUtil->checkGetKey('password', '')) {
-                $objObserver->setObserverProperty($theuser, 'password', md5($password));
-            }
-            $entryMessage .= "Password successfully updated!";
+        } elseif ($theuser && $objUtil->checkPostKey('change_password')) {
+            // Stored as typed (bcrypt, setPassword()), not as md5(): the posted
+            // value is HTML-encoded by the util constructor.
+            $password = html_entity_decode($objUtil->checkPostKey('password', ''), ENT_COMPAT, 'UTF-8');
+            $error = $objObserver->setPassword($theuser, $password);
+            $entryMessage .= $error !== '' ? $error : "Password successfully updated!";
             unset($_SESSION ['observersArr']);
+        }
+        if ($theuser) {
+            $_GET ['user'] = $theuser;
         }
         $_GET ['indexAction'] = "detail_observer";
     }
