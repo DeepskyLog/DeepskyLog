@@ -5993,16 +5993,16 @@
         },
         {
             "name": "power-components/livewire-powergrid",
-            "version": "v7.1.0",
+            "version": "v7.4.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Power-Components/livewire-powergrid.git",
-                "reference": "5fffbe839b7a2727b1cf22f7047fb1f3dcc35032"
+                "reference": "67c56ddb83726f49beb5bbd3addf3701cb54e343"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Power-Components/livewire-powergrid/zipball/5fffbe839b7a2727b1cf22f7047fb1f3dcc35032",
-                "reference": "5fffbe839b7a2727b1cf22f7047fb1f3dcc35032",
+                "url": "https://api.github.com/repos/Power-Components/livewire-powergrid/zipball/67c56ddb83726f49beb5bbd3addf3701cb54e343",
+                "reference": "67c56ddb83726f49beb5bbd3addf3701cb54e343",
                 "shasum": ""
             },
             "require": {
@@ -6010,8 +6010,8 @@
                 "livewire/blaze": "^1.0",
                 "livewire/livewire": "^4.0",
                 "php": "^8.3",
-                "power-components/partials": "^0.2.0",
-                "power-components/turbine": "^0.14.1"
+                "power-components/partials": "^0.2.1",
+                "power-components/turbine": "^0.17.3"
             },
             "conflict": {
                 "illuminate/support": "<12.0",
@@ -6066,7 +6066,7 @@
             "homepage": "https://github.com/power-components/livewire-powergrid",
             "support": {
                 "issues": "https://github.com/Power-Components/livewire-powergrid/issues",
-                "source": "https://github.com/Power-Components/livewire-powergrid/tree/v7.1.0"
+                "source": "https://github.com/Power-Components/livewire-powergrid/tree/v7.4.1"
             },
             "funding": [
                 {
@@ -6074,20 +6074,20 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-23T15:48:39+00:00"
+            "time": "2026-12-22T02:13:10+00:00"
         },
         {
             "name": "power-components/partials",
-            "version": "v0.2.0",
+            "version": "v0.2.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Power-Components/partials.git",
-                "reference": "7affd1ee28e59593abe37d014c90cd6000c099fd"
+                "reference": "bc79a967d44d0bb07d66275dc691e8def9565b0f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Power-Components/partials/zipball/7affd1ee28e59593abe37d014c90cd6000c099fd",
-                "reference": "7affd1ee28e59593abe37d014c90cd6000c099fd",
+                "url": "https://api.github.com/repos/Power-Components/partials/zipball/bc79a967d44d0bb07d66275dc691e8def9565b0f",
+                "reference": "bc79a967d44d0bb07d66275dc691e8def9565b0f",
                 "shasum": ""
             },
             "require": {
@@ -6132,22 +6132,22 @@
             "homepage": "https://github.com/power-components/partials",
             "support": {
                 "issues": "https://github.com/Power-Components/partials/issues",
-                "source": "https://github.com/Power-Components/partials/tree/v0.2.0"
+                "source": "https://github.com/Power-Components/partials/tree/v0.2.1"
             },
-            "time": "2026-08-26T11:49:07+00:00"
+            "time": "2026-12-09T18:36:14+00:00"
         },
         {
             "name": "power-components/turbine",
-            "version": "v0.14.3",
+            "version": "v0.17.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Power-Components/turbine.git",
-                "reference": "7599f188d9b0e1cb00f391dc7bb3f6a952b772d2"
+                "reference": "75ec23d849436df4d6806409cf29c672c40381e8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Power-Components/turbine/zipball/7599f188d9b0e1cb00f391dc7bb3f6a952b772d2",
-                "reference": "7599f188d9b0e1cb00f391dc7bb3f6a952b772d2",
+                "url": "https://api.github.com/repos/Power-Components/turbine/zipball/75ec23d849436df4d6806409cf29c672c40381e8",
+                "reference": "75ec23d849436df4d6806409cf29c672c40381e8",
                 "shasum": ""
             },
             "require": {
@@ -6210,7 +6210,7 @@
             ],
             "support": {
                 "issues": "https://github.com/Power-Components/turbine/issues",
-                "source": "https://github.com/Power-Components/turbine/tree/v0.14.3"
+                "source": "https://github.com/Power-Components/turbine/tree/v0.17.3"
             },
             "funding": [
                 {
@@ -6218,7 +6218,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-03T23:35:47+00:00"
+            "time": "2026-12-22T01:55:26+00:00"
         },
         {
             "name": "pragmarx/google2fa",
