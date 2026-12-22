@@ -1,7 +1,9 @@
 <?php
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
+use Spatie\ResponseCache\Events\ClearingResponseCache;
 
 beforeEach(fn () => Storage::fake('local'));
 
@@ -201,6 +203,8 @@ test('administrator can repair constellation mismatches', function () {
         'timestamp' => now(),
     ]);
 
+    Event::fake([ClearingResponseCache::class]);
+
     $this->actingAs($user)
         ->post(route('admin.objects.check.repair'))
         ->assertRedirect(route('admin.objects.check'));
@@ -209,6 +213,9 @@ test('administrator can repair constellation mismatches', function () {
         'name' => 'M 31',
         'con' => 'AND',
     ]);
+
+    // The cached pages would otherwise keep showing the old constellation
+    Event::assertDispatched(ClearingResponseCache::class);
 
     // The page lists the corrected object as corrected, not as still wrong
     $this->get(route('admin.objects.check'))

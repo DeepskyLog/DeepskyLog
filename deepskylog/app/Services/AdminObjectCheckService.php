@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Spatie\ResponseCache\Facades\ResponseCache;
 
 class AdminObjectCheckService
 {
@@ -200,6 +201,9 @@ class AdminObjectCheckService
 
         if ($repair && $status['repaired'] > 0) {
             Cache::forget('admin_check_objects_report');
+            // The pages (object pages, observing lists) are cached whole and
+            // would keep showing the old constellations.
+            ResponseCache::clear();
         }
 
         $status['state'] = 'complete';
