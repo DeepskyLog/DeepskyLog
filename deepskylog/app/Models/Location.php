@@ -141,6 +141,19 @@ class Location extends Model
             && abs((float) $this->latitude) <= 90 && abs((float) $this->longitude) <= 180;
     }
 
+    /**
+     * Whether the viewer (null for a guest) may see where the location is: a
+     * hidden location ("Details visible for other users" off) shows its
+     * coordinates only to its owner and administrators. Every page, export
+     * or filter that uses the position of someone's location has to ask this.
+     */
+    public function showsPositionTo(?User $viewer): bool
+    {
+        // getAttribute(): in a model, $this->hidden is Model::$hidden
+        return ! $this->getAttribute('hidden')
+            || ($viewer !== null && ((int) $this->user_id === (int) $viewer->id || $viewer->isAdministrator()));
+    }
+
     public function first_observation_date(): array
     {
         return $this->first_observation_date_generic('locationid');

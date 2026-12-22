@@ -36,7 +36,7 @@ class LocationController extends Controller
 
         // The cloud forecast of the coming nights, for whoever may see the location, once Open-Meteo answered
         $nightForecast = null;
-        if (! $location->hidden || Auth::id() === $location->user_id || Auth::user()?->isAdministrator()) {
+        if ($location->showsPositionTo(Auth::user())) {
             try {
                 $nightForecast = NightForecast::forLocation($location, fetch: false);
             } catch (\Throwable $e) {

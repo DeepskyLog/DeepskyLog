@@ -351,15 +351,12 @@ class Instrument extends Model
             return [];
         }
 
-        $isAdmin = (bool) $viewer?->isAdministrator();
-
         return Location::with('user:id,slug')
             ->whereIn('id', $counts->keys())
             ->orderBy('name')
             ->get()
-            // getAttribute(): in a model, $location->hidden is Model::$hidden
             ->filter(fn (Location $location) => $location->user && $location->hasValidCoordinates()
-                && (!$location->getAttribute('hidden') || $isAdmin || ($viewer && (int) $location->user_id === (int) $viewer->id)))
+                && $location->showsPositionTo($viewer))
             ->map(fn (Location $location) => [
                 'name' => html_entity_decode((string) $location->name, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
                 'url' => '/location/'.$location->user->slug.'/'.$location->slug,

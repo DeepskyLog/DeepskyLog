@@ -22,7 +22,7 @@
                         $showInches = $isLoggedIn && (Auth::user()->showInches ?? false);
                     @endphp
 
-                    @if (!$location->hidden || $isOwner || $isAdmin)
+                    @if ($location->showsPositionTo(Auth::user()))
                         <div id="location-map" class="w-full md:w-64 h-64 mx-auto mt-4 rounded overflow-hidden" style="z-index:1;"></div>
                     @endif
                 </div>
@@ -36,7 +36,7 @@
                     <br/>
                     <table class="table-auto w-full">
 
-                        @if (!$location->hidden || $isOwner || $isAdmin)
+                        @if ($location->showsPositionTo(Auth::user()))
                             <tr>
                                 <td>{{ __("Latitude") }}</td>
                                 <td>{{ \App\Models\Location::dms($location->latitude, true) }}</td>
@@ -86,7 +86,7 @@
                             </td>
                         </tr>
 
-                        @if (!$location->hidden || $isOwner || $isAdmin)
+                        @if ($location->showsPositionTo(Auth::user()))
                             <tr>
                                 <td>{{ __('Length of night') }}</td>
                                 <td>
@@ -179,7 +179,7 @@
                             @endif
                         @endauth
 
-                        @if (!$location->hidden || $isOwner || $isAdmin)
+                        @if ($location->showsPositionTo(Auth::user()))
                             <tr>
                                 <td>{{ __('Weather Prospects') }}</td>
                                 <td>
@@ -216,7 +216,7 @@
                 </div>
             </div>
 
-            @if (!$location->hidden || $isOwner || $isAdmin)
+            @if ($location->showsPositionTo(Auth::user()))
                 {{-- The trees and houses around the location, which the planners take into account --}}
                 <livewire:location-horizon :location="$location" />
             @endif
@@ -269,7 +269,7 @@
         @endpush
     @endif
     @push('scripts')
-        @if (!$location->hidden || $isOwner || $isAdmin)
+        @if ($location->showsPositionTo(Auth::user()))
             <script>
                 document.addEventListener('DOMContentLoaded', function () {
                         var map = L.map('location-map', { fullscreenControl: true }).setView([

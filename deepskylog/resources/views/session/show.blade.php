@@ -191,7 +191,7 @@
                     </p>
                 @endforeach
 
-                @if ($location)
+                @if ($location?->showsPositionTo(Auth::user()))
                     <div id="session-location-map" class="w-full h-64 rounded mb-4"
                          data-lat="{{ $location->latitude }}"
                          data-lng="{{ $location->longitude }}"

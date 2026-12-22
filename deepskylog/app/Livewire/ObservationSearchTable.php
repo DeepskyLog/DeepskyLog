@@ -216,7 +216,6 @@ final class ObservationSearchTable extends PowerGridComponent
                 DB::raw('COALESCE(users.name, observations.observer_username) as observer_display'),
                 DB::raw('users.slug as observer_slug'),
                 DB::raw('instruments.aperture_mm as aperture_mm'),
-                DB::raw('locations.latitude as location_latitude'),
                 DB::raw('deepsky_observation_details.visibility as visibility'),
             ]);
 
@@ -611,6 +610,15 @@ final class ObservationSearchTable extends PowerGridComponent
         if ($this->visibilityMax !== '' && is_numeric($this->visibilityMax)) {
             $query->whereNotNull('deepsky_observation_details.visibility')
                 ->where('deepsky_observation_details.visibility', '<=', (int) $this->visibilityMax);
+        }
+        // A latitude range, narrowed step by step, would tell where a hidden
+        // location is: it only finds those the viewer may see the position of
+        // (Location::showsPositionTo()).
+        if ((is_numeric($this->latitudeMin) || is_numeric($this->latitudeMax)) && ! Auth::user()?->isAdministrator()) {
+            $query->where(fn ($visible) => $visible
+                ->where('locations.hidden', false)
+                ->orWhereNull('locations.hidden')
+                ->when(Auth::id(), fn ($own, $id) => $own->orWhere('locations.user_id', $id)));
         }
         if ($this->latitudeMin !== '' && is_numeric($this->latitudeMin)) {
             $query->where('locations.latitude', '>=', (float) $this->latitudeMin);

@@ -853,7 +853,7 @@ class ObservationSearchExportController extends Controller
 
         $locations = Location::query()
             ->whereIn('id', $observations->pluck('location_id')->filter()->unique()->all())
-            ->get(['id', 'name', 'latitude', 'longitude', 'elevation', 'timezone'])
+            ->get(['id', 'name', 'latitude', 'longitude', 'elevation', 'timezone', 'hidden', 'user_id'])
             ->keyBy('id');
 
         foreach ($sessions as $sessionContext) {
@@ -950,12 +950,15 @@ class ObservationSearchExportController extends Controller
 
         $sitesNode = $document->createElement('sites');
         foreach ($locations as $location) {
+            // OAL requires coordinates: a location hidden from the viewer gets
+            // 0, 0, which the import reads as a site without a position.
+            $showsPosition = $location->showsPositionTo(Auth::user());
             $siteNode = $document->createElement('site');
             $siteNode->setAttribute('id', 'site-' . $location->id);
             OalWriter::appendTextNode($document, $siteNode, 'name', $location->name);
-            OalWriter::appendTextNode($document, $siteNode, 'longitude', $location->longitude ?? 0, ['unit' => 'deg']);
-            OalWriter::appendTextNode($document, $siteNode, 'latitude', $location->latitude ?? 0, ['unit' => 'deg']);
-            OalWriter::appendTextNode($document, $siteNode, 'elevation', $location->elevation ?? 0);
+            OalWriter::appendTextNode($document, $siteNode, 'longitude', $showsPosition ? ($location->longitude ?? 0) : 0, ['unit' => 'deg']);
+            OalWriter::appendTextNode($document, $siteNode, 'latitude', $showsPosition ? ($location->latitude ?? 0) : 0, ['unit' => 'deg']);
+            OalWriter::appendTextNode($document, $siteNode, 'elevation', $showsPosition ? ($location->elevation ?? 0) : 0);
             OalWriter::appendTextNode($document, $siteNode, 'timezone', $this->oalTimezoneOffsetMinutes($location->timezone));
             $sitesNode->appendChild($siteNode);
         }
