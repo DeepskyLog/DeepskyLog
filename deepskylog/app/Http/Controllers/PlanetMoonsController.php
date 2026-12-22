@@ -7,7 +7,9 @@ use App\Services\Planets\PlanetMoonEvents;
 use App\Services\Planets\PlanetMoons;
 use App\Services\Planets\PlanetMoonsRenderer;
 use App\Support\EphemerisDate;
+use App\Support\GuestNight;
 use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -18,14 +20,20 @@ use Illuminate\View\View;
  * (else Location::forEphemerides()) in the night of the ephemeris date or
  * ?night=, each planet with its moons drawn at the moment it is highest or
  * at ?time= (local, before noon the morning after), and the coming nights.
+ * Guests see only tonight (App\Support\GuestNight).
  */
 class PlanetMoonsController extends Controller
 {
     /** The nights in the table of the coming nights. */
     public const UPCOMING_NIGHTS = 14;
 
-    public function show(Request $request): View
+    public function show(Request $request): View|RedirectResponse
     {
+        // Guests see only tonight (App\Support\GuestNight)
+        if ($redirect = GuestNight::redirect($request, 'planet-moons.show')) {
+            return $redirect;
+        }
+
         $location = null;
         if (Auth::check() && $request->filled('location')) {
             $location = Location::where('user_id', Auth::id())->find((int) $request->input('location'));

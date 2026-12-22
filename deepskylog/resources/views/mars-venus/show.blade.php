@@ -38,7 +38,7 @@
         $query = fn(array $extra = []) => array_filter(
             array_merge(
                 [
-                    "night" => $night["night"] ?? null,
+                    "night" => \App\Support\GuestNight::param($night["night"] ?? null),
                     "location" => isset($own) && $own ? $location->id : null,
                     "view" =>
                         isset($orientation) && $orientation !== "north"
@@ -99,12 +99,16 @@
                                 class="mb-1 block text-gray-400"
                                 >{{ __("Night of") }}</span
                             >
-                            <input
-                                type="date"
-                                name="night"
-                                value="{{ $night["night"] }}"
-                                class="{{ $input }} w-full"
-                            />
+                            @auth
+                                <input
+                                    type="date"
+                                    name="night"
+                                    value="{{ $night["night"] }}"
+                                    class="{{ $input }} w-full"
+                                />
+                            @else
+                                @include ("partials.guest-night", ["night" => $night["night"]])
+                            @endauth
                         </label>
                         <label class="block text-sm">
                             <span
@@ -608,15 +612,24 @@
                                     <ul class="mt-1 text-sm text-gray-200">
                                         @foreach ($transits as $transit)
                                             <li>
-                                                <a
-                                                    href="{{ route("mars-venus.show", $query(["night" => $transit["night"], "time" => $clock($transit["at"])])) }}"
-                                                    class="text-blue-400 hover:underline"
-                                                    >{{
+                                                {{-- a guest sees only tonight: the crossings of other nights without a link --}}
+                                                @if (auth()->check() || $transit["night"] === $night["night"])
+                                                    <a
+                                                        href="{{ route("mars-venus.show", $query(["night" => \App\Support\GuestNight::param($transit["night"]), "time" => $clock($transit["at"])])) }}"
+                                                        class="text-blue-400 hover:underline"
+                                                        >{{
+                                                            $moment(
+                                                                $transit["at"],
+                                                            )
+                                                        }}</a
+                                                    >
+                                                @else
+                                                    {{
                                                         $moment(
                                                             $transit["at"],
                                                         )
-                                                    }}</a
-                                                >
+                                                    }}
+                                                @endif
                                                 <span class="text-gray-400"
                                                     >({{
                                                         __("altitude :altitude°", [
@@ -760,16 +773,25 @@
                             @foreach ($weeks as $week)
                                 <tr>
                                     <td class="py-1 pr-3 whitespace-nowrap">
-                                        <a
-                                            href="{{ route("mars-venus.show", $query(["night" => $week["date"]])) }}"
-                                            class="text-blue-400 hover:underline"
-                                            >{{
+                                        @auth
+                                            <a
+                                                href="{{ route("mars-venus.show", $query(["night" => $week["date"]])) }}"
+                                                class="text-blue-400 hover:underline"
+                                                >{{
+                                                    $date(
+                                                        $week["date"],
+                                                        "D MMM YYYY",
+                                                    )
+                                                }}</a
+                                            >
+                                        @else
+                                            {{
                                                 $date(
                                                     $week["date"],
                                                     "D MMM YYYY",
                                                 )
-                                            }}</a
-                                        >
+                                            }}
+                                        @endauth
                                     </td>
                                     @foreach (["mars", "venus"] as $planet)
                                         @php

@@ -61,12 +61,16 @@
                                 class="mb-1 block text-gray-400"
                                 >{{ __("Night of") }}</span
                             >
-                            <input
-                                type="date"
-                                name="night"
-                                value="{{ $night["night"] }}"
-                                class="{{ $input }} w-full"
-                            />
+                            @auth
+                                <input
+                                    type="date"
+                                    name="night"
+                                    value="{{ $night["night"] }}"
+                                    class="{{ $input }} w-full"
+                                />
+                            @else
+                                @include ("partials.guest-night", ["night" => $night["night"]])
+                            @endauth
                         </label>
                         <label class="block text-sm">
                             <span
@@ -263,7 +267,7 @@
                                                 class="py-1 pr-3 whitespace-nowrap"
                                             >
                                                 <a
-                                                    href="{{ route("planet-moons.show", array_filter(["night" => $night["night"], "time" => $clock($event["at"]), "location" => $own ? $location->id : null, "view" => $orientation === "north" ? null : $orientation])) }}"
+                                                    href="{{ route("planet-moons.show", array_filter(["night" => \App\Support\GuestNight::param($night["night"]), "time" => $clock($event["at"]), "location" => $own ? $location->id : null, "view" => $orientation === "north" ? null : $orientation])) }}"
                                                     class="text-blue-400 hover:underline"
                                                     title="{{ __("Show the moons at this moment") }}"
                                                     >{{
@@ -324,16 +328,25 @@
                             @foreach ($upcoming as $coming)
                                 <tr class="align-top">
                                     <td class="py-1 pr-3 whitespace-nowrap">
-                                        <a
-                                            href="{{ route("planet-moons.show", array_filter(["night" => $coming["night"], "location" => $own ? $location->id : null, "view" => $orientation === "north" ? null : $orientation])) }}"
-                                            class="text-blue-400 hover:underline"
-                                            >{{
+                                        @auth
+                                            <a
+                                                href="{{ route("planet-moons.show", array_filter(["night" => $coming["night"], "location" => $own ? $location->id : null, "view" => $orientation === "north" ? null : $orientation])) }}"
+                                                class="text-blue-400 hover:underline"
+                                                >{{
+                                                    $date(
+                                                        $coming["night"],
+                                                        "ddd D MMM",
+                                                    )
+                                                }}</a
+                                            >
+                                        @else
+                                            {{
                                                 $date(
                                                     $coming["night"],
                                                     "ddd D MMM",
                                                 )
-                                            }}</a
-                                        >
+                                            }}
+                                        @endauth
                                     </td>
                                     @foreach (["jupiter", "saturn"] as $planet)
                                         @php

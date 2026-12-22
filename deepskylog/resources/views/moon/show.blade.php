@@ -40,7 +40,11 @@
                     <div class="grid grid-cols-1 gap-4 px-2 sm:grid-cols-2 lg:grid-cols-5">
                         <label class="block text-sm">
                             <span class="mb-1 block text-gray-400">{{ __("Night of") }}</span>
-                            <input type="date" name="night" value="{{ $moon["night"] }}" class="{{ $input }} w-full" />
+                            @auth
+                                <input type="date" name="night" value="{{ $moon["night"] }}" class="{{ $input }} w-full" />
+                            @else
+                                @include("partials.guest-night", ["night" => $moon["night"]])
+                            @endauth
                         </label>
                         <label class="block text-sm">
                             <span class="mb-1 block text-gray-400">{{ __("Time") }}</span>
@@ -260,14 +264,18 @@
                             @foreach ($upcoming as $night)
                                 @php
                                     $nightQuery = array_filter([
-                                        "night" => $night["night"],
+                                        "night" => \App\Support\GuestNight::param($night["night"]),
                                         "location" => $own ? $location->id : null,
                                         "view" => $orientation === "north" ? null : $orientation,
                                     ]);
                                 @endphp
                                 <tr>
                                     <td class="py-1 pr-3 whitespace-nowrap">
-                                        <a href="{{ route("moon.show", $nightQuery) }}" class="text-blue-400 hover:underline">{{ $date($night["night"], "ddd D MMM") }}</a>
+                                        @auth
+                                            <a href="{{ route("moon.show", $nightQuery) }}" class="text-blue-400 hover:underline">{{ $date($night["night"], "ddd D MMM") }}</a>
+                                        @else
+                                            {{ $date($night["night"], "ddd D MMM") }}
+                                        @endauth
                                     </td>
                                     <td class="py-1 pr-3 whitespace-nowrap">
                                         {{ \App\Services\Moon\LunarTerminator::phaseLabel($night["phase"]) }}

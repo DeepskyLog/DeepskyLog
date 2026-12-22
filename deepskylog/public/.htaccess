@@ -14,6 +14,15 @@
     RewriteCond %{QUERY_STRING} (^|&)(sessions|sketches|observations)=[^&]*&(.*&)?(sessions|sketches|observations)= [NC]
     RewriteRule ^ - [R=404,L]
 
+    # /index.php/<path> serves the page of /<path>, and every link on it then
+    # starts with /index.php/ too: a second copy of the whole site that
+    # crawlers walk (December 2026). Send it to the URL without index.php.
+    # A bare /index.php?... (links of the old site) is left alone. Only the
+    # path is captured: Apache adds the query string itself (a ? taken from
+    # THE_REQUEST would be refused as unsafe, AH10508).
+    RewriteCond %{THE_REQUEST} ^(GET|HEAD)\s/index\.php/([^\s?]*)
+    RewriteRule ^ /%2 [R=301,L,NE]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

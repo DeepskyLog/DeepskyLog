@@ -7,6 +7,7 @@ use App\Models\ObservingList;
 use App\Services\Moon\LunarTerminator;
 use App\Services\Moon\MoonDiskRenderer;
 use App\Support\EphemerisDate;
+use App\Support\GuestNight;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ use Illuminate\View\View;
  * coming nights, at one of the observer's locations (else
  * Location::forEphemerides()), for the night of the ephemeris date or ?night=,
  * at the moment the Moon is highest or ?time= (local, before noon the morning
- * after).
+ * after). Guests see only tonight (App\Support\GuestNight).
  */
 class MoonController extends Controller
 {
@@ -35,8 +36,13 @@ class MoonController extends Controller
     /** The features numbered on the disk. */
     public const MARKERS = 12;
 
-    public function show(Request $request): View
+    public function show(Request $request): View|RedirectResponse
     {
+        // Guests see only tonight (App\Support\GuestNight)
+        if ($redirect = GuestNight::redirect($request, 'moon.show')) {
+            return $redirect;
+        }
+
         $context = $this->context($request);
         if ($context === null) {
             return view('moon.show', ['moon' => null]);

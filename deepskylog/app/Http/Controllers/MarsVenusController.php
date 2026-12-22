@@ -9,7 +9,9 @@ use App\Services\Planets\PlanetDisk;
 use App\Services\Planets\PlanetDiskRenderer;
 use App\Services\Planets\PlanetMoonsRenderer;
 use App\Support\EphemerisDate;
+use App\Support\GuestNight;
 use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -21,12 +23,18 @@ use Illuminate\View\View;
  * planet is highest or at ?time= (local, before noon the morning after),
  * the central meridian of Mars through the night, the coming crossings of
  * the feature ?feature= (a key of MarsFeatures::FEATURES), the coming weeks
- * and the next opposition of Mars and the next phases of Venus.
+ * and the next opposition of Mars and the next phases of Venus. Guests see
+ * only tonight (App\Support\GuestNight).
  */
 class MarsVenusController extends Controller
 {
-    public function show(Request $request): View
+    public function show(Request $request): View|RedirectResponse
     {
+        // Guests see only tonight (App\Support\GuestNight)
+        if ($redirect = GuestNight::redirect($request, 'mars-venus.show')) {
+            return $redirect;
+        }
+
         $location = null;
         if (Auth::check() && $request->filled('location')) {
             $location = Location::where('user_id', Auth::id())->find((int) $request->input('location'));
