@@ -85,12 +85,15 @@ final class PopularObjectsTable extends PowerGridComponent
             ->add('id')
             ->add('rank')
             ->add('name')
+            // An export of a collection passes the rows through these fields
+            // twice, so name_link needs the slug among them the second time.
+            ->add('slug')
             ->add('name_link', fn($row) => sprintf(
                 '<a href="%s" class="font-bold hover:underline">%s</a>',
                 e(route('object.show', ['slug' => data_get($row, 'slug')])),
-                e(html_entity_decode((string) data_get($row, 'name'), ENT_QUOTES | ENT_HTML5, 'UTF-8'))
+                e($this->plainName($row))
             ))
-            ->add('name_plain', fn($row) => html_entity_decode((string) data_get($row, 'name'), ENT_QUOTES | ENT_HTML5, 'UTF-8'))
+            ->add('name_plain', fn($row) => $this->plainName($row))
             ->add('kind')
             ->add('kind_label', fn($row) => e($this->kindLabel((string) data_get($row, 'kind'))))
             ->add('count')
@@ -109,7 +112,7 @@ final class PopularObjectsTable extends PowerGridComponent
 
             Column::make(__('Object'), 'name_link', 'name')
                 ->searchable()
-                ->sortable()
+                ->sortUsing($this->sortRows(fn ($row) => $this->plainName($row), SORT_NATURAL | SORT_FLAG_CASE))
                 ->visibleInExport(false),
 
             Column::make(__('Object'), 'name_plain')
@@ -117,16 +120,32 @@ final class PopularObjectsTable extends PowerGridComponent
                 ->visibleInExport(true),
 
             Column::make(__('Type'), 'kind_label', 'kind')
-                ->sortable(),
+                ->sortUsing($this->sortRows(fn ($row) => $this->kindLabel((string) data_get($row, 'kind')), SORT_NATURAL | SORT_FLAG_CASE)),
 
             Column::make($this->mode === 'drawings' ? __('Drawings') : __('Observations'), 'count_link', 'count')
-                ->sortable()
+                ->sortUsing($this->sortRows(fn ($row) => (int) data_get($row, 'count'), SORT_NUMERIC))
                 ->visibleInExport(false),
 
             Column::make($this->mode === 'drawings' ? __('Drawings') : __('Observations'), 'count')
                 ->hidden()
                 ->visibleInExport(true),
         ];
+    }
+
+    /**
+     * Sort the ranking on a value of its rows. PowerGrid sorts a collection on
+     * the column's field, and the rows have no name_link, kind_label or
+     * count_link, so without this the order did not change. Rows with the same
+     * value keep the order of the ranking.
+     */
+    private function sortRows(\Closure $value, int $flags): \Closure
+    {
+        return fn (Collection $rows, string $direction): Collection => $rows->sortBy($value, $flags, $direction === 'desc');
+    }
+
+    private function plainName(mixed $row): string
+    {
+        return html_entity_decode((string) data_get($row, 'name'), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 
     private function kindLabel(string $kind): string

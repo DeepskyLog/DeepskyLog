@@ -2,6 +2,7 @@
 
 use App\Livewire\PopularObjectsTable;
 use App\Models\Observation;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Illuminate\Support\Facades\DB;
 
@@ -263,4 +264,46 @@ it('searches and sorts the popular objects without the ranking in the snapshot',
     $table->set('search', '')
         ->call('sortBy', 'count')
         ->assertSeeInOrder(['NGC 7000', 'M 31']);
+});
+
+it('sorts the popular objects on the columns as the headers send them', function () {
+    $rows = [];
+    foreach (['M 10' => 3, 'M 2' => 1, 'NGC 7000' => 2, 'C/2023 A1' => 1] as $name => $count) {
+        $comet = $name === 'C/2023 A1';
+        $comet || insertPopularTestObject($name, Str::slug($name));
+        for ($i = 0; $i < $count; $i++) {
+            $rows[] = [
+                'observer_username' => 'observer-a',
+                'observed_on' => '2026-05-20',
+                'target_type' => $comet ? 'comet' : 'deepsky',
+                'target_table' => $comet ? 'cometobjects' : 'objects',
+                'target_key' => Str::slug($name),
+                'target_name' => $name,
+                'has_drawing' => false,
+                'language' => 'en',
+                'legacy_source' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+        }
+    }
+    Observation::query()->insert($rows);
+
+    // The first click on a header sorts ascending, the second descending.
+    $table = Livewire::test(PopularObjectsTable::class)
+        ->call('sortBy', 'name_link')
+        ->assertSeeHtmlInOrder(['C/2023 A1</a>', 'M 2</a>', 'M 10</a>', 'NGC 7000</a>'])
+        ->call('sortBy', 'name_link')
+        ->assertSeeHtmlInOrder(['NGC 7000</a>', 'M 10</a>', 'M 2</a>', 'C/2023 A1</a>'])
+        ->call('sortBy', 'count_link')
+        ->assertSeeHtmlInOrder(['NGC 7000</a>', 'M 10</a>'])
+        ->call('sortBy', 'count_link')
+        ->assertSeeHtmlInOrder(['M 10</a>', 'NGC 7000</a>', 'M 2</a>'])
+        ->call('sortBy', 'kind_label')
+        ->assertSeeHtmlInOrder(['C/2023 A1</a>', 'M 10</a>', 'NGC 7000</a>']);
+
+    // The export has the order of the table.
+    $table->call('sortBy', 'name_link')->call('exportToCsv')->assertFileDownloaded();
+    $lines = explode("\n", base64_decode($table->effects['download']['content']));
+    expect(implode('|', $lines))->toMatch('/C\/2023 A1.*M 2\b.*M 10.*NGC 7000/');
 });
