@@ -24,7 +24,6 @@ class LensFactory extends Factory
             'observer' => null,
             'observations' => 0,
             'picture' => null,
-            'slug' => $this->faker->word(),
         ];
     }
 }

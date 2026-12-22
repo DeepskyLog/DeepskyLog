@@ -30,7 +30,6 @@ class EyepieceFactory extends Factory
             'observer' => 'factory-observer',
             'observations' => 0,
             'picture' => null,
-            'slug' => $this->faker->word(),
         ];
     }
 }
