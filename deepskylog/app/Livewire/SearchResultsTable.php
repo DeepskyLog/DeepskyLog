@@ -6,6 +6,7 @@ use App\Support\SchemaColumns;
 use App\Livewire\Concerns\LimitsExportRows;
 use App\Models\SearchIndex;
 use App\Models\Atlas;
+use App\Models\DeepskyType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth;
@@ -468,7 +469,7 @@ class SearchResultsTable extends PowerGridComponent
             })
             ->add('type_name', function ($row) {
                 // Prefer joined type name, fall back to source_type
-                return $row->type_name ?? $row->source_type ?? '';
+                return e(DeepskyType::label($row->type_name ?? $row->source_type ?? ''));
             })
             ->add('constellation')
             ->add('mag', function ($row) {
@@ -583,7 +584,7 @@ class SearchResultsTable extends PowerGridComponent
 
                     if ($metricExists !== null && $cached === null && ($row->computed_contrast_reserve_category ?? null) === 'not_visible') {
                         // the object never rises at the location (ContrastReserveCalculator)
-                        return '<span class="text-gray-600" title="' . e(__('The object never rises above the horizon at this location.')) . '">' . e(__('contrast.reserve.category.not_visible')) . '</span>';
+                        return '<span class="text-gray-400" title="' . e(__('The object never rises above the horizon at this location.')) . '">' . e(__('contrast.reserve.category.not_visible')) . '</span>';
                     }
                     if ($metricExists !== null && $cached === null) {
                         return '<span title="' . e('Contrast reserve unavailable for this object') . '">-</span>';
@@ -621,7 +622,7 @@ class SearchResultsTable extends PowerGridComponent
                         if ($crCat === 'very_easy') {
                             $crClass = 'text-green-400';
                         } elseif ($crCat === 'easy') {
-                            $crClass = 'text-green-600';
+                            $crClass = 'text-green-500';
                         } elseif ($crCat === 'quite_difficult') {
                             $crClass = 'text-yellow-400';
                         } elseif ($crCat === 'difficult') {
@@ -629,7 +630,7 @@ class SearchResultsTable extends PowerGridComponent
                         } elseif ($crCat === 'questionable') {
                             $crClass = 'text-gray-300';
                         } elseif ($crCat === 'not_visible') {
-                            $crClass = 'text-gray-600';
+                            $crClass = 'text-gray-400';
                         }
 
                         $categoryText = $crCat ? __('contrast.reserve.category.' . $crCat) : __('Unknown');

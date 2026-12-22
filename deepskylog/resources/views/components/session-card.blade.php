@@ -1,4 +1,4 @@
-@props (["session"])
+@props (["session", "heading" => "h3"])
 
 {{-- A session as a card (the home page and /sessions), prepared by SessionController::prepareSessionCards() --}}
 @php
@@ -33,13 +33,13 @@
         </a>
     @endif
 
-    <h3 class="mb-2 text-lg font-bold text-white">
+    <{{ $heading }} class="mb-2 text-lg font-bold text-white">
         @if ($url)
             <a href="{{ $url }}" class="hover:underline">{{ $name }}</a>
         @else
             {{ $name }}
         @endif
-    </h3>
+    </{{ $heading }}>
 
     <div class="mb-1 text-sm text-gray-400">
         <span class="mr-1 font-medium text-gray-200">{{ __("Owner") }}:</span>
@@ -99,7 +99,7 @@
                 data-observation-type="{{ \App\Models\ObservationLike::TYPE_SESSION }}"
                 data-observation-id="{{ $session->id }}"
                 class="like-button rounded bg-gray-700 px-2 py-1 text-white hover:bg-gray-600"
-                aria-label="{{ __("Like") }}"
+                title="{{ __("Like") }}"
             >
                 <span class="like-icon">{{
                     $session->liked ?? false
@@ -113,7 +113,7 @@
             </button>
             <x-likers-button kind="session" :target="$session->id" :count="$session->likes_count ?? 0" />
             @if ($url)
-                <a href="{{ $url }}" class="text-blue-500 hover:underline">{{
+                <a href="{{ $url }}" class="text-blue-400 hover:underline">{{
                     __(
                         "Read more",
                     )

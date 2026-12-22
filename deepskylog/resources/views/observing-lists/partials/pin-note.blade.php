@@ -14,7 +14,7 @@
                 placeholder="{{ __('For example: dark skies only, with the binoculars, sketch them all') }}"
                 class="w-full rounded border border-gray-600 bg-gray-900 px-2 py-1 text-sm text-gray-100 placeholder-gray-500 focus:border-amber-500 focus:ring-amber-500">{{ $note }}</textarea>
             <div class="flex items-center gap-2">
-                <button type="submit" class="text-xs px-2 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded">{{ __('Save note') }}</button>
+                <button type="submit" class="text-xs px-2 py-1 bg-amber-700 hover:bg-amber-600 text-white rounded">{{ __('Save note') }}</button>
                 <span class="text-xs text-gray-500">{{ __('Only you see this note.') }}</span>
             </div>
         </form>

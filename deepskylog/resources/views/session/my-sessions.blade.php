@@ -40,7 +40,7 @@
                             <p class="text-sm text-gray-300 mb-3">{{ Str::limit(strip_tags(html_entity_decode($session->comments ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8')), 180) }}</p>
                             <div class="flex items-center justify-between text-sm">
                                 <div class="text-gray-400">{{ __('Observers') }}: {{ $session->otherObserversCount() ?? 1 }}</div>
-                                <a href="{{ route('session.show', [$observerSlug, $session->slug ?? $session->id]) }}" class="text-blue-500 hover:underline">{{ __('Read more') }}</a>
+                                <a href="{{ route('session.show', [$observerSlug, $session->slug ?? $session->id]) }}" class="text-blue-400 hover:underline">{{ __('Read more') }}</a>
                             </div>
                         </article>
                     @endforeach

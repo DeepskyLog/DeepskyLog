@@ -1,6 +1,6 @@
 @php
     $input =
-        "rounded-md border-gray-600 bg-gray-900 text-sm text-gray-200 focus:border-blue-500 focus:ring-blue-500";
+        "rounded-md border border-gray-600 px-2 py-1.5 bg-gray-900 text-sm text-gray-200 focus:border-blue-500 focus:ring-blue-500";
 @endphp
 
 <div
@@ -250,14 +250,14 @@
                                 </td>
                                 <td class="px-2 py-1">
                                     @if (isset($object["verdict"]))
-                                        <span class="text-green-600">{{ \App\Services\DoubleStarResolvability::label($object["verdict"]) }}</span>
+                                        <span class="text-green-500">{{ \App\Services\DoubleStarResolvability::label($object["verdict"]) }}</span>
                                     @else
                                         <span
                                             @class ([
                                                 "text-green-400" => $object["category"] === "very_easy",
-                                                "text-green-600" => $object["category"] === "easy",
+                                                "text-green-500" => $object["category"] === "easy",
                                                 "text-orange-400" => $object["category"] === "quite_difficult",
-                                                "text-orange-600" => $object["category"] === "difficult"
+                                                "text-orange-500" => $object["category"] === "difficult"
                                             ])
                                             title="{{ __("Contrast reserve") }}: {{ number_format($object["contrast_reserve"], 2) }}"
                                             >{{ __("contrast.reserve.category." . $object["category"]) }}</span

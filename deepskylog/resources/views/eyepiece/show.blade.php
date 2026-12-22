@@ -14,11 +14,11 @@
                 </div>
 
                 <div class="col-span-2">
-                    <h4 class="font-bold text-xl">{{ $eyepiece->fullName() }}
+                    <h1 class="font-bold text-xl">{{ $eyepiece->fullName() }}
                         @if (!$eyepiece->active)
                             <div class="text-sm">{{ __("(Not active anymore)") }}</div>
                         @endif
-                    </h4>
+                    </h1>
                     <br/>
                     <table class="table-auto w-full">
                         <tr>

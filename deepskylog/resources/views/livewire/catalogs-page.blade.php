@@ -49,7 +49,7 @@
             </div>
 
             <div class="mt-3 flex gap-3">
-                <button @click.prevent="$wire.selectCatalog($refs.input.value); open=false" class="inline-flex items-center gap-2 bg-blue-700 text-white px-4 py-2 rounded hover:bg-blue-600">{{ __('Show') }}</button>
+                <button @click.prevent="$wire.selectCatalog($refs.input.value); open=false" class="inline-flex items-center gap-2 bg-blue-700 text-white px-4 py-2 rounded hover:bg-blue-700">{{ __('Show') }}</button>
                 <button wire:click.prevent="clearSelection" class="inline-flex items-center bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-500">{{ __('Reset') }}</button>
             </div>
         </div>

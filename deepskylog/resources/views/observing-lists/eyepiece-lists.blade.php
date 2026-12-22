@@ -27,6 +27,7 @@
         .button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: .55rem .9rem; border: 1px solid #374151; border-radius: .5rem; background: #111827; color: #e5e7eb; font: inherit; text-decoration: none; cursor: pointer; }
         .button[aria-pressed="true"] { border-color: #b91c1c; color: #fca5a5; }
         main { max-width: 56rem; margin: 0 auto; padding: 1rem; }
+        h1.title { margin: 0; font-size: inherit; }
         h2 { margin: 1.25rem 0 .5rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: #9ca3af; }
         ul.lists { margin: 0; padding: 0; list-style: none; }
         ul.lists li + li { margin-top: .5rem; }
@@ -42,7 +43,7 @@
 </head>
 <body>
     <header class="bar">
-        <span class="title">{{ __('At the eyepiece') }}</span>
+        <h1 class="title">{{ __('At the eyepiece') }}</h1>
         <button type="button" class="button" data-dsl-night-toggle aria-pressed="false" onclick="window.dslToggleNightMode()">{{ __('Red') }}</button>
     </header>
 

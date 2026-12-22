@@ -1,12 +1,12 @@
 <div>
     <div class="max-w-screen mx-auto bg-gray-900 px-2 py-10 sm:px-6 lg:px-8">
-        <h2 class="text-xl font-semibold leading-tight">
+        <h1 class="text-xl font-semibold leading-tight">
             @if ($update)
                 {{ __("Update ") . $name }}
             @else
                 {{ __("Create observation session") }}
             @endif
-        </h2>
+        </h1>
 
         <div class="mt-2">
             <x-card>
@@ -62,7 +62,7 @@
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <x-datetime-picker
+                            <x-datetime-picker display-format="{{ auth()->user()?->datePickerFormat() ?? 'DD/MM/YYYY' }}"
                                 without-time="true"
                                 without-timezone="true"
                                 name="begindate"
@@ -72,7 +72,7 @@
                             />
                         </div>
                         <div>
-                            <x-datetime-picker
+                            <x-datetime-picker display-format="{{ auth()->user()?->datePickerFormat() ?? 'DD/MM/YYYY' }}"
                                 without-time="true"
                                 without-timezone="true"
                                 name="enddate"
@@ -91,7 +91,7 @@
                         @if (\App\Services\Weather\NightWeather::enabled())
                             <div class="mt-2 flex flex-wrap items-center gap-3">
                                 <x-button flat sm icon="cloud" wire:click="fillWeather" spinner="fillWeather" label="{{ __('Fill in the weather of that night') }}" />
-                                <span class="text-xs text-gray-500">{!! __("Weather data by :link", ["link" => '<a href="https://open-meteo.com/" class="text-blue-400 hover:underline" rel="noopener" target="_blank">Open-Meteo.com</a>']) !!}</span>
+                                <span class="text-xs text-gray-500">{!! __("Weather data by :link", ["link" => '<a href="https://open-meteo.com/" class="text-blue-400 underline underline-offset-2" rel="noopener" target="_blank">Open-Meteo.com</a>']) !!}</span>
                             </div>
                             @error('weather') <div class="mt-1 text-sm text-red-400">{{ $message }}</div> @enderror
                         @endif
@@ -150,7 +150,7 @@
                                 <div class="text-xs text-gray-400">@if($s->begindate){{ \Carbon\Carbon::parse($s->begindate)->toDateString() }}@endif @if($s->enddate) - {{ \Carbon\Carbon::parse($s->enddate)->toDateString() }}@endif</div>
                             </div>
                             <div class="flex items-center space-x-2">
-                                <a href="{{ route('session.adapt', $s->id) }}" class="inline-flex items-center p-2 rounded bg-yellow-600 hover:bg-yellow-700 text-white" aria-label="{{ __('Adapt this session') }}">{{ __('Use') }}</a>
+                                <a href="{{ route('session.adapt', $s->id) }}" class="inline-flex items-center p-2 rounded bg-yellow-700 hover:bg-yellow-800 text-white" aria-label="{{ __('Adapt this session') }}">{{ __('Use') }}</a>
 
                                 <form method="POST" action="{{ route('session.destroy', $s->id) }}" onsubmit="return confirm('{{ __('Are you sure you want to delete this session?') }}');">
                                     @csrf

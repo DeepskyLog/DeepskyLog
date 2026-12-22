@@ -145,7 +145,7 @@
 
                 {{-- CSV format reference --}}
                 <div class="mt-10 border-t border-gray-700 pt-6">
-                    <h3 class="text-gray-200 font-semibold mb-3">{{ __('CSV format reference') }}</h3>
+                    <h2 class="text-gray-200 font-semibold mb-3">{{ __('CSV format reference') }}</h2>
                     <div class="overflow-x-auto">
                         <table class="min-w-full text-xs text-gray-300">
                             <thead>

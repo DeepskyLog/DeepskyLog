@@ -11,7 +11,7 @@
         {{__('Delete')}}
     </div>
 @else
-    <div class="bg-red-500 cursor-pointer text-white px-3 py-2 m-1 rounded-sm text-sm">
+    <div class="bg-red-600 cursor-pointer text-white px-3 py-2 m-1 rounded-sm text-sm">
         <a href="#" wire:click.prevent="clickToDelete({{ $row->id }})">
             {{__('Delete') }}
         </a>

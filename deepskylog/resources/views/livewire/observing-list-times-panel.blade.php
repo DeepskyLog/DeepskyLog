@@ -1,6 +1,6 @@
 @php
     $input =
-        "rounded-md border-gray-600 bg-gray-900 text-sm text-gray-200 focus:border-blue-500 focus:ring-blue-500";
+        "rounded-md border border-gray-600 px-2 py-1.5 bg-gray-900 text-sm text-gray-200 focus:border-blue-500 focus:ring-blue-500";
     $time = fn(int $timestamp) => \Carbon\Carbon::createFromTimestamp(
         $timestamp,
         $proposal["timezone"] ?? $timezone,
@@ -82,7 +82,7 @@
                         class="mb-1 block text-gray-400"
                         >{{ __("Night") }}</span
                     >
-                    <x-datetime-picker
+                    <x-datetime-picker display-format="{{ auth()->user()?->datePickerFormat() ?? 'DD/MM/YYYY' }}"
                         without-time="true"
                         without-timezone="true"
                         name="night"

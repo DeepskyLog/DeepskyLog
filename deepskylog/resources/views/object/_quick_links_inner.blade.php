@@ -1,5 +1,5 @@
 <div class="bg-gray-800 p-3 rounded shadow text-gray-100">
-    <h4 class="font-semibold mb-2 text-white">{{ __('Quick links') }}</h4>
+    <h2 class="font-semibold mb-2 text-white">{{ __('Quick links') }}</h2>
     @php $isCometLocal = strtolower(trim((string) ($session->source_type_raw ?? '')) ) === 'comet'; @endphp
     <ul class="space-y-2 text-sm">
         @auth
@@ -76,7 +76,7 @@
 
             {{-- Active observing list toggle --}}
             @if (!empty($session->name))
-                @livewire('observing-list-toggle', ['objectName' => $session->name], key('ol-toggle-' . $session->name))
+                <li>@livewire('observing-list-toggle', ['objectName' => $session->name], key('ol-toggle-' . $session->name))</li>
             @endif
         @endauth
 

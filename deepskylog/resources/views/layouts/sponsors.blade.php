@@ -3,13 +3,13 @@
         <div
             class="mx-auto max-w-screen bg-gray-900 px-2 py-10 sm:px-6 lg:px-8"
         >
-            <h2 class="text-xl leading-tight font-semibold">
+            <h1 class="text-xl leading-tight font-semibold">
                 {{
                     __(
                         "DeepskyLog sponsors",
                     )
                 }}
-            </h2>
+            </h1>
             <br />
 
             {{
@@ -75,13 +75,13 @@
                 </div>
             </x-card>
             <br />
-            <h5 class="text-lg font-semibold">
+            <h2 class="text-lg font-semibold">
                 {{
                     __(
                         "Main Sponsors",
                     )
                 }}
-            </h5>
+            </h2>
             <hr />
             <br />
             <x-card title="Vereniging Voor Sterrenkunde (VVS)">

@@ -1,9 +1,9 @@
 <x-app-layout>
     <div>
         <div class="max-w-screen mx-auto bg-gray-900 px-2 py-10 sm:px-6 lg:px-8">
-            <h2 class="text-xl font-semibold leading-tight">
+            <h1 class="text-xl font-semibold leading-tight">
                 {{ __('Check Objects') }}
-            </h2>
+            </h1>
             <p class="mt-2 text-sm text-gray-300">
                 {{ __('Checks object constellations, incomplete objects, orphan object names, and observations that still reference unknown objects.') }}
             </p>
@@ -23,9 +23,9 @@
             $checkComplete = $checkState === 'complete';
         @endphp
         <x-card>
-            <div class="flex items-start justify-between gap-4">
+            <div class="flex flex-wrap items-start justify-between gap-4 sm:flex-nowrap">
                 <div>
-                    <h3 class="text-lg font-semibold text-white">{{ __('Objects constellation') }}</h3>
+                    <h2 class="text-lg font-semibold text-white">{{ __('Objects constellation') }}</h2>
                     <p class="mt-1 text-sm text-gray-300">
                         @if ($constellationCheckInProgress && $checkState === 'queued')
                             {{ __('The check of all objects is waiting for the queue worker (queued :time).', ['time' => \Illuminate\Support\Carbon::parse($check['queued_at'])->diffForHumans()]) }}
@@ -131,7 +131,7 @@
 
         @isset($report['incomplete_objects'])
             <x-card>
-                <h3 class="text-lg font-semibold text-white">{{ __('Incomplete objects') }}</h3>
+                <h2 class="text-lg font-semibold text-white">{{ __('Incomplete objects') }}</h2>
                 <p class="mt-1 text-sm text-gray-300">
                     {{ __('A deep-sky object needs a name, a type and a position.') }}
                     {{ trans_choice('{0} No incomplete objects found.|{1} 1 incomplete object found.|[2,*] :count incomplete objects found.', $report['incomplete_objects']['count'], ['count' => $report['incomplete_objects']['count']]) }}
@@ -181,9 +181,9 @@
         @endisset
 
         <x-card>
-            <div class="flex items-start justify-between gap-4">
+            <div class="flex flex-wrap items-start justify-between gap-4 sm:flex-nowrap">
                 <div>
-                    <h3 class="text-lg font-semibold text-white">{{ __('Objects and object names') }}</h3>
+                    <h2 class="text-lg font-semibold text-white">{{ __('Objects and object names') }}</h2>
                     <p class="mt-1 text-sm text-gray-300">
                         {{ trans_choice('{0} No orphan object names found.|{1} 1 orphan object name found.|[2,*] :count orphan object names found.', $report['orphan_objectnames']['count'], ['count' => $report['orphan_objectnames']['count']]) }}
                     </p>
@@ -243,9 +243,9 @@
         </x-card>
 
         <x-card>
-            <div class="flex items-start justify-between gap-4">
+            <div class="flex flex-wrap items-start justify-between gap-4 sm:flex-nowrap">
                 <div>
-                    <h3 class="text-lg font-semibold text-white">{{ __('Suspect observations') }}</h3>
+                    <h2 class="text-lg font-semibold text-white">{{ __('Suspect observations') }}</h2>
                     <p class="mt-1 text-sm text-gray-300">
                         {{ __('Observations of an object below the horizon at the date, time and location entered, far too faint for the instrument while marked as seen, or duplicated. The observers see their own on the page Observations to check.') }}
                         @if ($suspectObservations['checked_until'])
@@ -272,8 +272,8 @@
 
         <x-card>
             <div>
-                <div class="flex items-start justify-between gap-4">
-                    <h3 class="text-lg font-semibold text-white">{{ __('Observations on unknown objects') }}</h3>
+                <div class="flex flex-wrap items-start justify-between gap-4 sm:flex-nowrap">
+                    <h2 class="text-lg font-semibold text-white">{{ __('Observations on unknown objects') }}</h2>
 
                     <div class="flex items-center gap-2">
                         @if ($report['unknown_observations']['available'] && $report['unknown_observations']['alias_count'] > 0)

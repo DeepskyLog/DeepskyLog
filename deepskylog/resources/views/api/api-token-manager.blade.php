@@ -83,7 +83,7 @@
                                     @endif
 
                                     <button
-                                        class="ml-6 cursor-pointer text-sm text-red-500"
+                                        class="ml-6 cursor-pointer text-sm text-red-400"
                                         wire:click="confirmApiTokenDeletion({{ $token->id }})"
                                     >
                                         {{ __("Delete") }}
@@ -138,7 +138,7 @@
         wire:model.live="confirmingApiTokenDeletion"
     >
         <div class="col-span-1 flex">
-            <x-icon name="exclamation-circle" class="h-10 w-10 text-red-600" />
+            <x-icon name="exclamation-circle" class="h-10 w-10 text-red-400" />
             <div class="px-4 py-2">
                 {!! __("Are you sure you would like to delete this API token?") !!}
             </div>

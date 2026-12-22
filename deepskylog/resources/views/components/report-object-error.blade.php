@@ -21,7 +21,7 @@
                     <select
                         name="kind"
                         id="report-error-kind"
-                        class="block w-full rounded-lg border-gray-600 bg-gray-900 px-3 py-2 text-sm text-white"
+                        class="block w-full rounded-lg border border-gray-600 bg-gray-900 px-3 py-2 text-sm text-white"
                     >
                         @foreach (array_keys(\App\Models\DeepskyObject::ERROR_KINDS) as $kind)
                             <option value="{{ $kind }}" @selected(old("kind") === $kind)>
@@ -42,7 +42,7 @@
                         required
                         maxlength="{{ \App\Models\DeepskyObject::ERROR_NOTE_LENGTH }}"
                         placeholder="{{ __("For example: the magnitude is 11.2 in the NGC/IC project, not 9.3") }}"
-                        class="block w-full rounded-lg border-gray-600 bg-gray-900 px-3 py-2 text-sm text-white"
+                        class="block w-full rounded-lg border border-gray-600 bg-gray-900 px-3 py-2 text-sm text-white"
                     >{{ old("note") }}</textarea>
                     @error("note")
                         <p class="mt-1 text-sm text-red-400">{{ $message }}</p>

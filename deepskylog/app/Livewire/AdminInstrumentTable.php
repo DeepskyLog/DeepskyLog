@@ -54,14 +54,14 @@ final class AdminInstrumentTable extends PowerGridComponent
     {
         return [
             Column::make('Id', 'id'),
-            Column::make('Name', 'name')
+            Column::make(__('Name'), 'name')
                 ->sortable()
                 ->searchable(),
-            Column::make('Number of Instruments', 'number_of_instruments')
+            Column::make(__('Number of instruments'), 'number_of_instruments')
                 ->sortable()
                 ->sortUsing(fn ($query, string $direction) => $query->orderBy('instruments_count', $direction)),
 
-            Column::action('Action'),
+            Column::action(__('Action')),
         ];
     }
 
@@ -81,7 +81,7 @@ final class AdminInstrumentTable extends PowerGridComponent
     {
         return [
             Button::add('edit')
-                ->slot('Edit')
+                ->slot(__('Edit'))
                 ->id()
                 ->class('pg-btn-white dark:ring-pg-primary-600 dark:border-pg-primary-600 dark:hover:bg-pg-primary-700 dark:ring-offset-pg-primary-800 dark:text-pg-primary-300 dark:bg-pg-primary-700')
                 ->dispatch('edit', ['rowId' => $row->id]),

@@ -21,7 +21,7 @@
         <div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-gray-800 p-3">
             <label class="inline-flex items-center gap-2">
                 <span class="font-medium text-white">{{ __('Layout') }}</span>
-                <select wire:model.live="layoutId" class="rounded border-gray-600 bg-gray-900 py-1 text-gray-100">
+                <select wire:model.live="layoutId" class="rounded border border-gray-600 px-2 bg-gray-900 py-1 text-gray-100">
                     @if ($defaults->isEmpty())
                         <option value="{{ \App\Livewire\ObjectReport::BUILT_IN }}">{{ __('DeepskyLog default') }}</option>
                     @else
@@ -60,14 +60,14 @@
                     {{ __('Save') }}
                 </button>
                 <input type="text" wire:model="newName" placeholder="{{ __('Layout name') }}" maxlength="100"
-                    class="w-44 rounded border-gray-600 bg-gray-900 px-2 py-1 text-gray-100">
+                    class="w-44 rounded border border-gray-600 bg-gray-900 px-2 py-1 text-gray-100">
                 <button type="button" wire:click="saveAs"
                     class="rounded-md bg-gray-600 px-3 py-1.5 font-medium text-white hover:bg-gray-500">
                     {{ __('Save as...') }}
                 </button>
                 @if ($ownsCurrent)
                     <button type="button" wire:click="delete" wire:confirm="{{ __('Delete this layout?') }}"
-                        class="rounded-md bg-red-700 px-3 py-1.5 font-medium text-white hover:bg-red-600">
+                        class="rounded-md bg-red-700 px-3 py-1.5 font-medium text-white hover:bg-red-700">
                         {{ __('Delete') }}
                     </button>
                 @endif
@@ -94,7 +94,7 @@
             <label class="inline-flex items-center gap-2">
                 {{ __('Title') }}
                 <input type="text" wire:model="reportTitle" maxlength="200"
-                    class="w-80 rounded border-gray-600 bg-gray-900 px-2 py-1 text-gray-100">
+                    class="w-80 rounded border border-gray-600 bg-gray-900 px-2 py-1 text-gray-100">
             </label>
 
             <label class="inline-flex items-center gap-2">
@@ -161,19 +161,19 @@
                     <label class="flex items-center justify-between gap-3" wire:key="setting-{{ $key }}">
                         <span class="text-gray-300">{{ $label }}</span>
                         @if ($key === 'pagesize')
-                            <select wire:model="settings.pagesize" class="w-28 shrink-0 rounded border-gray-600 bg-gray-900 py-1 text-gray-100">
+                            <select wire:model="settings.pagesize" class="w-28 shrink-0 rounded border border-gray-600 px-2 bg-gray-900 py-1 text-gray-100">
                                 @foreach (\App\Services\ReportLayoutCatalog::PAGE_SIZES as $size)
                                     <option value="{{ $size }}">{{ $size }}</option>
                                 @endforeach
                             </select>
                         @elseif ($key === 'pageorientation')
-                            <select wire:model="settings.pageorientation" class="w-28 shrink-0 rounded border-gray-600 bg-gray-900 py-1 text-gray-100">
+                            <select wire:model="settings.pageorientation" class="w-28 shrink-0 rounded border border-gray-600 px-2 bg-gray-900 py-1 text-gray-100">
                                 <option value="landscape">{{ __('landscape') }}</option>
                                 <option value="portrait">{{ __('portrait') }}</option>
                             </select>
                         @else
                             <input type="text" wire:model.blur="settings.{{ $key }}"
-                                class="w-28 shrink-0 rounded border-gray-600 bg-gray-900 px-2 py-1 text-right text-gray-100">
+                                class="w-28 shrink-0 rounded border border-gray-600 bg-gray-900 px-2 py-1 text-right text-gray-100">
                         @endif
                     </label>
                 @endforeach

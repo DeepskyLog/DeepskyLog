@@ -2,7 +2,7 @@
     <div>
         <div class="max-w-screen mx-auto bg-gray-900 px-2 py-10 sm:px-6 lg:px-8">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-xl font-semibold leading-tight">
+                <h1 class="text-xl font-semibold leading-tight">
                     @php
                         $mode = $mode ?? 'deepsky';
                     @endphp
@@ -28,14 +28,14 @@
                         @if ($user == '')
                             {{ __('Drawings') }}
                         @else
-                            {{ __('Drawings of ' . $user->name) }}
+                            {{ __('Drawings of :object', ['object' => $user->name]) }}
                         @endif
                     @else
                         @if ($isDrawingsPath)
                             @if ($user == '')
                                 {{ __('Drawings') }}
                             @else
-                                {{ __('Drawings of ' . $user->name) }}
+                                {{ __('Drawings of :object', ['object' => $user->name]) }}
                             @endif
                         @else
                             @if ($user == '' && !empty($following))
@@ -43,11 +43,11 @@
                             @elseif ($user == '')
                                 {{ __('Observations') }}
                             @else
-                                {{ __('Observations of ' . $user->name) }}
+                                {{ __('Observations of :object', ['object' => $user->name]) }}
                             @endif
                         @endif
                     @endif
-                </h2>
+                </h1>
                 @php
                     $mode = $mode ?? 'deepsky';
                     $deepskyUrl = $user == '' ? url('/observations') : url('/observations/' . $user->slug);
@@ -187,7 +187,7 @@
                     {{-- The personal feed of the followed observers holds a secret token instead of a login --}}
                     <a href="{{ !empty($following) ? route('feed.following', ['token' => auth()->user()->followFeedToken()]) : route('feed.observations') }}"
                        title="{{ __('Subscribe to RSS feed') }}"
-                       class="inline-flex items-center px-3 py-2 rounded bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold">
+                       class="inline-flex items-center px-3 py-2 rounded bg-orange-700 hover:bg-orange-800 text-white text-xs font-semibold">
                         <svg class="w-4 h-4 mr-1" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                             <path d="M6.18 15.64a2.18 2.18 0 0 1 2.18 2.18C8.36 19.01 7.38 20 6.18 20C4.98 20 4 19.01 4 17.82a2.18 2.18 0 0 1 2.18-2.18M4 4.44A15.56 15.56 0 0 1 19.56 20h-2.83A12.73 12.73 0 0 0 4 7.27V4.44m0 5.66a9.9 9.9 0 0 1 9.9 9.9h-2.83A7.07 7.07 0 0 0 4 12.93V10.1z"/>
                         </svg>
@@ -237,7 +237,7 @@
                         @if ($deepsky->isEmpty())
                             <div class="text-center text-gray-300">{{ __('No drawings yet...') }}</div>
                         @else
-                            <h3 class="mb-3 text-lg font-semibold text-gray-200">{{ __('All drawings') }}</h3>
+                            <h2 class="mb-3 text-lg font-semibold text-gray-200">{{ __('All drawings') }}</h2>
                             <div class="grid grid-cols-1 gap-4 px-5">
                                 @foreach ($deepsky as $observation)
                                     <x-observation-deepsky
@@ -253,8 +253,8 @@
                         @if ($comet->isEmpty())
                             <div class="text-center text-gray-300">{{ __('No comet observations yet...') }}</div>
                         @else
-                            <h3 class="mb-3 text-lg font-semibold text-gray-200">{{ __('All comet observations') }}
-                            </h3>
+                            <h2 class="mb-3 text-lg font-semibold text-gray-200">{{ __('All comet observations') }}
+                            </h2>
                             <div class="grid grid-cols-1 gap-4 px-5">
                                 @foreach ($comet as $observation)
                                     <x-observation-comet 
@@ -297,8 +297,8 @@
                         @elseif ($deepsky->isEmpty())
                             <div class="text-center text-gray-300">{{ __('No observations yet.') }}</div>
                         @else
-                            <h3 class="mb-3 text-lg font-semibold text-gray-200">{{ __('All observations') }}
-                            </h3>
+                            <h2 class="mb-3 text-lg font-semibold text-gray-200">{{ __('All observations') }}
+                            </h2>
                             @if ($listView)
                                 @include('observations.partials.list', ['observations' => $deepsky, 'showUnread' => $showUnread, 'readMark' => $readMark ?? null, 'currentSort' => $currentSort])
                             @else

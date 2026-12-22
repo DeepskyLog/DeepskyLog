@@ -4,7 +4,7 @@
             <div class="bg-gray-900 shadow-sm sm:rounded-lg p-6">
                 {{-- Page header inside the dark container --}}
                 <div class="flex items-center justify-between mb-6">
-                    <h2 class="font-semibold text-xl text-gray-200 leading-tight">{{ $u->name ?? $userSlug }} - {{ __('Sessions') }}</h2>
+                    <h1 class="font-semibold text-xl text-gray-200 leading-tight">{{ $u->name ?? $userSlug }} - {{ __('Sessions') }}</h1>
                     @php
                         $viewer = $user ?? null;
                         $pageOwner = $u ?? null;
@@ -53,7 +53,7 @@
                                         <div class="flex items-center space-x-2">
                                             @if($showDraftActions)
                                                 @if($viewerIsAdmin && ! $viewerIsOwner && $allowAdmin)
-                                                    <span class="inline-flex items-center px-2 py-1 text-xs font-medium bg-yellow-600 text-white rounded" title="{{ __('Administrator override enabled: actions performed will be executed as an administrator on behalf of the owner') }}">{{ __('Admin override') }}</span>
+                                                    <span class="inline-flex items-center px-2 py-1 text-xs font-medium bg-yellow-700 text-white rounded" title="{{ __('Administrator override enabled: actions performed will be executed as an administrator on behalf of the owner') }}">{{ __('Admin override') }}</span>
                                                 @endif
                                                 <a href="{{ route('session.adapt', $s->id) }}" class="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-500">{{ __('Use') }}</a>
                                                 <form method="POST" action="{{ route('session.destroy', $s->id) }}" onsubmit="return confirm('{{ $viewerIsAdmin && ! $viewerIsOwner && $allowAdmin ? __('You are performing this action as an administrator on behalf of the owner. Are you sure you want to delete this draft session?') : __('Are you sure you want to delete this draft session?') }}');">
@@ -122,7 +122,7 @@
                             <div class="flex items-center justify-between text-sm">
                                 <div class="text-gray-400">{{ __('Observers') }}: {{ $session->otherObserversCount() ?? 1 }}</div>
                                 @if(! empty($sessionParam) && ! empty($sessionUser))
-                                    <a href="{{ route('session.show', [$sessionUser, $sessionParam]) }}" class="text-blue-500 hover:underline">{{ __('Read more') }}</a>
+                                    <a href="{{ route('session.show', [$sessionUser, $sessionParam]) }}" class="text-blue-400 hover:underline">{{ __('Read more') }}</a>
                                 @else
                                     <span class="text-gray-500">{{ __('Read more') }}</span>
                                 @endif

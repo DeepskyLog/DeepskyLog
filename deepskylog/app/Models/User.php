@@ -114,6 +114,15 @@ class User extends Authenticatable implements MustVerifyEmail
     ];
 
     /**
+     * The order of day and month in the date pickers: American for observers
+     * who use inches, as on the observation form.
+     */
+    public function datePickerFormat(): string
+    {
+        return $this->showInches ? 'MM/DD/YYYY' : 'DD/MM/YYYY';
+    }
+
+    /**
      * Login and session state, and settings that are only read for the
      * logged-in user themself, never appear on a cached page (those are only
      * served to guests), so changing them does not clear the response cache.

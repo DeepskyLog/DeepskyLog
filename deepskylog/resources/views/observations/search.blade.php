@@ -18,7 +18,7 @@
                        placeholder="{{ __('Enter object name (e.g. M 42, NGC 7000, %)') }}"
                        class="min-w-0 flex-1 basis-40 rounded bg-gray-800 border border-gray-700 px-3 py-2 text-gray-100 focus:outline-none focus:ring" />
                 <button type="submit"
-                        class="bg-blue-700 hover:bg-blue-600 text-white px-4 py-2 rounded text-sm">
+                        class="bg-blue-700 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm">
                     {{ __('Search') }}
                 </button>
                 @if(!empty($q))

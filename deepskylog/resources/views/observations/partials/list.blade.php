@@ -9,7 +9,7 @@
     $visibilities = \App\Services\Observations\ObservationListView::visibilities($observations);
     $markPerRow = $showUnread && $currentSort === 'id';
 @endphp
-<div class="overflow-x-auto">
+<div class="relative overflow-x-auto">
     <table class="min-w-full text-left text-sm text-gray-200" data-observation-list>
         <thead class="border-b border-gray-700 text-xs uppercase text-gray-400">
             <tr>

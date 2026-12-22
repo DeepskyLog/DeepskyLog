@@ -1,9 +1,9 @@
 <x-app-layout>
     <div>
         <div class="max-w-screen mx-auto bg-gray-900 px-2 py-10 sm:px-6 lg:px-8">
-            <h2 class="text-xl font-semibold leading-tight">
+            <h1 class="text-xl font-semibold leading-tight">
                 {{ __("Atlases") }}
-            </h2>
+            </h1>
             <br />
 
             {!! __("Below are some popular star atlases and online resources useful for deep-sky observers. Click the items for more information or to download the atlas pages.") !!}

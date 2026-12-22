@@ -7,7 +7,7 @@
              x-on:keydown.tab="if (open && !{{ $observationActions ? 'true' : 'false' }}) $wire.call('closeSuggestions')"
              x-on:keydown.arrow-down.prevent="selected = Math.min(selected + 1, ($refs.list ? $refs.list.children.length - 1 : 0)); $nextTick(() => { const el = $refs['item-' + selected]; if (el) el.scrollIntoView({block: 'nearest'}); }); $wire.set('selectedIndex', selected)"
              x-on:keydown.arrow-up.prevent="selected = Math.max(selected - 1, 0); $nextTick(() => { const el = $refs['item-' + selected]; if (el) el.scrollIntoView({block: 'nearest'}); }); $wire.set('selectedIndex', selected)"
-             x-ref="quicksearch" type="text" placeholder="{{ __('Enter object name') }}" class="w-full rounded bg-gray-800 border border-gray-700 px-3 py-2 text-gray-100 focus:outline-none focus:ring" aria-autocomplete="list" aria-expanded="false" autocomplete="off" aria-activedescendant="{{ $selectedIndex >= 0 ? 'qs-item-' . $selectedIndex : '' }}" />
+             x-ref="quicksearch" type="text" placeholder="{{ __('Enter object name') }}" class="w-full rounded bg-gray-800 border border-gray-700 px-3 py-2 text-gray-100 focus:outline-none focus:ring" role="combobox" aria-label="{{ __('Quick Search') }}" aria-autocomplete="list" aria-expanded="{{ $showSuggestions ? 'true' : 'false' }}" autocomplete="off" aria-activedescendant="{{ $selectedIndex >= 0 ? 'qs-item-' . $selectedIndex : '' }}" />
 
         @if($showSuggestions)
             <div class="absolute z-50 left-0 right-0 mt-1 bg-gray-800 border border-gray-700 rounded text-sm">

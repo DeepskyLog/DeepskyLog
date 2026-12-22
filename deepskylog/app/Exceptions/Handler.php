@@ -3,6 +3,7 @@
 namespace App\Exceptions;
 
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use App\Http\Middleware\Localization;
 use Throwable;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Http\Request;
@@ -61,6 +62,18 @@ class Handler extends ExceptionHandler
             }
 
             return redirect('/');
+        });
+
+        // A request can be refused before the Localization middleware ran (a model
+        // that is not found, a policy, an expired form): the error page is still in
+        // the language of the visitor. Not for an error of the server, whose
+        // database may be the problem.
+        $this->renderable(function (HttpExceptionInterface $e, $request) {
+            if ($e->getStatusCode() < 500 && $request->hasSession()) {
+                (new Localization())->handle($request, fn () => null);
+            }
+
+            return null;
         });
 
         // Capture CSRF token mismatch details so we can debug 419s from specific clients

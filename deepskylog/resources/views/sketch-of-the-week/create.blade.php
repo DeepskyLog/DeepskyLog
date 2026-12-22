@@ -3,13 +3,13 @@
         <div
             class="max-w-screen mx-auto bg-gray-900 px-2 py-10 sm:px-6 lg:px-8"
         >
-            <h2 class="text-xl font-semibold leading-tight">
+            <h1 class="text-xl font-semibold leading-tight">
                 {{
                     __(
                         "Add DeepskyLog Sketch of the week",
                     )
                 }}
-            </h2>
+            </h1>
             <div class="mt-2">
                 <x-card>
                     <div class="mb-4 flex flex-wrap">
@@ -36,7 +36,7 @@
                             />
                             <x-input-error for="error" />
                             @error ("error")
-                                <p class="mt-1 text-xs text-red-500">
+                                <p class="mt-1 text-xs text-red-400">
                                     {{ $message }}
                                 </p>
                             @enderror
@@ -63,7 +63,7 @@
                                 @endforeach
                             </select>
                             @error ("date")
-                                <p class="mt-1 text-xs text-red-500">
+                                <p class="mt-1 text-xs text-red-400">
                                     {{ $message }}
                                 </p>
                             @enderror

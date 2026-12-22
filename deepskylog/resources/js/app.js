@@ -6,6 +6,7 @@ import "../css/toast.css";
 
 import "./../../vendor/power-components/livewire-powergrid/resources/js/powergrid.js";
 import "./powergrid-responsive.js";
+import "./control-labels.js";
 
 //@formatter:off
 import flatpickr from "flatpickr";

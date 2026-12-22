@@ -15,7 +15,7 @@
     @click="toggle()"
     :aria-pressed="expanded.toString()"
     :class="expanded
-        ? 'bg-amber-600 hover:bg-amber-500 text-white'
+        ? 'bg-amber-700 hover:bg-amber-600 text-white'
         : 'bg-indigo-600 hover:bg-indigo-500 text-white'"
     class="rounded px-4 py-1.5 text-sm font-medium transition-colors"
 >

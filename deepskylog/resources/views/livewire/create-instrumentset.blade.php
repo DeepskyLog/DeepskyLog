@@ -111,13 +111,13 @@
     @endpush
 
     <div class="max-w-screen mx-auto bg-gray-900 px-2 py-10 sm:px-6 lg:px-8">
-        <h2 class="text-xl font-semibold leading-tight">
+        <h1 class="text-xl font-semibold leading-tight">
             @if ($update)
                 {{ __("Update ") . $name }}
             @else
                 {{ __("Create a new instrument set") }}
             @endif
-        </h2>
+        </h1>
 
         <div class="mt-2">
             <x-card>
@@ -133,7 +133,7 @@
                             class="mt-1 block w-full"
                             value="{{ old('name') }}"/>
 
-                        @error('name') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
+                        @error('name') <p class="text-red-400 text-sm mt-1">{{ $message }}</p> @enderror
 
                     </div>
 
@@ -220,7 +220,7 @@
                                  label="{!! __('Upload image') !!}"
                                  wire:model="photo"/>
 
-                        @error('photo') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
+                        @error('photo') <p class="text-red-400 text-sm mt-1">{{ $message }}</p> @enderror
 
                         @if ($update)
                             @if (\App\Support\UploadedPhoto::url($set->picture))

@@ -46,7 +46,7 @@ class PlanetDiskRenderer
         $id        = $this->disk['planet'] . '-' . substr(md5(json_encode([$this->disk['at'], $this->orientation, $this->size])), 0, 8);
         [$cx, $cy] = [$this->centre, $this->centre];
 
-        $svg = sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %1$d" class="h-auto w-full" role="img">', $this->size);
+        $svg = sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %1$d" class="h-auto w-full" role="img" aria-label="%2$s">', $this->size, e(__(ucfirst($this->disk['planet']))));
         $svg .= sprintf('<defs><clipPath id="%s-disk"><circle cx="%.1f" cy="%.1f" r="%.1f"/></clipPath></defs>', $id, $cx, $cy, $this->radius);
         $svg .= sprintf('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s" stroke="#374151" stroke-width="1"/>', $cx, $cy, $this->radius, $mars ? '#d9825b' : '#f3eedb');
 

@@ -66,7 +66,7 @@ class InstrumentSetTable extends PowerGridComponent
             ->add('eyepieces_count')
             ->add('filters_count')
             ->add('lenses_count')
-            ->add('created_at_formatted', fn ($s) => Carbon::parse($s->created_at)->format('M j, Y'));
+            ->add('created_at_formatted', fn ($s) => Carbon::parse($s->created_at)->translatedFormat('j M Y'));
     }
 
     public function columns(): array
@@ -77,29 +77,29 @@ class InstrumentSetTable extends PowerGridComponent
                 ->sortable()
                 ->searchable(),
 
-            Column::make('Name', 'name')
+            Column::make(__('Name'), 'name')
                 ->searchable()
                 ->hidden()
                 ->visibleInExport(true),
 
-            Column::make('Created At', 'created_at_formatted'),
+            Column::make(__('Created at'), 'created_at_formatted'),
 
-            Column::make('Instruments', 'instruments_count')
+            Column::make(__('Instruments'), 'instruments_count')
                 ->sortable(),
 
-            Column::make('Locations', 'locations_count')
+            Column::make(__('Locations'), 'locations_count')
                 ->sortable(),
 
-            Column::make('Eyepieces', 'eyepieces_count')
+            Column::make(__('Eyepieces'), 'eyepieces_count')
                 ->sortable(),
 
-            Column::make('Filters', 'filters_count')
+            Column::make(__('Filters'), 'filters_count')
                 ->sortable(),
 
-            Column::make('Lenses', 'lenses_count')
+            Column::make(__('Lenses'), 'lenses_count')
                 ->sortable(),
 
-            Column::action('Action'),
+            Column::action(__('Action')),
         ];
     }
 

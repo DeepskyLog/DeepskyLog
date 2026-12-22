@@ -5,13 +5,12 @@
             <div
                 class="max-w-screen mx-auto bg-gray-900 px-2 py-10 sm:px-6 lg:px-8"
             >
-                <h2 class="text-xl font-semibold leading-tight">
+                <h1 class="text-xl font-semibold leading-tight">
                     {{ __("Update ") . $type->name }}
-                </h2>
+                </h1>
                 <div class="mt-2">
                     <x-card>
                         <form
-                            role="form"
                             action="{{ route("eyepiecetype.store") }}"
                             method="POST"
                         >
@@ -50,7 +49,6 @@
                         <hr/>
                         <br/>
                         <form
-                            role="form"
                             action="{{ route("eyepiecetype.destroy") }}"
                             method="POST"
                         >

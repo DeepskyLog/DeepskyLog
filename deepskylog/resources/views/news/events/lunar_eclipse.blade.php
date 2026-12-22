@@ -51,11 +51,11 @@
     ];
     $altitudes = $local["altitudes"] ?? [];
 @endphp
-<div class="mt-3 overflow-x-auto">
+<div class="relative mt-3 overflow-x-auto">
     <table class="text-sm">
         <thead>
             <tr class="text-left text-gray-400">
-                <th class="pr-4 font-normal"></th>
+                <th class="pr-4 font-normal"><span class="sr-only">{{ __("Phase") }}</span></th>
                 <th class="pr-4 font-normal">{{ __("UT") }}</th>
                 @if ($location)
                     <th class="pr-4 font-normal">

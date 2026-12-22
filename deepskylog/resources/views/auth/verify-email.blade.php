@@ -1,4 +1,6 @@
 <x-app-layout>
+    <x-slot name="title">{{ __('Resend Verification Email') }}</x-slot>
+    <h1 class="sr-only">{{ __('Resend Verification Email') }}</h1>
     <x-authentication-card>
         <x-slot name="logo">
             <x-authentication-card-logo />
@@ -9,7 +11,7 @@
         </div>
 
         @if (session("status") == "verification-link-sent")
-            <div class="mb-4 text-sm font-medium text-green-600">
+            <div class="mb-4 text-sm font-medium text-green-500">
                 {{ __("A new verification link has been sent to the email address you provided in your profile settings.") }}
             </div>
         @endif

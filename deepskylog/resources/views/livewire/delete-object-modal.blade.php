@@ -69,7 +69,7 @@
                                 x-on:focus="open = true"
                                 x-on:click.outside="open = false"
                                 placeholder="{{ __('Search for an object...') }}"
-                                class="w-full rounded-lg border-gray-600 bg-gray-800 text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 focus:ring-2 px-4 py-2 text-sm"
+                                class="w-full rounded-lg border border-gray-600 bg-gray-800 text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 focus:ring-2 px-4 py-2 text-sm"
                                 autocomplete="off"
                             />
 

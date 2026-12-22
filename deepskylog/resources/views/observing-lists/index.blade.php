@@ -107,7 +107,7 @@
 
             {{-- The lists the observer is working on (ObservingListPin) --}}
             <section>
-                <h3 class="text-lg font-semibold text-gray-200 mb-1">{{ __('Working on') }}</h3>
+                <h2 class="text-lg font-semibold text-gray-200 mb-1">{{ __('Working on') }}</h2>
                 <p class="text-xs text-gray-400 mb-4">
                     {{ __('Mark up to :count of your own or subscribed lists with "Working on" to keep them at hand here, at the eyepiece and in the list choices.', ['count' => \App\Models\ObservingListPin::MAX_PER_USER]) }}
                 </p>
@@ -128,7 +128,7 @@
                                 placeholder="{{ __('For example: sketch every object of the Messier and Caldwell catalogs') }}"
                                 class="w-full rounded border border-gray-600 bg-gray-900 px-2 py-1 text-sm text-gray-100 placeholder-gray-500 focus:border-amber-500 focus:ring-amber-500">{{ $workingOnNote }}</textarea>
                             <div class="flex items-center gap-2">
-                                <button type="submit" class="text-xs px-2 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded">{{ __('Save note') }}</button>
+                                <button type="submit" class="text-xs px-2 py-1 bg-amber-700 hover:bg-amber-600 text-white rounded">{{ __('Save note') }}</button>
                                 <span class="text-xs text-gray-500">{{ __('Only you see this note.') }}</span>
                             </div>
                         </form>
@@ -165,7 +165,7 @@
                                     @if (!$isActive)
                                         <form method="POST" action="{{ route('observing-list.set-active', $list) }}">
                                             @csrf
-                                            <button type="submit" class="text-xs px-2 py-1 bg-blue-700 hover:bg-blue-600 text-white rounded">
+                                            <button type="submit" class="text-xs px-2 py-1 bg-blue-700 hover:bg-blue-700 text-white rounded">
                                                 {{ __('Set active') }}
                                             </button>
                                         </form>
@@ -180,7 +180,7 @@
 
             {{-- Owned lists --}}
             <section>
-                <h3 class="text-lg font-semibold text-gray-200 mb-4">{{ __('My lists') }}</h3>
+                <h2 class="text-lg font-semibold text-gray-200 mb-4">{{ __('My lists') }}</h2>
 
                 @if ($ownedLists->isEmpty())
                     <p class="text-gray-400 text-sm">{{ __('You have not created any observing lists yet.') }}</p>
@@ -194,14 +194,14 @@
                                         {{ __('Active') }}
                                     </span>
                                 @endif
-                                <h4 class="font-bold text-white text-base mb-1 pr-16">
+                                <h3 class="font-bold text-white text-base mb-1 pr-16">
                                     <a href="{{ route('observing-list.show', $list) }}" class="hover:underline">{{ html_entity_decode($list->name, ENT_QUOTES | ENT_HTML5, 'UTF-8') }}</a>
                                     @if ($list->public)
                                         <span class="ml-1 text-xs text-green-400">&bull; {{ __('Public') }}</span>
                                     @else
                                         <span class="ml-1 text-xs text-gray-500">&bull; {{ __('Private') }}</span>
                                     @endif
-                                </h4>
+                                </h3>
                                 @if ($list->description)
                                     <p class="text-sm text-gray-400 mb-3">{{ Str::limit($list->description, 120) }}</p>
                                 @endif
@@ -215,7 +215,7 @@
                                         <form method="POST" action="{{ route('observing-list.set-active', $list) }}">
                                             @csrf
                                             <button type="submit"
-                                                class="text-xs px-2 py-1 bg-blue-700 hover:bg-blue-600 text-white rounded">
+                                                class="text-xs px-2 py-1 bg-blue-700 hover:bg-blue-700 text-white rounded">
                                                 {{ __('Set active') }}
                                             </button>
                                         </form>
@@ -239,7 +239,7 @@
 
             {{-- Subscribed lists --}}
             <section>
-                <h3 class="text-lg font-semibold text-gray-200 mb-4">{{ __('Subscribed lists') }}</h3>
+                <h2 class="text-lg font-semibold text-gray-200 mb-4">{{ __('Subscribed lists') }}</h2>
 
                 @if ($subscribedLists->isEmpty())
                     <p class="text-gray-400 text-sm">
@@ -256,9 +256,9 @@
                                         {{ __('Active') }}
                                     </span>
                                 @endif
-                                <h4 class="font-bold text-white text-base mb-1 pr-16">
+                                <h3 class="font-bold text-white text-base mb-1 pr-16">
                                     <a href="{{ route('observing-list.show', $list) }}" class="hover:underline">{{ html_entity_decode($list->name, ENT_QUOTES | ENT_HTML5, 'UTF-8') }}</a>
-                                </h4>
+                                </h3>
                                 <p class="text-xs text-gray-500 mb-1">
                                     {{ __('by') }}
                                     <a href="{{ route('observer.show', $list->owner->slug) }}" class="text-gray-300 hover:underline">{{ $list->owner->name }}</a>
@@ -275,7 +275,7 @@
                                         <form method="POST" action="{{ route('observing-list.set-active', $list) }}">
                                             @csrf
                                             <button type="submit"
-                                                class="text-xs px-2 py-1 bg-blue-700 hover:bg-blue-600 text-white rounded">
+                                                class="text-xs px-2 py-1 bg-blue-700 hover:bg-blue-700 text-white rounded">
                                                 {{ __('Set active') }}
                                             </button>
                                         </form>

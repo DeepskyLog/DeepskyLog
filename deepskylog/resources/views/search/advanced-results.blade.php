@@ -37,7 +37,7 @@
                 $exportApdBase = route('search.apd', $exportParams);
             @endphp
             <div class="mb-3 flex items-center gap-3 flex-wrap">
-                <h2 class="text-lg font-semibold text-gray-200">{{ __('Advanced search results') }}</h2>
+                <h1 class="text-lg font-semibold text-gray-200">{{ __('Advanced search results') }}</h1>
                 <a href="{{ route('search.advanced', $filters ?? []) }}"
                    class="ml-2 inline-flex items-center gap-1 text-sm text-indigo-400 hover:text-indigo-300 transition">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -45,7 +45,7 @@
                     </svg>
                     {{ __('Refine search') }}
                 </a>
-                <div class="ml-auto flex items-center gap-2" x-data="{ open: false }" x-cloak>
+                <div class="flex flex-wrap items-center gap-2 sm:ml-auto" x-data="{ open: false }" x-cloak>
                     @auth
                         @if ($canModifyActiveList)
                         <button type="button"

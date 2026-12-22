@@ -78,7 +78,7 @@ class LensTable extends PowerGridComponent
             ->add('active')
             ->add('active_label', fn ($lens) => $lens->active ? 'Yes' : 'No')
             ->add('factor')
-            ->add('created_at_formatted', fn ($dish) => Carbon::parse($dish->created_at)->format('M j, Y'));
+            ->add('created_at_formatted', fn ($dish) => Carbon::parse($dish->created_at)->translatedFormat('j M Y'));
     }
 
     public function columns(): array
@@ -88,12 +88,12 @@ class LensTable extends PowerGridComponent
                 ->searchable()
                 ->sortUsing($this->sortEmptyLast('lens_makes.name')),
 
-            Column::make('Name', 'name_link', 'name')
+            Column::make(__('Name'), 'name_link', 'name')
                 ->visibleInExport(false)
                 ->sortable(),
 
             // Hidden in the grid, but included in the exported file
-            Column::make('Name', 'name')
+            Column::make(__('Name'), 'name')
                 ->searchable()
                 ->hidden()
                 ->visibleInExport(true),
@@ -104,14 +104,14 @@ class LensTable extends PowerGridComponent
                 ->toggleable(hasPermission: true, trueLabel: 'Yes', falseLabel: 'No')
                 ->sortable(),
 
-            Column::make('Factor', 'factor')
+            Column::make(__('Factor'), 'factor')
                 ->sortUsing($this->sortEmptyLast('lenses.factor', 'lenses.factor IS NULL'))
                 ->searchable(),
 
             Column::make(__('# obs'), 'observations')
                 ->sortable(),
 
-            Column::action('Action'),
+            Column::action(__('Action')),
         ];
     }
 

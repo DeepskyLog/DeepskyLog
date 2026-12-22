@@ -184,7 +184,7 @@
         }
     @endphp
     <a class="no-underline" href="{{ $objectUrl }}">
-        <img width="400" src="{{ $imgSrc }}" />
+        <img width="400" src="{{ $imgSrc }}" alt="{{ __('Drawing') }}" />
     </a>
 
     <div class="text-center mt-1">
@@ -228,11 +228,11 @@
             $mailtoHref   = "mailto:?subject=" . rawurlencode($shareDesc) . "&body=" . (filled($share_text) ? rawurlencode($share_text) : rawurlencode($shareDesc . "\n\n" . $shareUrl));
         @endphp
         <div id="social-buttons" data-share data-share-image="{{ $imgSrc }}" data-share-title="{{ $shareDesc }}" data-share-text="{{ $shareBody }}" data-share-url="{{ $shareUrl }}">
-            <a href="{{ $facebookHref }}" class="social-button hover" data-share-text="{{ $shareBody }}" rel="follow"><span class="fab fa-facebook-square"></span></a>
-            <a href="{{ $twitterHref }}" class="social-button hover" rel="follow"><span class="fab fa-square-x-twitter"></span></a>
+            <a href="{{ $facebookHref }}" class="social-button hover" data-share-text="{{ $shareBody }}" title="{{ __('Share on Facebook') }}" rel="follow"><span class="fab fa-facebook-square"></span></a>
+            <a href="{{ $twitterHref }}" class="social-button hover" title="{{ __('Share on X') }}" rel="follow"><span class="fab fa-square-x-twitter"></span></a>
             <a href="{{ $shareUrl }}" class="social-button hover" id="clip" title="{{ __("Copy link") }}" rel="nofollow noopener noreferrer"><span class="fas fa-share"></span></a>
-            <a href="{{ $mailtoHref }}" class="social-button hover" rel="nofollow"><span class="fas fa-envelope"></span></a>
-            <a href="{{ $whatsappHref }}" class="social-button hover" target="_blank" rel="nofollow"><span class="fab fa-square-whatsapp"></span></a>
+            <a href="{{ $mailtoHref }}" class="social-button hover" title="{{ __('Share by email') }}" rel="nofollow"><span class="fas fa-envelope"></span></a>
+            <a href="{{ $whatsappHref }}" class="social-button hover" title="{{ __('Share on WhatsApp') }}" target="_blank" rel="nofollow"><span class="fab fa-square-whatsapp"></span></a>
             <a href="{{ $shareUrl }}" class="social-button native-share hover" title="{{ __('Share…') }}" rel="nofollow"><span class="fas fa-share-nodes"></span></a>
         </div>
 

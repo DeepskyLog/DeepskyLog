@@ -31,7 +31,7 @@
             <div class="col-span-1 flex">
                 <x-icon
                     name="exclamation-circle"
-                    class="h-10 w-10 text-red-600"
+                    class="h-10 w-10 text-red-400"
                 />
                 <div class="px-4 py-2">
                     {{ __("Are you sure you want to delete this team? Once a team is deleted, all of its resources and data will be permanently deleted.") }}

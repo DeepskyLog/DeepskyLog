@@ -19,4 +19,15 @@ class DeepskyType extends Model
     protected $primaryKey = 'code';
     public $incrementing = false;
     protected $keyType = 'string';
+
+    /**
+     * The name of an object type in the reader's language: a name of this
+     * table, or a type of the search index such as "comet" or "lunar_feature".
+     */
+    public static function label(?string $type): string
+    {
+        $type = trim((string) $type);
+
+        return $type === '' ? '' : (string) __(ucfirst(str_replace('_', ' ', $type)));
+    }
 }

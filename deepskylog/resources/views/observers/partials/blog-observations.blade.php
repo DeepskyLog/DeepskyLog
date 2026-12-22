@@ -75,7 +75,7 @@
                 @endif
                 @if ($observation->blog_sketch_of === "month")
                     <span
-                        class="rounded bg-amber-600 px-1.5 py-0.5 text-xs text-white"
+                        class="rounded bg-amber-700 px-1.5 py-0.5 text-xs text-white"
                         >{{
                             __(
                                 "Sketch of the month",

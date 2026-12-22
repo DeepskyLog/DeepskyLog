@@ -49,6 +49,15 @@
 @source '../../vendor/power-components/livewire-powergrid/src/Themes/Tailwind.php';
 @source '../../vendor/power-components/livewire-powergrid/resources/views/**/*.php';
 
+/* gray-500 text is too dark to read on the dark background of the site (3:1;
+   WCAG asks 4.5:1): small texts and placeholders in it get gray-400. */
+@layer utilities {
+	.text-gray-500:where(:not([class*='dark:text-'])),
+	.dark\:text-gray-500:where(.dark, .dark *) {
+		color: var(--color-gray-400);
+	}
+}
+
 /* Always reserve the space of the vertical scrollbar. The responsive PowerGrid
 	 tables show all columns, then hide those that do not fit, whenever their
 	 width changes; when that made the scrollbar appear and disappear, the
@@ -182,4 +191,27 @@ select:-moz-autofill {
    and modals. Keep them inside the map. */
 .leaflet-container {
     isolation: isolate;
+}
+
+/* A link inside a sentence is underlined, as its colour alone does not tell it
+	 from the text (buttons and badges, which have a background, are not). In
+	 the base layer, so that a utility such as no-underline still wins. */
+@layer base {
+	:is(p, li, dd, td, figcaption) a[class*="hover:underline"]:not([class*="bg-"]) {
+		text-decoration-line: underline;
+		text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+		text-underline-offset: 0.2em;
+	}
+	/* WireUI gives a disabled field a light grey background, unreadable here */
+	[form-wrapper][aria-disabled] [data-name="form.wrapper.container"] {
+		background-color: var(--color-gray-700) !important;
+	}
+	:is(nav, ul.space-y-2) a[class*="hover:underline"] {
+		text-decoration-line: none;
+	}
+}
+
+/* The buttons in the date picker of WireUI (now, today, tomorrow) are dark grey on dark */
+button.text-primary-600:not(:hover, :focus) {
+	color: var(--color-gray-300);
 }

@@ -111,7 +111,7 @@
         </div>
 
         @if ($years->count() > 1)
-            <nav class="mb-6 flex flex-wrap gap-2 text-sm">
+            <nav aria-label="{{ __("Year") }}" class="mb-6 flex flex-wrap gap-2 text-sm">
                 @foreach ($years as $otherYear)
                     <a
                         href="{{ route("observer.year", ["observer" => $user->slug, "year" => $otherYear]) }}"

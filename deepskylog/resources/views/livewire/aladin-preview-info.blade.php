@@ -101,7 +101,7 @@
             </td>
             <td>
                 @if ($contrast_reserve === null && $contrast_reserve_category === 'not_visible')
-                    <span class="text-gray-600" title="{{ __('The object never rises above the horizon at this location.') }}">{{ __('contrast.reserve.category.not_visible') }}</span>
+                    <span class="text-gray-400" title="{{ __('The object never rises above the horizon at this location.') }}">{{ __('contrast.reserve.category.not_visible') }}</span>
                 @elseif ($contrast_reserve === null)
                     {{ __('Unknown') }}
                 @else
@@ -111,15 +111,15 @@
                         if ($crCat === 'very_easy') {
                             $crClass = 'text-green-400';
                         } elseif ($crCat === 'easy') {
-                            $crClass = 'text-green-700';
+                            $crClass = 'text-green-500';
                         } elseif ($crCat === 'quite_difficult') {
                             $crClass = 'text-orange-400';
                         } elseif ($crCat === 'difficult') {
-                            $crClass = 'text-orange-700';
+                            $crClass = 'text-orange-500';
                         } elseif ($crCat === 'questionable') {
                             $crClass = 'text-gray-300';
                         } elseif ($crCat === 'not_visible') {
-                            $crClass = 'text-gray-600';
+                            $crClass = 'text-gray-400';
                         }
                         $categoryText = $crCat ? __('contrast.reserve.category.' . $crCat) : __('Unknown');
                     @endphp
@@ -173,11 +173,11 @@
                     @php
                         $moonClass = match ($moonlit['category']) {
                             'very_easy' => 'text-green-400',
-                            'easy' => 'text-green-700',
+                            'easy' => 'text-green-500',
                             'quite_difficult' => 'text-orange-400',
-                            'difficult' => 'text-orange-700',
+                            'difficult' => 'text-orange-500',
                             'questionable' => 'text-gray-300',
-                            'not_visible' => 'text-gray-600',
+                            'not_visible' => 'text-gray-400',
                             default => 'text-white',
                         };
                     @endphp
@@ -238,11 +238,11 @@
                         @php
                             $filterClass = match ($advice['category']) {
                                 'very_easy' => 'text-green-400',
-                                'easy' => 'text-green-700',
+                                'easy' => 'text-green-500',
                                 'quite_difficult' => 'text-orange-400',
-                                'difficult' => 'text-orange-700',
+                                'difficult' => 'text-orange-500',
                                 'questionable' => 'text-gray-300',
-                                'not_visible' => 'text-gray-600',
+                                'not_visible' => 'text-gray-400',
                                 default => 'text-white',
                             };
                         @endphp
@@ -275,9 +275,9 @@
         @php
             $dsClass = match ($double_star['verdict']) {
                 'easy' => 'text-green-400',
-                'split' => 'text-green-700',
+                'split' => 'text-green-500',
                 'difficult' => 'text-orange-400',
-                'companion_too_faint' => 'text-orange-700',
+                'companion_too_faint' => 'text-orange-500',
                 default => 'text-gray-400',
             };
         @endphp

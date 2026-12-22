@@ -13,11 +13,11 @@
                 </div>
 
                 <div class="col-span-2">
-                    <h4 class="font-bold text-xl">{{ $instrument->fullName() }}
+                    <h1 class="font-bold text-xl">{{ $instrument->fullName() }}
                         @if (!$instrument->instrumentactive)
                             <div class="text-sm">{{ __("(Not active anymore)") }}</div>
                         @endif
-                    </h4>
+                    </h1>
                     <br/>
                     <table class="table-auto w-full">
                         <tr>

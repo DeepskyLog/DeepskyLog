@@ -161,7 +161,7 @@ final class LocationTable extends PowerGridComponent
                         </a>';
             })
             ->add('active_label', fn ($location) => $location->active ? 'Yes' : 'No')
-            ->add('created_at_formatted', fn ($dish) => Carbon::parse($dish->created_at)->format('M j, Y'));
+            ->add('created_at_formatted', fn ($dish) => Carbon::parse($dish->created_at)->translatedFormat('j M Y'));
     }
 
     public function columns(): array
@@ -172,7 +172,7 @@ final class LocationTable extends PowerGridComponent
                 ->sortable(),
 
             // Hidden in the grid, but included in the exported file
-            Column::make('Name', 'name')
+            Column::make(__('Name'), 'name')
                 ->searchable()
                 ->hidden()
                 ->visibleInExport(true),
@@ -199,7 +199,7 @@ final class LocationTable extends PowerGridComponent
                 ->sortable()
                 ->searchable(),
 
-            Column::make('Bortle', 'bortle', 'bortle')
+            Column::make(__('Bortle'), 'bortle', 'bortle')
                 ->sortable(),
 
             Column::make(__('Weather'), 'weather')
@@ -208,9 +208,9 @@ final class LocationTable extends PowerGridComponent
             Column::make(__('# obs'), 'observations')
                 ->sortable(),
 
-            Column::make('Created At', 'created_at_formatted'),
+            Column::make(__('Created at'), 'created_at_formatted'),
 
-            Column::action('Action'),
+            Column::action(__('Action')),
         ];
     }
 

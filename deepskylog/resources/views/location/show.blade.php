@@ -28,11 +28,11 @@
                 </div>
 
                 <div class="md:col-span-2">
-                    <h4 class="font-bold text-xl">{{ $location->name }}
+                    <h1 class="font-bold text-xl">{{ $location->name }}
                         @if (!$location->active)
                             <div class="text-sm">{{ __("(Not active anymore)") }}</div>
                         @endif
-                    </h4>
+                    </h1>
                     <br/>
                     <table class="table-auto w-full">
 
@@ -90,7 +90,7 @@
                             <tr>
                                 <td>{{ __('Length of night') }}</td>
                                 <td>
-                                    {!! $location->getLengthOfNightPlot() !!}
+                                    {!! str_replace('<img ', '<img alt="' . e(__('Length of night')) . '" ', $location->getLengthOfNightPlot()) !!}
                                 </td>
                             </tr>
                             <tr>
@@ -231,7 +231,7 @@
             @if ($skyQualityChart)
                 {{-- The SQM and NELM of the observations at this location over the years --}}
                 <div class="mt-6">
-                    <h4 class="font-bold text-xl">{{ __('Sky quality history') }}</h4>
+                    <h2 class="font-bold text-xl">{{ __('Sky quality history') }}</h2>
                     <p class="text-sm text-gray-400 mt-1">
                         {{ __('The SQM and naked-eye limiting magnitude recorded with the observations at this location: a point per night, the line the median of each year.') }}
                         {{ trans_choice(':count night with a value|:count nights with a value', count($skyHistory->nights), ['count' => count($skyHistory->nights)]) }}

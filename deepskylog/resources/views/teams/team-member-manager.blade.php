@@ -131,7 +131,7 @@
                                     @if (Gate::check("removeTeamMember", $team))
                                         <!-- Cancel Team Invitation -->
                                         <button
-                                            class="ml-6 cursor-pointer text-sm text-red-500 focus:outline-hidden"
+                                            class="ml-6 cursor-pointer text-sm text-red-400 focus:outline-hidden"
                                             wire:click="cancelTeamInvitation({{ $invitation->id }})"
                                         >
                                             {{ __("Cancel") }}
@@ -249,7 +249,7 @@
         wire:model.live="confirmingLeavingTeam"
     >
         <div class="col-span-1 flex">
-            <x-icon name="exclamation-circle" class="h-10 w-10 text-red-600" />
+            <x-icon name="exclamation-circle" class="h-10 w-10 text-red-400" />
             <div class="px-4 py-2">
                 {{ __("Are you sure you would like to leave this team?") }}
             </div>
@@ -281,7 +281,7 @@
         wire:model.live="confirmingTeamMemberRemoval"
     >
         <div class="col-span-1 flex">
-            <x-icon name="exclamation-circle" class="h-10 w-10 text-red-600" />
+            <x-icon name="exclamation-circle" class="h-10 w-10 text-red-400" />
             <div class="px-4 py-2">
                 {!! __("Are you sure you would like to remove this person from the team?") !!}
             </div>

@@ -6,14 +6,14 @@
 @section('content')
     <div>
         <div class="mx-auto max-w-screen bg-gray-900 px-2 py-10 sm:px-6 lg:px-8">
-            <div class="grids-rows-2 grid grid-cols-2">
+            <div class="grid grid-cols-1 gap-y-6 md:grid-cols-2">
                 <div class="col-span-1">
                     <!-- Current Profile Photo -->
                     <img src="{{ $user->profile_photo_url }}" alt="{{ $user->name }}"
                         class="h-20 w-20 rounded-full object-cover" />
-                    <h2 class="mt-4 bg-gray-900 text-xl font-semibold leading-tight">
+                    <h1 class="mt-4 bg-gray-900 text-xl font-semibold leading-tight">
                         {{ $user->name }}
-                    </h2>
+                    </h1>
                     <div class="mb-2 mt-1 flex flex-wrap items-center gap-2 text-sm text-gray-400">
                         <span>{{ trans_choice(':count follower|:count followers', $followersCount, ['count' => $followersCount]) }}</span>
                         @auth
@@ -259,7 +259,7 @@
                         </table>
                     </div>
                 </div>
-                <div class="col-span-1 row-span-2">
+                <div class="min-w-0">
                     <div class="col-span-1">
                         @if ($user->about)
                             <x-card class="prose max-w-none dark:prose-invert">
@@ -454,11 +454,11 @@
                     </tr>
                 </table>
                 
-                <div class="max-w-full overflow-x-auto">
+                <div class="relative max-w-full overflow-x-auto">
                 <table class="w-auto">
                     <thead>
                         <tr class="text-left">
-                            <th class="pr-8"></th>
+                            <th class="pr-8"><span class="sr-only">{{ __("Statistics") }}</span></th>
                             <th class="px-4">{{ __('Total') }}</th>
                             <th class="px-4">{{ __('Deepsky') }}</th>
                             <th class="px-4">{{ __('Comets') }}</th>
@@ -716,16 +716,16 @@
                                                 class="hover:underline">{{ html_entity_decode($session->name ?? __('Session :id', ['id' => $session->id]), ENT_QUOTES | ENT_HTML5, 'UTF-8') }}</a>
                                         </h3>
 
-                                        <div class="text-sm text-gray-400 mb-2">
+                                        <div class="text-sm text-gray-300 mb-2">
                                             <span>{{ $session->begindate ? \Carbon\Carbon::parse($session->begindate)->translatedFormat('j M Y') : __('Unknown') }}</span>
                                             <span class="mx-2">&ndash;</span>
                                             <span>{{ $session->enddate ? \Carbon\Carbon::parse($session->enddate)->translatedFormat('j M Y') : __('Unknown') }}</span>
                                         </div>
 
-                                        <div class="text-sm text-gray-400 mb-2">
+                                        <div class="text-sm text-gray-300 mb-2">
                                             <span class="mr-2 font-medium text-gray-200">{{ __('Location') }}:</span>
                                             <span
-                                                class="text-gray-400">{{ $session->location_name ?? __('Unknown') }}</span>
+                                                class="text-gray-300">{{ $session->location_name ?? __('Unknown') }}</span>
                                         </div>
 
                                         @if (isset($session->observation_count))
@@ -738,10 +738,10 @@
                                             {{ $session->preview_text ?? \Illuminate\Support\Str::limit(strip_tags(html_entity_decode($session->comments ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8')), 180) }}
                                         </p>
                                         <div class="flex items-center justify-between text-sm">
-                                            <div class="text-gray-400">{{ __('Observers') }}:
+                                            <div class="text-gray-300">{{ __('Observers') }}:
                                                 {{ $session->otherObserversCount() ?? 1 }}</div>
                                             <a href="{{ $sessionUrl ?? '#' }}"
-                                                class="text-blue-500 hover:underline">{{ __('Read more') }}</a>
+                                                class="text-blue-300 hover:underline">{{ __('Read more') }}</a>
                                         </div>
                                     </article>
                                 @endforeach

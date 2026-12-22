@@ -12,7 +12,8 @@
     <meta name="share-image-mail-notice" content="{{ __('The sketch has been copied: paste it (Ctrl+V) into your mail.') }}" />
     <meta name="share-retry-notice" content="{{ __('The sketch is ready: tap the share button again.') }}" />
 
-    <title>{{ config('app.name', 'DeepskyLog') }}</title>
+    {{-- The front page has only the name of the site --}}
+    <title>{{ request()->is('/') ? config('app.name', 'DeepskyLog') : \App\Support\PageTitle::for((string) ($title ?? ''), (string) ($header ?? ''), (string) ($slot ?? $__env->yieldContent('content'))) }}</title>
     <meta name="theme-color" content="#111827" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/images/icons/icon-192.png" />
@@ -204,8 +205,6 @@
         body.search-results > div:first-child { min-height: auto !important; }
     </style>
 
-    <title>{{ config('app.name', 'DeepskyLog') }}</title>
-
     <!-- Fonts -->
     <link rel="stylesheet" href="https://fonts.bunny.net/css2?family=Nunito:wght@400;600;700&display=swap" />
 
@@ -226,6 +225,19 @@
     {{-- PowerGrid's tables put scripts of their own in the page that register
          with window.pgAlpine, which app.js (a deferred module) defines too late. --}}
     <script>{!! file_get_contents(base_path('vendor/power-components/livewire-powergrid/resources/js/pg-alpine.js')) !!}</script>
+    {{-- The names resources/js/control-labels.js gives the controls of WireUI, PowerGrid and Aladin that have none --}}
+    <script type="application/json" id="dsl-control-labels">{!! json_encode([
+        'actions' => __('Actions'),
+        'choose' => __('Choose'),
+        'clear' => __('Clear'),
+        'details' => __('Details'),
+        'frame' => __('Coordinate frame'),
+        'password' => __('Show or hide the password'),
+        'remove' => __('Remove'),
+        'select' => __('Select'),
+        'selectAll' => __('Select all'),
+        'table' => __('Table'),
+    ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script src="{{ asset('js/tinymce/tinymce.min.js') }}"></script>
     <style>
@@ -316,17 +328,25 @@
                 @if(!empty($dsl_deepsky_full_container) || \View::hasSection('dsl_deepsky_full_container'))
                     <div class="mx-auto max-w-screen-xl xl:max-w-full bg-gray-900 px-6 py-6 sm:px-6 lg:px-8">
                         <div class="flex flex-col lg:flex-row gap-4 w-full items-start">
-                            @livewire('ephemeris-aside')
+                            @include('partials.aside')
                             <div class="w-full min-w-0 flex-1" data-dsl-main-content>
                 @else
                     <div class="flex flex-col lg:flex-row gap-4 w-full items-start">
-                        @livewire('ephemeris-aside')
+                        {{-- The page of a missing page does without it: crawlers ask for many of those --}}
+                        @unless (\View::hasSection('without_aside'))
+                            @include('partials.aside')
+                        @endunless
                         <div class="w-full min-w-0 flex-1" data-dsl-main-content>
                 @endif
                         {{-- Optional page header slot (used by pages like messages.create) --}}
                         @isset($header)
                             <div class="px-4 sm:px-6 lg:px-8 py-4">
-                                <h1 class="text-xl font-semibold text-gray-100">{{ $header }}</h1>
+                                @if (preg_match('/<h[1-6]\b/i', (string) $header))
+                                    {{-- The slot has a heading of its own, which a browser does not allow inside another one --}}
+                                    {!! preg_replace('/<h[1-6]\b([^>]*)>(.*?)<\/h[1-6]>/is', '<h1$1>$2</h1>', (string) $header, 1) !!}
+                                @else
+                                    <h1 class="text-xl font-semibold text-gray-100">{{ $header }}</h1>
+                                @endif
                             </div>
                         @endisset
 
@@ -388,19 +408,19 @@
                 </span>
             </div>
             <div class="flex flex-row-reverse">
-                <a href="https://www.facebook.com/deepskylog" class="px-2 pt-0.5">
+                <a href="https://www.facebook.com/deepskylog" class="px-2 pt-0.5" title="Facebook" aria-label="Facebook">
                     <x-socialstream-icons.facebook class="h-5 w-5" />
                 </a>
 
-                <a href="https://www.instagram.com/deepskylog.be" class="px-2">
+                <a href="https://www.instagram.com/deepskylog.be" class="px-2" title="Instagram" aria-label="Instagram">
                     <x-socialstream-icons.instagram class="h-5 w-5" />
                 </a>
 
-                <a href="https://x.com/DeepskyLog" class="px-2 pt-0.5" title="X">
+                <a href="https://x.com/DeepskyLog" class="px-2 pt-0.5" title="X" aria-label="X">
                     <x-socialstream-icons.x class="h-5 w-5" />
                 </a>
 
-                <a href="https://www.youtube.com/channel/UC66H7w2Fl9q3krRy_tHRK5g" class="px-2">
+                <a href="https://www.youtube.com/channel/UC66H7w2Fl9q3krRy_tHRK5g" class="px-2" title="YouTube" aria-label="YouTube">
                     <x-socialstream-icons.youtube class="h-5 w-5" />
                 </a>
             </div>

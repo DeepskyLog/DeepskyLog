@@ -1,5 +1,5 @@
 @php
-    $input = "rounded-md border-gray-600 bg-gray-900 text-sm text-gray-200 focus:border-blue-500 focus:ring-blue-500";
+    $input = "rounded-md border border-gray-600 px-2 py-1.5 bg-gray-900 text-sm text-gray-200 focus:border-blue-500 focus:ring-blue-500";
 @endphp
 
 <div class="space-y-6">
@@ -123,7 +123,7 @@
             @if ($measurements->isNotEmpty())
                 <x-card>
                     <div class="px-2">
-                        <h3 class="mb-2 text-base font-semibold text-white">{{ __("My counts at this location") }}</h3>
+                        <h2 class="mb-2 text-base font-semibold text-white">{{ __("My counts at this location") }}</h2>
                         <ul class="divide-y divide-gray-700 text-sm text-gray-300">
                             @foreach ($measurements as $measurement)
                                 <li class="flex items-center justify-between gap-3 py-1.5" wire:key="measurement-{{ $measurement->id }}">

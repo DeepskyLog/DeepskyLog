@@ -189,7 +189,7 @@
                             </div>
 
                             @if(!empty($isOpenCluster) && (!empty($obs->clusterType) || !empty($obs->cluster_type)))
-                                <div>
+                                <dl>
                                     <dt class="text-xs uppercase text-gray-400">{{ __('Cluster type') }}</dt>
                                     <dd class="mt-1 font-semibold text-gray-100">
                                         @php
@@ -202,7 +202,7 @@
                                             {{ $ctLabel }}
                                         @endif
                                     </dd>
-                                </div>
+                                </dl>
                             @endif
                         </div>
                     @endif
@@ -295,9 +295,9 @@
                             class="h-16 w-16 rounded-full object-cover flex-shrink-0"
                         />
                         <div>
-                            <div class="text-2xl font-bold">
+                            <h1 class="text-2xl font-bold">
                                     {{ $objectDisplayName }}
-                            </div>
+                            </h1>
                             <div class="text-gray-400 text-sm mt-1">
                                 {{
                                     __(
@@ -493,7 +493,7 @@
                                     @enderror
                                     <button
                                         type="submit"
-                                        class="mt-2 text-xs px-3 py-1.5 bg-blue-700 hover:bg-blue-600 text-white rounded font-semibold"
+                                        class="mt-2 text-xs px-3 py-1.5 bg-blue-700 hover:bg-blue-700 text-white rounded font-semibold"
                                     >
                                         {{
                                             __(
@@ -516,7 +516,7 @@
                     <div class="rounded-xl bg-gray-800 p-6 space-y-5">
                         @if ($observationType === "deepsky")
                             {{-- Deep-sky object details section --}}
-                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 {{-- Object --}}
                                 <div>
                                     <dt
@@ -864,7 +864,7 @@
                                         </dd>
                                     </div>
                                 @endif
-                            </div>
+                            </dl>
                             {{-- Object characteristics (boolean flags) --}}
                             @php
                                 $chars = [];
@@ -905,7 +905,7 @@
                                 }
                             @endphp
                             @if (!empty($chars))
-                                <div>
+                                <dl>
                                     <dt
                                         class="text-xs uppercase tracking-wide text-gray-400 mb-2"
                                     >
@@ -923,7 +923,7 @@
                                             >
                                         @endforeach
                                     </dd>
-                                </div>
+                                </dl>
                             @endif
 
                             {{-- The magnitude estimate of a variable star, nova or supernova --}}
@@ -932,7 +932,7 @@
                                     $estimateCodes = array_filter(str_split((string) $variableStarEstimate->comment_codes));
                                     $codeLabels = \App\Models\VariableStarEstimate::commentCodeLabels();
                                 @endphp
-                                <div class="mt-4">
+                                <dl class="mt-4">
                                     <dt class="text-xs uppercase tracking-wide text-gray-400">
                                         {{ __("Magnitude estimate") }}
                                     </dt>
@@ -972,12 +972,12 @@
                                             </div>
                                         @endif
                                     </dd>
-                                </div>
+                                </dl>
                             @endif
 
                         @else
                             {{-- Comet observation details section --}}
-                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 {{-- Comet name --}}
                                 <div>
                                     <dt
@@ -1187,12 +1187,12 @@
                                         </dd>
                                     </div>
                                 @endif
-                            </div>
+                            </dl>
                         @endif
 
                         {{-- Moon during observation (shared: deepsky + comet) --}}
                         @if ($moon)
-                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 border-t border-gray-700 pt-5">
+                            <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2 border-t border-gray-700 pt-5">
                                 <div>
                                     <dt
                                         class="text-xs uppercase tracking-wide text-gray-400"
@@ -1269,7 +1269,7 @@
                                         </dd>
                                     </div>
                                 @endif
-                            </div>
+                            </dl>
                         @endif
 
                         {{-- The weather of that night from Open-Meteo's archive (shared: deepsky + comet) --}}
@@ -1280,11 +1280,11 @@
                         {{-- Description / notes --}}
                         @if (!empty($obs->description) && $obs->description !== "")
                             <div class="border-t border-gray-700 pt-5">
-                                <dt
+                                <h2
                                     class="text-xs uppercase tracking-wide text-gray-400 mb-2"
                                 >
                                     {{ __("Notes") }}
-                                </dt>
+                                </h2>
                                 <div
                                     class="rounded-md bg-gray-900 px-4 py-4 text-sm leading-relaxed"
                                 >
@@ -1429,6 +1429,7 @@
                         {{-- Observing list actions --}}
                         @auth
                             <ul class="mt-4 pt-3 border-t border-gray-700 space-y-2 text-sm">
+                                <li>
                                 @livewire(
                                     'observing-list-toggle',
                                     [
@@ -1440,6 +1441,7 @@
                                     ],
                                     key('ol-toggle-obs-' . $obs->id)
                                 )
+                                </li>
                             </ul>
                         @endauth
 
@@ -1472,9 +1474,9 @@
                                                 @endforeach
                                             </select>
                                             @error('date')
-                                                <p class="text-xs text-red-500">{{ $message }}</p>
+                                                <p class="text-xs text-red-400">{{ $message }}</p>
                                             @enderror
-                                            <button type="submit" class="w-full text-left px-3 py-2 bg-yellow-600 hover:bg-yellow-500 text-white rounded text-sm">{{ __('Add as sketch of the week') }}</button>
+                                            <button type="submit" class="w-full text-left px-3 py-2 bg-yellow-700 hover:bg-yellow-800 text-white rounded text-sm">{{ __('Add as sketch of the week') }}</button>
                                         </form>
                                     @else
                                         @unless ($sketchOfTheWeek->isPublished())
@@ -1484,7 +1486,7 @@
                                             <form method="POST" action="{{ route('sketch-of-the-week.destroy', $sketchOfTheWeek->id) }}" class="mb-2">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="w-full text-left px-3 py-2 bg-red-700 hover:bg-red-600 text-white rounded text-sm">{{ __('Remove as sketch of the week') }}</button>
+                                                <button type="submit" class="w-full text-left px-3 py-2 bg-red-700 hover:bg-red-700 text-white rounded text-sm">{{ __('Remove as sketch of the week') }}</button>
                                             </form>
                                         @endif
                                     @endif
@@ -1492,7 +1494,7 @@
                                     @if (empty($sketchOfTheMonth))
                                         {{-- The sketch of the month is chosen from the sketches of the week of a month. --}}
                                         @if (!empty($sketchOfTheWeek))
-                                            <a href="{{ route('sketch-of-the-month.create') }}" class="block w-full text-left px-3 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded text-sm">{{ __('Choose the sketch of the month') }}</a>
+                                            <a href="{{ route('sketch-of-the-month.create') }}" class="block w-full text-left px-3 py-2 bg-amber-700 hover:bg-amber-600 text-white rounded text-sm">{{ __('Choose the sketch of the month') }}</a>
                                         @endif
                                     @else
                                         @unless ($sketchOfTheMonth->isPublished())
@@ -1502,7 +1504,7 @@
                                             <form method="POST" action="{{ route('sketch-of-the-month.destroy', $sketchOfTheMonth->id) }}">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="w-full text-left px-3 py-2 bg-red-700 hover:bg-red-600 text-white rounded text-sm">{{ __('Remove as sketch of the month') }}</button>
+                                                <button type="submit" class="w-full text-left px-3 py-2 bg-red-700 hover:bg-red-700 text-white rounded text-sm">{{ __('Remove as sketch of the month') }}</button>
                                             </form>
                                         @endif
                                     @endif

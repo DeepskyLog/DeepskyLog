@@ -3,9 +3,9 @@
         <div
             class="max-w-screen mx-auto bg-gray-900 px-2 py-10 sm:px-6 lg:px-8"
         >
-            <h2 class="text-xl font-semibold leading-tight">
+            <h1 class="text-xl font-semibold leading-tight">
                 {{ __("Deep-sky magazines") }}
-            </h2>
+            </h1>
             <br />
 
             {!! __("Over the years, many magazines for deep-sky observers have been published. Most of them no longer appear, but most of their archives can be downloaded for free and are still full of observing reports, drawings, object descriptions and practical tips. If you know of other magazines, please let us know (") !!}

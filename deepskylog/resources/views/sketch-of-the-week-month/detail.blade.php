@@ -4,14 +4,14 @@
             class="max-w-screen mx-auto bg-gray-900 px-2 py-10 sm:px-6 lg:px-8"
         >
             <div class="flex items-center justify-between">
-                <h2 class="text-xl font-semibold leading-tight">
+                <h1 class="text-xl font-semibold leading-tight">
                     {{
                         __("Newly added sketch of the ") .
                             $week_month .
                             ": " .
                             $date
                     }}
-                </h2>
+                </h1>
             </div>
             <div class="mt-2">
                 <x-card>
@@ -28,7 +28,7 @@
                                 $mailtoHref = "mailto:?subject=" . rawurlencode($shareSubject) . "&body=" . rawurlencode($share);
                             @endphp
                             <a href="{{ $shareUrl }}">
-                                <img width="400" src="{{ $drawing_src }}" />
+                                <img width="400" src="{{ $drawing_src }}" alt="{{ __("Drawing") }}" />
                             </a>
 
                             <div

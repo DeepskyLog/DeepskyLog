@@ -1,4 +1,6 @@
 <x-app-layout>
+    <x-slot name="title">{{ __('Register') }}</x-slot>
+    <h1 class="sr-only">{{ __('Register') }}</h1>
     <x-authentication-card>
         <x-slot name="logo">
             <x-authentication-card-logo />

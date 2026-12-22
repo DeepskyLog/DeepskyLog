@@ -71,11 +71,11 @@
             </x-card>
 
             <x-card>
-                <div class="overflow-x-auto">
+                <div class="relative overflow-x-auto">
                     <table class="min-w-full text-sm text-gray-200">
                         <thead>
                             <tr class="border-b border-gray-700 text-left text-gray-300">
-                                <th class="py-3 pr-6 font-semibold"></th>
+                                <th class="py-3 pr-6 font-semibold"><span class="sr-only">{{ __("Statistics") }}</span></th>
                                 @foreach ($summaryColumns as $label)
                                     <th class="py-3 px-4 font-semibold">{{ $label }}</th>
                                 @endforeach

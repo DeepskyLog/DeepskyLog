@@ -28,7 +28,7 @@
                         <tr class="text-sm text-gray-400 border-b border-gray-600">
                             <th class="pb-1 pr-4">{{ __('Name') }}</th>
                             <th class="pb-1 pr-4">{{ __('Absolute magnitude (H)') }}</th>
-                            <th class="pb-1">&nbsp;</th>
+                            <th class="pb-1"><span class="sr-only">{{ __("Object") }}</span></th>
                         </tr>
                     </thead>
                     <tbody>

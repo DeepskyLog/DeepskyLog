@@ -169,7 +169,7 @@
                 @if ($this->verificationLinkSent)
                     <p
                         v-show="verificationLinkSent"
-                        class="mt-2 text-sm font-medium text-green-600"
+                        class="mt-2 text-sm font-medium text-green-500"
                     >
                         {{ __("A new verification link has been sent to your email address.") }}
                     </p>
@@ -236,7 +236,7 @@
                 type="number"
                 class="mt-1 block w-full"
                 wire:model.live="state.fstOffset"
-                autocomplete="fstOffset"
+                autocomplete="off"
             />
             <x-input-error for="fstOffset" class="mt-2"/>
         </div>

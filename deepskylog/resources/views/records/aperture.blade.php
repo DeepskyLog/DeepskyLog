@@ -77,13 +77,13 @@
                 @else
                     <div class="grid gap-6 xl:grid-cols-3">
                         <section class="xl:col-span-2">
-                            <h3 class="mb-2 text-lg font-semibold text-white">
+                            <h2 class="mb-2 text-lg font-semibold text-white">
                                 {{
                                     __(
                                         "Faintest objects",
                                     )
                                 }}
-                            </h3>
+                            </h2>
                             <div class="overflow-x-auto">
                                 <table class="min-w-full text-sm text-gray-300">
                                     <thead
@@ -130,7 +130,7 @@
                                                 <td class="px-2 py-1">
                                                     <a
                                                         href="{{ route('object.show', ['slug' => $row['slug']]) }}"
-                                                        class="text-indigo-400 hover:text-indigo-300"
+                                                        class="text-indigo-400 underline underline-offset-2 hover:text-indigo-300"
                                                         >{{
                                                             html_entity_decode(
                                                                 $row["name"],
@@ -187,7 +187,7 @@
                                                     @if ($url = $observation?->detailUrl($user?->slug))
                                                         <a
                                                             href="{{ $url }}"
-                                                            class="text-indigo-400 hover:text-indigo-300"
+                                                            class="text-indigo-400 underline underline-offset-2 hover:text-indigo-300"
                                                             >{{
                                                                 $row[
                                                                     "observed_on"
@@ -210,13 +210,13 @@
                         </section>
 
                         <section>
-                            <h3 class="mb-2 text-lg font-semibold text-white">
+                            <h2 class="mb-2 text-lg font-semibold text-white">
                                 {{
                                     __(
                                         "Observers",
                                     )
                                 }}
-                            </h3>
+                            </h2>
                             <p class="mb-2 text-xs text-gray-400">{{
                                 __(
                                     "By the faintest object they saw with this aperture.",
@@ -275,7 +275,7 @@
                                                 <td class="px-2 py-1">
                                                     <a
                                                         href="{{ $url ?? route('object.show', ['slug' => $row['slug']]) }}"
-                                                        class="text-indigo-400 hover:text-indigo-300"
+                                                        class="text-indigo-400 underline underline-offset-2 hover:text-indigo-300"
                                                         >{{
                                                             html_entity_decode(
                                                                 $row["name"],

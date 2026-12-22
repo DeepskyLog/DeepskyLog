@@ -102,12 +102,12 @@
         @endif
 
         {{-- The objects --}}
-        <div class="overflow-x-auto rounded-lg bg-gray-800 p-3">
+        <div class="relative overflow-x-auto rounded-lg bg-gray-800 p-3">
             <table class="w-full text-left">
                 <thead>
                     <tr class="text-gray-300">
                         <th class="px-2 py-1">{{ __('Object') }}</th>
-                        <th class="px-2 py-1"></th>
+                        <th class="px-2 py-1"><span class="sr-only">{{ __("Actions") }}</span></th>
                         <th class="px-2 py-1">{{ __('Size') }}</th>
                         <th class="px-2 py-1">{{ __('FoVs: shown fields of view') }}</th>
                         <th class="px-2 py-1">{{ __('Object magnitudes') }}</th>
@@ -130,7 +130,7 @@
                             <td class="px-2 py-2">
                                 <div class="flex items-center gap-1">
                                     <input type="text" wire:model="{{ $field }}"
-                                        class="w-28 rounded border-gray-600 bg-gray-900 px-2 py-1 text-gray-100">
+                                        class="w-28 rounded border border-gray-600 bg-gray-900 px-2 py-1 text-gray-100">
                                     <button type="button" wire:click="applyColumn('{{ $field }}')"
                                         class="rounded bg-indigo-600 px-2 py-0.5 text-xs font-semibold text-white hover:bg-indigo-700"
                                         title="{{ __('Copy this value to the ticked rows') }}">V</button>

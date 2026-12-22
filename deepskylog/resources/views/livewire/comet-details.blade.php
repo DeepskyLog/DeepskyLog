@@ -25,10 +25,10 @@
             <td colspan="2">
                 <div class="mt-4">
                     @if (!empty($e) && is_array($e) && !empty($e['altitude_graph']))
-                        <div class="mt-4">{!! $e['altitude_graph'] !!}</div>
+                        <div class="mt-4">{!! str_replace('<img ', '<img alt="' . e(__('Altitude during the night')) . '" ', $e['altitude_graph']) !!}</div>
                     @endif
                     @if (!empty($e) && is_array($e) && !empty($e['year_graph']))
-                        <div class="mt-2">{!! $e['year_graph'] !!}</div>
+                        <div class="mt-2">{!! str_replace('<img ', '<img alt="' . e(__('Altitude during the year')) . '" ', $e['year_graph']) !!}</div>
                     @endif
                     @if (!empty($lightCurve))
                         <div class="mt-4">

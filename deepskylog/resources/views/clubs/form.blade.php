@@ -188,7 +188,7 @@
                 @method ("DELETE")
                 <button
                     type="submit"
-                    class="rounded bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-600"
+                    class="rounded bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
                     onclick="return confirm({{ \Illuminate\Support\Js::from(__("Delete the club with its challenges? This cannot be undone.")) }})"
                 >
                     {{

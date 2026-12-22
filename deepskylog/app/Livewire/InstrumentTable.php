@@ -117,7 +117,7 @@ class InstrumentTable extends PowerGridComponent
                     return e(html_entity_decode((string) $instrument->mount_type->name));
                 }
             })
-            ->add('created_at_formatted', fn ($dish) => Carbon::parse($dish->created_at)->format('M j, Y'));
+            ->add('created_at_formatted', fn ($dish) => Carbon::parse($dish->created_at)->translatedFormat('j M Y'));
     }
 
     public function columns(): array
@@ -127,12 +127,12 @@ class InstrumentTable extends PowerGridComponent
                 ->searchable()
                 ->sortUsing($this->sortEmptyLast('instrument_makes.name')),
 
-            Column::make('Name', 'name_link', 'name')
+            Column::make(__('Name'), 'name_link', 'name')
                 ->visibleInExport(false)
                 ->sortable(),
 
             // Hidden in the grid, but included in the exported file
-            Column::make('Name', 'name')
+            Column::make(__('Name'), 'name')
                 ->searchable()
                 ->hidden()
                 ->visibleInExport(true),
@@ -179,7 +179,7 @@ class InstrumentTable extends PowerGridComponent
             Column::make(__('Flip'), 'flip_image')
                 ->sortable(),
 
-            Column::make('Created At', 'created_at_formatted'),
+            Column::make(__('Created at'), 'created_at_formatted'),
 
             Column::make(__('Flop'), 'flop_image')
                 ->sortable(),
@@ -187,7 +187,7 @@ class InstrumentTable extends PowerGridComponent
             Column::make(__('# obs'), 'observations')
                 ->sortable(),
 
-            Column::action('Action'),
+            Column::action(__('Action')),
         ];
     }
 

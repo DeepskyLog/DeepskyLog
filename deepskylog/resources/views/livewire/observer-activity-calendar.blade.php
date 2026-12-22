@@ -28,7 +28,7 @@
                         <select
                             wire:model.live="year"
                             aria-label="{{ __("Year") }}"
-                            class="rounded border-gray-600 bg-gray-800 py-1 pr-8 pl-2 text-sm text-gray-200"
+                            class="rounded border border-gray-600 px-2 bg-gray-800 py-1 pr-8 pl-2 text-sm text-gray-200"
                         >
                             @foreach ($years as $option)
                                 <option value="{{ $option }}">
@@ -65,7 +65,7 @@
                             width="{{ $width }}"
                             height="{{ $height }}"
                             viewBox="0 0 {{ $width }} {{ $height }}"
-                            role="img"
+                            role="group"
                             aria-label="{{ __("Observing activity") }} {{ $year }}"
                             class="text-gray-400"
                         >

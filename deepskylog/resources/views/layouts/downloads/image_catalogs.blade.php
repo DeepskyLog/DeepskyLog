@@ -1,9 +1,9 @@
 <x-app-layout>
     <div>
         <div class="max-w-screen mx-auto bg-gray-900 px-2 py-10 sm:px-6 lg:px-8">
-            <h2 class="text-xl font-semibold leading-tight">
+            <h1 class="text-xl font-semibold leading-tight">
                 {{ __("Image catalogs") }}
-            </h2>
+            </h1>
             <br />
 
             {!! __("Below are some image catalog resources and observing guides that may be helpful.") !!}

@@ -3,9 +3,9 @@
         <div>
             <div class="max-w-screen-xl mx-auto bg-gray-900 px-6 py-10 sm:px-6 lg:px-8">
                 <div class="flex items-center justify-between mb-6">
-                    <h2 class="text-3xl font-bold text-white">
+                    <h1 class="text-3xl font-bold text-white">
                         {{ __('Edit Object') }}: {{ $object->name }}
-                    </h2>
+                    </h1>
                     <a href="{{ route('object.show', ['slug' => $object->slug ?? $object->name]) }}"
                        class="text-blue-400 hover:text-blue-300">
                         {{ __('Back to Object') }}
@@ -50,7 +50,7 @@
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 {{-- Basic Information --}}
                                 <div class="space-y-4">
-                                    <h3 class="text-xl font-semibold text-white mb-4">{{ __('Basic Information') }}</h3>
+                                    <h2 class="text-xl font-semibold text-white mb-4">{{ __('Basic Information') }}</h2>
 
                                     <x-input name="name" label="{{ __('Object Name') }} *" type="text"
                                              class="mt-1 block w-full" value="{{ old('name', $object->name) }}"
@@ -88,9 +88,9 @@
                                     </div>
 
                                     <div>
-                                        <label for="type" class="block text-sm font-medium text-gray-300 mb-1">{{ __('Object Type') }} <span class="text-red-500">*</span></label>
+                                        <label for="type" class="block text-sm font-medium text-gray-300 mb-1">{{ __('Object Type') }} <span class="text-red-400">*</span></label>
                                         <select name="type" id="type" required
-                                                class="mt-1 block w-full rounded-lg border-gray-600 bg-gray-800 text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 focus:ring-2 px-4 py-2 transition-all duration-200 hover:border-gray-500">
+                                                class="mt-1 block w-full rounded-lg border border-gray-600 bg-gray-800 text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 focus:ring-2 px-4 py-2 transition-all duration-200 hover:border-gray-500">
                                             <option value="">{{ __('Select Type') }}</option>
                                             @foreach ($types as $type)
                                                 <option value="{{ $type->code }}"
@@ -107,7 +107,7 @@
                                             <span class="text-xs text-gray-500 ml-2">({{ __('Auto-calculated from coordinates') }})</span>
                                         </label>
                                         <select name="con" id="con" disabled
-                                                class="mt-1 block w-full rounded-lg border-gray-600 bg-gray-700 text-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 focus:ring-2 px-4 py-2 transition-all duration-200 cursor-not-allowed">
+                                                class="mt-1 block w-full rounded-lg border border-gray-600 bg-gray-700 text-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 focus:ring-2 px-4 py-2 transition-all duration-200 cursor-not-allowed">
                                             <option value="">{{ __('Select Constellation') }}</option>
                                             @foreach ($constellations as $constellation)
                                                 <option value="{{ $constellation->id }}"
@@ -149,7 +149,7 @@
                                         <div class="relative">
                                             <input type="text" x-model="search" @input="searchObjects" @focus="showDropdown = true"
                                                    placeholder="{{ __('Search for objects...') }}"
-                                                   class="w-full rounded-lg border-gray-600 bg-gray-800 text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 focus:ring-2 px-4 py-2" />
+                                                   class="w-full rounded-lg border border-gray-600 bg-gray-800 text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 focus:ring-2 px-4 py-2" />
                                             
                                             {{-- Dropdown results --}}
                                             <div x-show="showDropdown && results.length > 0" @click.outside="showDropdown = false"
@@ -186,7 +186,7 @@
                                         <div class="relative">
                                             <input type="text" x-model="search" @input="searchObjects" @focus="showDropdown = true"
                                                    placeholder="{{ __('Search for objects...') }}"
-                                                   class="w-full rounded-lg border-gray-600 bg-gray-800 text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 focus:ring-2 px-4 py-2" />
+                                                   class="w-full rounded-lg border border-gray-600 bg-gray-800 text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 focus:ring-2 px-4 py-2" />
                                             
                                             {{-- Dropdown results --}}
                                             <div x-show="showDropdown && results.length > 0" @click.outside="showDropdown = false"
@@ -204,9 +204,9 @@
 
                                 {{-- Physical Properties --}}
                                 <div class="space-y-4">
-                                    <h3 class="text-xl font-semibold text-white mb-4">{{ __('Physical Properties') }}</h3>
+                                    <h2 class="text-xl font-semibold text-white mb-4">{{ __('Physical Properties') }}</h2>
 
-                                    <div class="grid grid-cols-2 gap-4">
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         @php
                                             // Convert RA from degrees to hours for display
                                             $raValue = old('ra', $object->ra);
@@ -215,7 +215,7 @@
                                             }
                                         @endphp
                                         <div>
-                                            <label for="ra" class="block text-sm font-medium text-gray-300 mb-1">{{ __('Right Ascension (hours)') }} <span class="text-red-500">*</span></label>
+                                            <label for="ra" class="block text-sm font-medium text-gray-300 mb-1">{{ __('Right Ascension (hours)') }} <span class="text-red-400">*</span></label>
                                             <x-input name="ra" label=""
                                                      type="text" class="mt-1 block w-full"
                                                      value="{{ $raValue }}" id="ra"
@@ -224,7 +224,7 @@
                                         </div>
 
                                         <div>
-                                            <label for="decl" class="block text-sm font-medium text-gray-300 mb-1">{{ __('Declination (deg)') }} <span class="text-red-500">*</span></label>
+                                            <label for="decl" class="block text-sm font-medium text-gray-300 mb-1">{{ __('Declination (deg)') }} <span class="text-red-400">*</span></label>
                                             <x-input name="decl" label="" type="text"
                                                      class="mt-1 block w-full"
                                                      value="{{ old('decl', $object->decl) }}" id="decl"
@@ -245,7 +245,7 @@
                                             $subrValue = '';
                                         }
                                     @endphp
-                                    <div class="grid grid-cols-2 gap-4">
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <x-input name="mag" label="{{ __('Magnitude') }}" type="number" step="0.01"
                                                  class="mt-1 block w-full" value="{{ $magValue }}"
                                                  id="mag" placeholder="{{ __('Leave empty to remove') }}" />
@@ -268,9 +268,9 @@
                                         }
                                     @endphp
                                     <div>
-                                        <label class="block text-sm font-medium text-gray-300 mb-1">{{ __('SB Object (Calculated)') }}</label>
-                                        <input type="text" value="{{ $sbObjDisplay }}" disabled
-                                               class="mt-1 block w-full rounded-md border-gray-600 bg-gray-700 text-gray-400 cursor-not-allowed" />
+                                        <label for="sb-object" class="block text-sm font-medium text-gray-300 mb-1">{{ __('SB Object (Calculated)') }}</label>
+                                        <input type="text" id="sb-object" value="{{ $sbObjDisplay }}" disabled
+                                               class="mt-1 block w-full rounded-md border border-gray-600 px-3 py-2 bg-gray-700 text-gray-400 cursor-not-allowed" />
                                         <p class="text-xs text-gray-500 mt-1">{{ __('This value is calculated automatically based on magnitude and size') }}</p>
                                     </div>
 
@@ -306,7 +306,7 @@
                                             $paValue = '';
                                         }
                                     @endphp
-                                    <div class="grid grid-cols-3 gap-4">
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                         <x-input name="diam1" label="{{ __('Diameter 1 (arcmin)') }}" type="number"
                                                  step="any" class="mt-1 block w-full"
                                                  value="{{ $diam1Value }}" id="diam1" 
@@ -327,7 +327,7 @@
 
                             {{-- Review (#526): listed on /admin/object-reviews --}}
                             <div class="mt-8 pt-6 border-t border-gray-700">
-                                <h3 class="text-xl font-semibold text-white mb-1">{{ __('Review') }}</h3>
+                                <h2 class="text-xl font-semibold text-white mb-1">{{ __('Review') }}</h2>
                                 <p class="text-sm text-gray-400 mb-4">
                                     @if ($object->review_status !== null && $object->reviewed_at !== null)
                                         {{ __('Set to :status by :observer on :date.', [
@@ -340,13 +340,13 @@
                                     @else
                                         {{ __('Nobody has reviewed this object yet.') }}
                                     @endif
-                                    <a href="{{ route('admin.object-reviews') }}" class="text-blue-400 hover:text-blue-300">{{ __('All reviews') }}</a>
+                                    <a href="{{ route('admin.object-reviews') }}" class="text-blue-400 hover:text-blue-300 hover:underline">{{ __('All reviews') }}</a>
                                 </p>
                                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                                     <div>
                                         <label for="review_status" class="block text-sm font-medium text-gray-300 mb-1">{{ __('Review status') }}</label>
                                         <select name="review_status" id="review_status"
-                                                class="mt-1 block w-full rounded-lg border-gray-600 bg-gray-800 text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 focus:ring-2 px-4 py-2">
+                                                class="mt-1 block w-full rounded-lg border border-gray-600 bg-gray-800 text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 focus:ring-2 px-4 py-2">
                                             @foreach (array_merge([''], \App\Models\DeepskyObject::REVIEW_STATUSES) as $status)
                                                 <option value="{{ $status }}" @selected(old('review_status', $object->review_status ?? '') === $status)>
                                                     {{ \App\Models\DeepskyObject::reviewStatusLabel($status === '' ? null : $status) }}
@@ -359,7 +359,7 @@
                                         <textarea name="review_note" id="review_note" rows="3"
                                                   maxlength="{{ \App\Models\DeepskyObject::REVIEW_NOTE_LENGTH }}"
                                                   placeholder="{{ __('What needs attention, or what was checked') }}"
-                                                  class="mt-1 block w-full rounded-lg border-gray-600 bg-gray-800 text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 focus:ring-2 px-4 py-2">{{ old('review_note', $object->review_note) }}</textarea>
+                                                  class="mt-1 block w-full rounded-lg border border-gray-600 bg-gray-800 text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 focus:ring-2 px-4 py-2">{{ old('review_note', $object->review_note) }}</textarea>
                                     </div>
                                 </div>
                             </div>
@@ -375,7 +375,7 @@
                                 ];
                             @endphp
                             <div class="mt-8 pt-6 border-t border-gray-700">
-                                <h3 class="text-xl font-semibold text-white mb-1">{{ __('Preview') }}</h3>
+                                <h2 class="text-xl font-semibold text-white mb-1">{{ __('Preview') }}</h2>
                                 <p class="text-sm text-gray-400 mb-4">
                                     {{ __('The object as the form describes it, updated while you type. On the photo the form is drawn in red and the saved position and size in yellow.') }}
                                 </p>
@@ -417,7 +417,7 @@
 
                         {{-- SIMBAD Update Section --}}
                         <div class="mt-8 pt-6 border-t border-gray-700">
-                            <h3 class="text-xl font-semibold text-white mb-4">{{ __('Update from SIMBAD') }}</h3>
+                            <h2 class="text-xl font-semibold text-white mb-4">{{ __('Update from SIMBAD') }}</h2>
                             <p class="text-sm text-gray-400 mb-4">
                                 {{ __('Fetch data from SIMBAD and selectively apply values to the form fields above.') }}
                             </p>
@@ -452,7 +452,7 @@
                             </div>
 
                             <div id="simbad-results" class="hidden mt-4 p-4 bg-gray-800 border border-gray-700 rounded-lg">
-                                <h4 class="text-lg font-semibold text-white mb-3">{{ __('SIMBAD Data') }}</h4>
+                                <h3 class="text-lg font-semibold text-white mb-3">{{ __('SIMBAD Data') }}</h3>
                                 <div class="space-y-3">
                                     <div id="simbad-ra" class="hidden flex items-center justify-between py-2 border-b border-gray-700">
                                         <div>
@@ -461,7 +461,7 @@
                                             <span class="text-gray-500 text-sm ml-2">({{ __('degrees') }})</span>
                                         </div>
                                         <button type="button" onclick="applySimbadValue('ra')" 
-                                                class="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded transition-colors">
+                                                class="px-3 py-1 bg-green-700 hover:bg-green-800 text-white text-sm rounded transition-colors">
                                             {{ __('Apply') }}
                                         </button>
                                     </div>
@@ -473,7 +473,7 @@
                                             <span class="text-gray-500 text-sm ml-2">({{ __('degrees') }})</span>
                                         </div>
                                         <button type="button" onclick="applySimbadValue('decl')" 
-                                                class="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded transition-colors">
+                                                class="px-3 py-1 bg-green-700 hover:bg-green-800 text-white text-sm rounded transition-colors">
                                             {{ __('Apply') }}
                                         </button>
                                     </div>
@@ -484,7 +484,7 @@
                                             <span class="text-white ml-2" id="simbad-mag-value"></span>
                                         </div>
                                         <button type="button" onclick="applySimbadValue('mag')" 
-                                                class="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded transition-colors">
+                                                class="px-3 py-1 bg-green-700 hover:bg-green-800 text-white text-sm rounded transition-colors">
                                             {{ __('Apply') }}
                                         </button>
                                     </div>
@@ -496,7 +496,7 @@
                                             <span class="text-gray-500 text-sm ml-2">({{ __('arcminutes') }})</span>
                                         </div>
                                         <button type="button" onclick="applySimbadValue('diam1')" 
-                                                class="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded transition-colors">
+                                                class="px-3 py-1 bg-green-700 hover:bg-green-800 text-white text-sm rounded transition-colors">
                                             {{ __('Apply') }}
                                         </button>
                                     </div>
@@ -508,7 +508,7 @@
                                             <span class="text-gray-500 text-sm ml-2">({{ __('arcminutes') }})</span>
                                         </div>
                                         <button type="button" onclick="applySimbadValue('diam2')" 
-                                                class="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded transition-colors">
+                                                class="px-3 py-1 bg-green-700 hover:bg-green-800 text-white text-sm rounded transition-colors">
                                             {{ __('Apply') }}
                                         </button>
                                     </div>
@@ -520,7 +520,7 @@
                                             <span class="text-gray-500 text-sm ml-2">({{ __('degrees') }})</span>
                                         </div>
                                         <button type="button" onclick="applySimbadValue('pa')" 
-                                                class="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded transition-colors">
+                                                class="px-3 py-1 bg-green-700 hover:bg-green-800 text-white text-sm rounded transition-colors">
                                             {{ __('Apply') }}
                                         </button>
                                     </div>

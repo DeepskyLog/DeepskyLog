@@ -1,6 +1,6 @@
 @php
     $input =
-        "rounded-md border-gray-600 bg-gray-900 text-sm text-gray-200 focus:border-blue-500 focus:ring-blue-500";
+        "rounded-md border border-gray-600 px-2 py-1.5 bg-gray-900 text-sm text-gray-200 focus:border-blue-500 focus:ring-blue-500";
     $choice = "flex items-center gap-2 text-sm text-gray-300 cursor-pointer";
     $time = fn(?int $timestamp) => $timestamp !== null
         ? \Carbon\Carbon::createFromTimestamp($timestamp, $timezone)->format("H:i")
@@ -172,13 +172,13 @@
         {{-- The nights of the season --}}
         <x-card>
             <div class="flex flex-wrap items-center justify-between gap-2 px-2">
-                <h3 class="font-semibold text-white">
+                <h2 class="font-semibold text-white">
                     {{
                         $allNights
                             ? __("All nights of the season")
                             : __("The nights near the new Moon")
                     }}
-                </h3>
+                </h2>
                 <label class="{{ $choice }}">
                     <input
                         type="checkbox"
@@ -192,7 +192,7 @@
                     }}
                 </label>
             </div>
-            <div class="mt-3 overflow-x-auto">
+            <div class="relative mt-3 overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <thead class="text-xs text-gray-400 uppercase">
                         <tr>
@@ -202,7 +202,7 @@
                             <th class="px-2 py-1 text-right">
                                 {{ __("Objects") }}
                             </th>
-                            <th class="px-2 py-1"></th>
+                            <th class="px-2 py-1"><span class="sr-only">{{ __("Actions") }}</span></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-700">
@@ -314,7 +314,7 @@
                                         <button
                                             type="button"
                                             wire:click="plan('{{ $row["night"] }}')"
-                                            class="text-xs text-blue-400 hover:underline"
+                                            class="text-xs text-blue-300 hover:underline"
                                         >
                                             {{ __("Plan") }}
                                         </button>
@@ -331,13 +331,13 @@
         @if ($plan)
             <x-card>
                 <div class="space-y-1 px-2 text-sm text-gray-400">
-                    <h3 class="text-base font-semibold text-white">
+                    <h2 class="text-base font-semibold text-white">
                         {{
                             __("The night of :date", [
                                 "date" => $date($plan["night"], "dddd LL"),
                             ])
                         }}
-                    </h3>
+                    </h2>
                     <p>
                         @php
                             $twilight = count(
@@ -368,7 +368,7 @@
                     <p class="text-xs text-gray-500">{{ __("Each object is planned when it stands as high as the ones after it allow, within the time it stands high enough.") }}</p>
                 </div>
 
-                <div class="mt-4 overflow-x-auto">
+                <div class="relative mt-4 overflow-x-auto">
                     <table class="w-full text-left text-sm">
                         <thead class="text-xs text-gray-400 uppercase">
                             <tr>
@@ -436,7 +436,7 @@
                                         @endif
                                         @if (isset($seen[mb_strtolower($object["list_name"])]))
                                             <span
-                                                class="ml-1 rounded bg-gray-700 px-1.5 py-0.5 text-xs text-gray-400"
+                                                class="ml-1 rounded bg-gray-700 px-1.5 py-0.5 text-xs text-gray-200"
                                                 >{{ __("Seen") }}</span
                                             >
                                         @endif
@@ -491,13 +491,13 @@
 
                 @if ($plan["missed"])
                     <div class="mt-4 px-2 text-sm">
-                        <h4 class="font-semibold text-white">
+                        <h3 class="font-semibold text-white">
                             {{
                                 __(
                                     "Not in this night",
                                 )
                             }}
-                        </h4>
+                        </h3>
                         <ul class="mt-1 space-y-0.5 text-gray-400">
                             @foreach ($plan["missed"] as $object)
                                 <li>
@@ -548,13 +548,13 @@
                 @endif
 
                 <div class="mt-6 space-y-3 px-2">
-                    <h3 class="font-semibold text-white">
+                    <h2 class="font-semibold text-white">
                         {{
                             __(
                                 "Make the observing list",
                             )
                         }}
-                    </h3>
+                    </h2>
                     <p class="text-xs text-gray-500">{{
                         __(
                             "The objects in this order, each with its time and window; the objects not in this night at the end, with the reason.",

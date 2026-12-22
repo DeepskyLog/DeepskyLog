@@ -9,9 +9,9 @@
         </select>
     </div>
 
-    <h3 class="text-lg font-semibold">
+    <h2 class="text-lg font-semibold">
         {{ __('DeepskyLog sketches of the week of :month', ['month' => $month->translatedFormat('F Y')]) }}
-    </h3>
+    </h2>
 
     @if ($candidates->isEmpty())
         <p class="mt-2 text-gray-400">{{ __('There are no sketches of the week in this month to choose from.') }}</p>
@@ -32,7 +32,7 @@
                         @csrf
                         <input type="hidden" name="observation_id" value="{{ $sketch->observation_id }}" />
                         <input type="hidden" name="date" value="{{ $date }}" />
-                        <button type="submit" class="w-full rounded bg-amber-600 px-3 py-2 text-sm text-white hover:bg-amber-500">
+                        <button type="submit" class="w-full rounded bg-amber-700 px-3 py-2 text-sm text-white hover:bg-amber-600">
                             {{ __('Choose as sketch of the month') }}
                         </button>
                     </form>

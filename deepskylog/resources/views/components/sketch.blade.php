@@ -44,7 +44,7 @@
         @endphp
 
         @if ($unreleased && $sketch_date)
-            <div class="mb-1 inline-block rounded bg-amber-600 px-2 py-1 text-xs font-semibold text-white">
+            <div class="mb-1 inline-block rounded bg-amber-700 px-2 py-1 text-xs font-semibold text-white">
                 {{ __("Not yet published: shown from :date", ["date" => \Carbon\Carbon::parse($sketch_date)->translatedFormat("j M Y")]) }}
             </div>
         @endif

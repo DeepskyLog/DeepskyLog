@@ -3,7 +3,7 @@
         @if ($showToggle)
             @if ($activeList)
                 @if ($ownsActiveList)
-                    <li>
+                    <div>
                         <button
                             wire:click="toggle"
                             wire:loading.attr="disabled"
@@ -24,11 +24,11 @@
                                 <span wire:loading>{{ __('Updating…') }}</span>
                             @endif
                         </button>
-                    </li>
+                    </div>
 
                     {{-- Replace note option: only shown when we have an observation description and the object is already in the list --}}
                     @if ($inList && $observationDescription)
-                        <li>
+                        <div>
                             @if ($noteReplaced)
                                 <span class="flex items-center gap-2 text-xs text-green-400">
                                     <svg class="h-4 w-4 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
@@ -49,11 +49,11 @@
                                     <span wire:loading wire:target="replaceNote">{{ __('Updating…') }}</span>
                                 </button>
                             @endif
-                        </li>
+                        </div>
                     @endif
                 @endif
             @else
-                <li>
+                <div>
                     <a href="{{ route('observing-lists.index') }}"
                        class="flex items-center gap-2 text-gray-400 hover:text-gray-200 text-sm">
                         <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -62,7 +62,7 @@
                         </svg>
                         <span>{{ __('Set active observing list') }}</span>
                     </a>
-                </li>
+                </div>
             @endif
         @endif
 

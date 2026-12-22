@@ -94,25 +94,25 @@ final class EyepieceTable extends PowerGridComponent
                 }
             })
             ->add('observations')
-            ->add('created_at_formatted', fn ($dish) => Carbon::parse($dish->created_at)->format('M j, Y'));
+            ->add('created_at_formatted', fn ($dish) => Carbon::parse($dish->created_at)->translatedFormat('j M Y'));
     }
 
     public function columns(): array
     {
         return [
-            Column::make('Make', 'make_str', 'eyepiece_makes.name')
+            Column::make(__('Make'), 'make_str', 'eyepiece_makes.name')
                 ->searchable()
                 ->sortUsing($this->sortEmptyLast('eyepiece_makes.name')),
-            Column::make('Type', 'type_str', 'eyepiece_types.name')
+            Column::make(__('Type'), 'type_str', 'eyepiece_types.name')
                 ->searchable()
                 ->sortUsing($this->sortEmptyLast('eyepiece_types.name')),
 
-            Column::make('Name', 'name_link', 'name')
+            Column::make(__('Name'), 'name_link', 'name')
                 ->visibleInExport(false)
                 ->sortable(),
 
             // Hidden in the grid, but included in the exported file
-            Column::make('Name', 'name')
+            Column::make(__('Name'), 'name')
                 ->searchable()
                 ->hidden()
                 ->visibleInExport(true),
@@ -123,30 +123,30 @@ final class EyepieceTable extends PowerGridComponent
                 ->toggleable(hasPermission: true, trueLabel: 'Yes', falseLabel: 'No')
                 ->sortable(),
 
-            Column::make('Focal length', 'focal_length_mm')
+            Column::make(__('Focal length'), 'focal_length_mm')
                 ->sortable()
                 ->searchable(),
 
-            Column::make('ApparentFOV', 'apparentFOV')
+            Column::make(__('Apparent FOV'), 'apparentFOV')
                 ->sortUsing($this->sortEmptyLast('eyepieces.apparentFOV', 'eyepieces.apparentFOV IS NULL'))
                 ->searchable(),
 
-            Column::make('Max focal length', 'max_focal_length_mm')
+            Column::make(__('Max focal length'), 'max_focal_length_mm')
                 ->sortUsing($this->sortEmptyLast('eyepieces.max_focal_length_mm', 'eyepieces.max_focal_length_mm IS NULL OR eyepieces.max_focal_length_mm <= 0'))
                 ->searchable(),
 
-            Column::make('Field stop', 'field_stop_mm')
+            Column::make(__('Field stop'), 'field_stop_mm')
                 ->sortUsing($this->sortEmptyLast('eyepieces.field_stop_mm', 'eyepieces.field_stop_mm IS NULL OR eyepieces.field_stop_mm <= 0'))
                 ->searchable(),
 
-            Column::make('Observations', 'observations')
+            Column::make(__('Observations'), 'observations')
                 ->sortable()
                 ->searchable(),
 
-            Column::make('Created at', 'created_at_formatted', 'created_at')
+            Column::make(__('Created at'), 'created_at_formatted', 'created_at')
                 ->sortable(),
 
-            Column::action('Action'),
+            Column::action(__('Action')),
         ];
     }
 

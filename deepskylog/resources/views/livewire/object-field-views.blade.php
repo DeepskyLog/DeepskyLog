@@ -6,7 +6,7 @@
     {{-- Equipment, location and moment --}}
     @php
         $choices = $result['choices'];
-        $selectClass = 'mt-1 block w-full rounded-md border-gray-600 bg-gray-800 text-sm text-gray-100 focus:border-indigo-500 focus:ring-indigo-500';
+        $selectClass = 'mt-1 block w-full rounded-md border border-gray-600 px-2 py-1.5 bg-gray-800 text-sm text-gray-100 focus:border-indigo-500 focus:ring-indigo-500';
     @endphp
     <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label class="block">
@@ -86,7 +86,7 @@
             <div class="mt-1 flex gap-2">
                 <input id="field-views-datetime" type="datetime-local" value="{{ $datetimeValue }}" wire:key="field-views-datetime-{{ $datetimeValue }}"
                     x-on:change="$event.target.value && $wire.set('datetime', $event.target.value)" style="min-width: 0"
-                    class="block w-full rounded-md border-gray-600 bg-gray-800 text-sm text-gray-100 focus:border-indigo-500 focus:ring-indigo-500" />
+                    class="block w-full rounded-md border border-gray-600 px-2 py-1.5 bg-gray-800 text-sm text-gray-100 focus:border-indigo-500 focus:ring-indigo-500" />
                 <button type="button" wire:click="now" style="flex-shrink: 0" class="rounded-md bg-gray-700 px-3 text-xs font-medium text-white hover:bg-gray-600">{{ __('Now') }}</button>
                 <button type="button" wire:click="highest('{{ $result['night'] }}')" style="flex-shrink: 0" class="rounded-md bg-gray-700 px-3 text-xs font-medium text-white hover:bg-gray-600" title="{{ __('When the object is highest during the night') }}">{{ __('Highest') }}</button>
             </div>
@@ -149,9 +149,9 @@
                             $crCategory = $view['contrast']['category'] ?? null;
                             $crClass = match ($crCategory) {
                                 'very_easy' => 'text-green-400',
-                                'easy' => 'text-green-600',
+                                'easy' => 'text-green-500',
                                 'quite_difficult' => 'text-orange-400',
-                                'difficult' => 'text-orange-600',
+                                'difficult' => 'text-orange-500',
                                 'questionable' => 'text-gray-300',
                                 'not_visible' => 'text-gray-500',
                                 default => 'text-gray-400',
@@ -172,9 +172,9 @@
                             $double = $view['double'];
                             $doubleClass = match ($double['verdict']) {
                                 'easy' => 'text-green-400',
-                                'split' => 'text-green-600',
+                                'split' => 'text-green-500',
                                 'difficult' => 'text-orange-400',
-                                'companion_too_faint' => 'text-orange-600',
+                                'companion_too_faint' => 'text-orange-500',
                                 default => 'text-gray-500',
                             };
                         @endphp

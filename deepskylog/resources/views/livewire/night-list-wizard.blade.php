@@ -1,5 +1,5 @@
 @php
-    $input = "w-full rounded-md border-gray-600 bg-gray-900 text-sm text-gray-200 focus:border-blue-500 focus:ring-blue-500";
+    $input = "w-full rounded-md border border-gray-600 px-2 py-1.5 bg-gray-900 text-sm text-gray-200 focus:border-blue-500 focus:ring-blue-500";
     $choice = "flex items-center gap-2 text-sm text-gray-300 cursor-pointer";
     $typeLabels = [
         "galaxies" => __("Galaxies and galaxy clusters"),
@@ -32,7 +32,7 @@
                 @else
                     <span class="text-yellow-400">{{ $equipment["latitude"] !== null ? __("No standard location: a latitude of :latitude° is used.", ["latitude" => $equipment["latitude"]]) : __("No location") }}</span>
                 @endif
-                <a href="{{ route("location.index") }}" class="ml-1 text-blue-400 hover:underline">{{ __("Change") }}</a>
+                <a href="{{ route("location.index") }}" class="ml-1 text-blue-400 underline underline-offset-2">{{ __("Change") }}</a>
             </div>
             <div>
                 <span class="inline-block w-24 text-gray-400">{{ __("Telescope") }}:</span>
@@ -41,7 +41,7 @@
                 @else
                     <span class="text-yellow-400">{{ __("No standard telescope at this location: the most observed objects are chosen, without their visibility.") }}</span>
                 @endif
-                <a href="{{ route("instrument.index") }}" class="ml-1 text-blue-400 hover:underline">{{ __("Change") }}</a>
+                <a href="{{ route("instrument.index") }}" class="ml-1 text-blue-400 underline underline-offset-2">{{ __("Change") }}</a>
             </div>
         </div>
     </x-card>
@@ -50,9 +50,9 @@
         <div class="space-y-6 px-2">
             {{-- 1. The night --}}
             <section>
-                <h3 class="mb-2 font-semibold text-white">{{ __("1. Which night do you want to observe?") }}</h3>
+                <h2 class="mb-2 font-semibold text-white">{{ __("1. Which night do you want to observe?") }}</h2>
                 <div class="max-w-xs">
-                    <x-datetime-picker without-time="true" without-timezone="true" name="night" wire:model.live="night" value="{{ $night }}" :clearable="false" />
+                    <x-datetime-picker display-format="{{ auth()->user()?->datePickerFormat() ?? 'DD/MM/YYYY' }}" without-time="true" without-timezone="true" name="night" wire:model.live="night" value="{{ $night }}" :clearable="false" />
                 </div>
                 @error("night")
                     <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
@@ -76,7 +76,7 @@
 
             {{-- 2. The part of the night --}}
             <section>
-                <h3 class="mb-2 font-semibold text-white">{{ __("2. When during the night?") }}</h3>
+                <h2 class="mb-2 font-semibold text-white">{{ __("2. When during the night?") }}</h2>
                 <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
                     @foreach (["night" => __("The whole night"), "evening" => __("In the evening"), "midnight" => __("Around midnight"), "morning" => __("In the morning"), "custom" => __("From and until a time")] as $value => $label)
                         <label class="{{ $choice }}">
@@ -110,7 +110,7 @@
 
             {{-- 3. The kind of objects --}}
             <section>
-                <h3 class="mb-2 font-semibold text-white">{{ __("3. Which kind of objects?") }}</h3>
+                <h2 class="mb-2 font-semibold text-white">{{ __("3. Which kind of objects?") }}</h2>
                 <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4">
                     @foreach ($typeLabels as $value => $label)
                         <label class="{{ $choice }}">
@@ -124,7 +124,7 @@
 
             {{-- 4. Catalogs and lists first --}}
             <section>
-                <h3 class="mb-2 font-semibold text-white">{{ __("4. Which catalogs or observing lists come first?") }}</h3>
+                <h2 class="mb-2 font-semibold text-white">{{ __("4. Which catalogs or observing lists come first?") }}</h2>
                 <x-searchable-multiselect wire-model="sources" :options="$sourceOptions" :placeholder="__('Search catalogs and observing lists…')" />
                 <div class="mt-2 flex flex-wrap gap-4">
                     <label class="{{ $choice }}">
@@ -141,7 +141,7 @@
 
             {{-- 5. Seen objects --}}
             <section>
-                <h3 class="mb-2 font-semibold text-white">{{ __("5. Objects you have seen already?") }}</h3>
+                <h2 class="mb-2 font-semibold text-white">{{ __("5. Objects you have seen already?") }}</h2>
                 <div class="flex flex-wrap gap-4">
                     @foreach (["none" => __("Only objects I have not seen yet"), "few" => __("A few old favourites"), "any" => __("It does not matter")] as $value => $label)
                         <label class="{{ $choice }}">
@@ -155,7 +155,7 @@
 
             {{-- 6. Difficulty --}}
             <section>
-                <h3 class="mb-2 font-semibold text-white">{{ __("6. How difficult?") }}</h3>
+                <h2 class="mb-2 font-semibold text-white">{{ __("6. How difficult?") }}</h2>
                 <div class="flex flex-wrap gap-4">
                     @foreach (["mixed" => __("Mostly easy, a third challenging"), "easy" => __("Easy objects"), "challenging" => __("Challenging objects")] as $value => $label)
                         <label class="{{ $choice }}">
@@ -169,8 +169,8 @@
 
             {{-- 7. How many --}}
             <section>
-                <h3 class="mb-2 font-semibold text-white">{{ __("7. How many deep-sky objects?") }}</h3>
-                <input type="number" wire:model.live.debounce.500ms="count" min="{{ \App\Services\TonightsBest::MIN_COUNT }}" max="{{ \App\Services\TonightsBest::MAX_COUNT }}" class="{{ $input }} w-28" />
+                <h2 class="mb-2 font-semibold text-white">{{ __("7. How many deep-sky objects?") }}</h2>
+                <input type="number" aria-label="{{ __("7. How many deep-sky objects?") }}" wire:model.live.debounce.500ms="count" min="{{ \App\Services\TonightsBest::MIN_COUNT }}" max="{{ \App\Services\TonightsBest::MAX_COUNT }}" class="{{ $input }} max-w-28" />
                 @error("count")
                     <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
                 @enderror
@@ -216,7 +216,7 @@
                 <x-tonights-best-table :best="$result" />
 
                 <div class="mt-6 space-y-3 px-2">
-                    <h3 class="font-semibold text-white">{{ __("Make the observing list") }}</h3>
+                    <h2 class="font-semibold text-white">{{ __("Make the observing list") }}</h2>
                     <div class="flex flex-wrap items-center gap-4">
                         <input type="text" wire:model="name" placeholder="{{ $defaultName }}" maxlength="250" class="{{ $input }} max-w-md" />
                         <label class="{{ $choice }}">

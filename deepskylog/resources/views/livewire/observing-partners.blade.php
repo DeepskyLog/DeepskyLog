@@ -1,6 +1,6 @@
 @php
     $input =
-        "rounded-md border-gray-600 bg-gray-900 text-sm text-gray-200 focus:border-blue-500 focus:ring-blue-500";
+        "rounded-md border border-gray-600 px-2 py-1.5 bg-gray-900 text-sm text-gray-200 focus:border-blue-500 focus:ring-blue-500";
     $decode = fn($text) => html_entity_decode(
         (string) $text,
         ENT_QUOTES | ENT_HTML5,
@@ -87,13 +87,13 @@
         </div>
 
         <section>
-            <h3 class="mb-2 ml-3 text-lg font-semibold text-white">
+            <h2 class="mb-2 ml-3 text-lg font-semibold text-white">
                 {{
                     __(
                         "Observers near you",
                     )
                 }}
-            </h3>
+            </h2>
             <x-card>
                 <div class="px-2 text-sm text-gray-300">
                     @if (!auth()->user()->partner_search)
@@ -191,7 +191,7 @@
                                     </div>
                                     <a
                                         href="{{ route("messages.create", ["to" => $observer->username]) }}"
-                                        class="rounded-md bg-blue-700 px-3 py-1.5 text-sm text-white hover:bg-blue-600"
+                                        class="rounded-md bg-blue-700 px-3 py-1.5 text-sm text-white hover:bg-blue-700"
                                         >{{
                                             __(
                                                 "Send a message",
@@ -207,13 +207,13 @@
         </section>
 
         <section>
-            <h3 class="mb-2 ml-3 text-lg font-semibold text-white">
+            <h2 class="mb-2 ml-3 text-lg font-semibold text-white">
                 {{
                     __(
                         "Starparties near you",
                     )
                 }}
-            </h3>
+            </h2>
             <x-card>
                 <div class="px-2 text-sm text-gray-300">
                     @if ($starParties->isEmpty())
@@ -268,13 +268,13 @@
 
         @if ($clubs->isNotEmpty())
             <section>
-                <h3 class="mb-2 ml-3 text-lg font-semibold text-white">
+                <h2 class="mb-2 ml-3 text-lg font-semibold text-white">
                     {{
                         __(
                             "Clubs of the observers near you",
                         )
                     }}
-                </h3>
+                </h2>
                 <x-card>
                     <ul
                         class="divide-y divide-gray-700 px-2 text-sm text-gray-300"

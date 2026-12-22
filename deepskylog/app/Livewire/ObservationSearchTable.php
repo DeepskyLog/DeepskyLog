@@ -893,7 +893,7 @@ final class ObservationSearchTable extends PowerGridComponent
             ->add('has_drawing')
             ->add('drawing_indicator', function (object $row) {
                 if (empty($row->has_drawing)) {
-                    return '<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-gray-600" aria-label="' . e(__('No drawing')) . '"></span>';
+                    return '<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-gray-600" role="img" aria-label="' . e(__('No drawing')) . '"></span>';
                 }
 
                 // Resolve drawing URL using the same logic as the detail view

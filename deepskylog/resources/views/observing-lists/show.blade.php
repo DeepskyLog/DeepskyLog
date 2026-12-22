@@ -29,7 +29,7 @@
             {{-- Header --}}
             <header class="mb-6">
                 <div class="flex flex-wrap items-start gap-3">
-                    <div class="flex-1 min-w-0">
+                    <div class="min-w-0 grow basis-72">
                         <h1 class="text-2xl font-extrabold text-white">{{ html_entity_decode($list->name, ENT_QUOTES | ENT_HTML5, 'UTF-8') }}</h1>
                         <p class="text-sm text-gray-400 mt-1">
                             {{ __('by') }}
@@ -64,7 +64,7 @@
                     </div>
 
                     {{-- Action buttons --}}
-                    <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+                    <div class="flex min-w-0 flex-wrap items-center gap-2">
                         @auth
                             {{-- Active indicator / set active (only owners and subscribers may activate a list) --}}
                             @can('setAsActive', $list)
@@ -79,7 +79,7 @@
                                 <form method="POST" action="{{ route('observing-list.set-active', $list) }}">
                                     @csrf
                                     <button type="submit"
-                                        class="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-700 hover:bg-blue-600 text-white rounded text-xs font-semibold">
+                                        class="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-700 hover:bg-blue-700 text-white rounded text-xs font-semibold">
                                         {{ __('Set as active') }}
                                     </button>
                                 </form>
@@ -153,7 +153,7 @@
                                       onsubmit="return confirm('{{ __('Remove all items from this list?') }}')">
                                     @csrf
                                     <button type="submit"
-                                        class="inline-flex items-center px-3 py-1.5 bg-orange-700 hover:bg-orange-600 text-white rounded text-xs font-semibold">
+                                        class="inline-flex items-center px-3 py-1.5 bg-orange-700 hover:bg-orange-800 text-white rounded text-xs font-semibold">
                                         {{ __('Empty list') }}
                                     </button>
                                 </form>
@@ -162,7 +162,7 @@
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit"
-                                        class="inline-flex items-center px-3 py-1.5 bg-red-700 hover:bg-red-600 text-white rounded text-xs font-semibold">
+                                        class="inline-flex items-center px-3 py-1.5 bg-red-700 hover:bg-red-700 text-white rounded text-xs font-semibold">
                                         {{ __('Delete list') }}
                                     </button>
                                 </form>
@@ -304,7 +304,7 @@
                                         @enderror
                                     </div>
                                     <button type="submit"
-                                        class="inline-flex items-center px-3 py-1.5 bg-blue-700 hover:bg-blue-600 text-white rounded text-sm font-semibold">
+                                        class="inline-flex items-center px-3 py-1.5 bg-blue-700 hover:bg-blue-700 text-white rounded text-sm font-semibold">
                                         {{ __('Add object') }}
                                     </button>
                                 </form>
@@ -336,7 +336,7 @@
                                                 <form method="POST" action="{{ route('observing-list.set-active', $list) }}">
                                                     @csrf
                                                     <button type="submit"
-                                                        class="inline-flex items-center px-3 py-1.5 bg-blue-700 hover:bg-blue-600 text-white rounded text-xs font-semibold">
+                                                        class="inline-flex items-center px-3 py-1.5 bg-blue-700 hover:bg-blue-700 text-white rounded text-xs font-semibold">
                                                         {{ __('Make this my active list') }}
                                                     </button>
                                                 </form>
@@ -379,7 +379,7 @@
                                         <noscript><button type="submit" class="px-2 py-1 bg-gray-700 rounded text-gray-200">{{ __('Show') }}</button></noscript>
                                         @if ($wellPlacedMonth !== $seasons->currentMonth)
                                             <a href="{{ route('observing-list.show', ['list' => $list, 'month' => $seasons->currentMonth]) }}"
-                                               class="inline-flex items-center px-3 py-1.5 bg-blue-700 hover:bg-blue-600 text-white rounded text-xs font-semibold">
+                                               class="inline-flex items-center px-3 py-1.5 bg-blue-700 hover:bg-blue-700 text-white rounded text-xs font-semibold">
                                                 {{ __("What's up this month") }}
                                             </a>
                                         @endif
@@ -388,12 +388,12 @@
                                         @endif
                                     </form>
                                 @endif
-                                <div class="ml-auto flex items-center gap-2" x-data="{ open: false, timed: @js($exportTimedOption), exportUrl(base) { return this.timed ? base + '?timed=1' : base } }" x-cloak>
+                                <div class="relative flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto" x-data="{ open: false, timed: @js($exportTimedOption), exportUrl(base) { return this.timed ? base + '?timed=1' : base } }" x-cloak>
                                     @auth
                                         @include('object-sets.link', ['params' => ['source' => 'list', 'list' => $list->slug]])
                                         @include('object-report.link', ['params' => ['source' => 'list', 'list' => $list->slug]])
                                     @endauth
-                                    <div class="relative inline-block text-left">
+                                    <div class="inline-block sm:relative text-left">
                                         <button type="button" @click="open = !open" @keydown.escape="open = false"
                                             class="inline-flex items-center gap-2 text-sm font-medium px-3 py-1.5 rounded-md bg-indigo-600 text-white hover:bg-indigo-700 active:opacity-90 focus:outline-none focus:ring-2 focus:ring-indigo-400 transition"
                                             aria-haspopup="true" :aria-expanded="open.toString()">
@@ -404,7 +404,7 @@
                                         </button>
 
                                         <div x-show="open" x-transition @click.outside="open = false"
-                                            class="origin-top-right absolute right-0 mt-2 w-56 rounded-md shadow-lg bg-gray-800 ring-1 ring-black ring-opacity-5 focus:outline-none z-50"
+                                            class="absolute left-0 top-full mt-2 sm:left-auto sm:right-0 w-56 rounded-md shadow-lg bg-gray-800 ring-1 ring-black ring-opacity-5 focus:outline-none z-50"
                                             style="display:none;">
                                             <div class="py-1 text-sm text-gray-100" role="menu" aria-orientation="vertical">
                                                 @if ($exportTimedOption)
@@ -489,7 +489,7 @@
                                                       action="{{ route('observing-list.comments.destroy', [$list, $comment->id]) }}">
                                                     @csrf
                                                     @method('DELETE')
-                                                    <button type="submit" class="text-gray-600 hover:text-red-400" title="{{ __('Delete') }}">
+                                                    <button type="submit" class="text-gray-400 hover:text-red-400" title="{{ __('Delete') }}">
                                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                                                         </svg>
@@ -521,7 +521,7 @@
                                     <p class="text-red-400 text-xs mt-1">{{ $message }}</p>
                                 @enderror
                                 <button type="submit"
-                                    class="mt-2 text-xs px-3 py-1.5 bg-blue-700 hover:bg-blue-600 text-white rounded font-semibold">
+                                    class="mt-2 text-xs px-3 py-1.5 bg-blue-700 hover:bg-blue-700 text-white rounded font-semibold">
                                     {{ __('Post comment') }}
                                 </button>
                             </form>

@@ -39,7 +39,7 @@
         .bar .back { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; color: #9ca3af; }
         .clock { font-variant-numeric: tabular-nums; font-size: 1.25rem; font-weight: 700; color: #f3f4f6; }
         .button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: .55rem .9rem; border: 1px solid #374151; border-radius: .5rem; background: #111827; color: #e5e7eb; font: inherit; text-decoration: none; cursor: pointer; }
-        .button[aria-pressed="true"] { border-color: #b91c1c; color: #fca5a5; }
+        .button[aria-pressed="true"], .button[aria-current="true"] { border-color: #b91c1c; color: #fca5a5; }
         .button:disabled { opacity: .5; cursor: default; }
         .button[hidden] { display: none; }
         main { max-width: 56rem; margin: 0 auto; padding: 1rem; }
@@ -58,7 +58,7 @@
         .log { display: block; width: 100%; margin: 1rem 0 .5rem; padding: 1.1rem; border: 0; border-radius: .75rem; background: #b91c1c; color: #fff; font-size: 1.6rem; font-weight: 800; text-align: center; text-decoration: none; cursor: pointer; }
         .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
         .row.spread { justify-content: space-between; }
-        .tabs { display: flex; gap: .4rem; margin: 1rem 0 .5rem; }
+        .tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0 .5rem; }
         .tabs .button[aria-selected="true"] { background: #1f2937; border-color: #6b7280; color: #fff; }
         .view svg { display: block; width: 100%; max-width: 36rem; height: auto; margin: 0 auto; }
         .view[hidden] { display: none; }
@@ -198,7 +198,7 @@
                 <span></span>
             @endif
             @if ($timed)
-                <a class="button" id="follow" href="{{ $baseUrl }}" @if ($following) aria-pressed="true" @endif>{{ __('Follow the clock') }}</a>
+                <a class="button" id="follow" href="{{ $baseUrl }}" @if ($following) aria-current="true" @endif>{{ __('Follow the clock') }}</a>
             @endif
             @if ($next)
                 <a class="button" data-pin href="{{ $itemUrl($next) }}">{{ __('Next') }} &rarr;</a>

@@ -150,7 +150,7 @@ final class RemoveUserTable extends PowerGridComponent
             $button
                 ->slot(__('Delete'))
                 ->id()
-                ->class('bg-red-500 cursor-pointer text-white px-3 py-2 m-1 rounded text-sm')
+                ->class('bg-red-600 cursor-pointer text-white px-3 py-2 m-1 rounded text-sm')
                 ->dispatch('destroy', ['id' => $row->id]),
         ];
     }

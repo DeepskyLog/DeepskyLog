@@ -156,10 +156,10 @@
                     @if($showOwnerActions)
                         <div class="mt-3 flex items-center justify-end gap-3">
                             @if($viewerIsAdmin && ! $viewerIsOwner && $allowAdmin)
-                                <span class="inline-flex items-center px-2 py-1 text-xs font-medium bg-yellow-600 text-white rounded" title="{{ __('Administrator override enabled: actions performed will be executed as an administrator on behalf of the owner') }}">{{ __('Admin override') }}</span>
+                                <span class="inline-flex items-center px-2 py-1 text-xs font-medium bg-yellow-700 text-white rounded" title="{{ __('Administrator override enabled: actions performed will be executed as an administrator on behalf of the owner') }}">{{ __('Admin override') }}</span>
                             @endif
 
-                            <a href="{{ route('session.adapt', $session->id) }}" class="inline-flex items-center p-2 rounded bg-yellow-600 hover:bg-yellow-700 text-white" aria-label="{{ __('Adapt this session') }}">
+                            <a href="{{ route('session.adapt', $session->id) }}" class="inline-flex items-center p-2 rounded bg-yellow-700 hover:bg-yellow-800 text-white" title="{{ __('Adapt this session') }}">
                                 {{ __('Adapt') }}
                             </a>
 
@@ -245,7 +245,7 @@
                             {{ $observations->links() }}
                         </div>
                     @else
-                        <p class="text-sm text-gray-600">{{ __('No observations found for this observer in this session.') }}</p>
+                        <p class="text-sm text-gray-400">{{ __('No observations found for this observer in this session.') }}</p>
                     @endif
                 </section>
             </article>

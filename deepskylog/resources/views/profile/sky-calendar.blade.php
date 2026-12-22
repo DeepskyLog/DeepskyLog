@@ -34,9 +34,10 @@
             <div class="flex flex-col gap-2 sm:flex-row">
                 <input
                     type="text"
+                    aria-label="{{ __("Calendar address") }}"
                     readonly
                     value="{{ $calendarUrl }}"
-                    class="w-full rounded border-gray-700 bg-gray-800 text-sm text-gray-200"
+                    class="w-full rounded border border-gray-700 px-2 py-1.5 bg-gray-800 text-sm text-gray-200"
                     x-on:focus="$el.select()"
                 />
                 <button

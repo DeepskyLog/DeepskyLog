@@ -1,6 +1,6 @@
 @php
     $input =
-        "rounded-md border-gray-600 bg-gray-900 text-sm text-gray-200 focus:border-blue-500 focus:ring-blue-500";
+        "rounded-md border border-gray-600 px-2 py-1.5 bg-gray-900 text-sm text-gray-200 focus:border-blue-500 focus:ring-blue-500";
     $format = fn($date) => \Carbon\Carbon::parse($date)
         ->locale(app()->getLocale())
         ->isoFormat("LL");

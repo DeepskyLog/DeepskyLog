@@ -1,4 +1,5 @@
 <x-app-layout>
+    <h1 class="sr-only">{{ config('app.name', 'DeepskyLog') }}</h1>
     <div class="mx-auto max-w-screen bg-gray-900 px-2 py-6 sm:px-6 lg:px-8">
         @guest
             <x-card>

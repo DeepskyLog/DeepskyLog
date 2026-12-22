@@ -335,7 +335,7 @@
         <br />
         {{
             __(
-                " The following notes where made: ",
+                " The following notes were made: ",
             )
         }}
         <br />

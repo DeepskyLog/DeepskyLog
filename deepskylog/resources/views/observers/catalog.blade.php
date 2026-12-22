@@ -176,7 +176,7 @@
                                                 @if ($drawnMode)
                                                     <input type="hidden" name="mode" value="drawn">
                                                 @endif
-                                                <button type="submit" class="rounded-md border border-emerald-500/60 bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                                <button type="submit" class="rounded-md border border-emerald-500/60 bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                                                     {{ $drawnMode ? __('Create observing list with the :count objects not drawn yet', ['count' => $openCount]) : __('Create observing list with the :count objects not seen yet', ['count' => $openCount]) }}
                                                 </button>
                                             </form>

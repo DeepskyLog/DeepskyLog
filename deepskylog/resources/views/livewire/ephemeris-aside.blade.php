@@ -11,7 +11,7 @@
             {{-- Use the WireUI datetime picker to match other forms (sketch/session) and bind to Livewire property --}}
             @auth
                 <div class="mb-2">
-                    <x-datetime-picker without-time="true" without-timezone="true" name="ephem_date" label="{{ __('Date') }}"
+                    <x-datetime-picker display-format="{{ auth()->user()?->datePickerFormat() ?? 'DD/MM/YYYY' }}" without-time="true" without-timezone="true" name="ephem_date" label="{{ __('Date') }}"
                         wire:model.live="date" value="{{ $date }}" class="w-full" />
                 </div>
             @endauth
@@ -103,7 +103,7 @@
                         loading="lazy" data-moon-frame="{{ $frameIndex }}" />
                 @else
                     {{-- Fallback: simple circle SVG if frames are missing --}}
-                    <svg class="w-20 h-20" viewBox="0 0 60 60" aria-hidden="true" role="img">
+                    <svg class="w-20 h-20" viewBox="0 0 60 60" aria-hidden="true">
                         <circle cx="30" cy="30" r="24" fill="#0b1220" />
                         <g>
                             <circle cx="30" cy="30" r="24" fill="#f6f5f3" opacity="0.8" />

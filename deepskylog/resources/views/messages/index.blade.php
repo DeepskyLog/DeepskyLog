@@ -20,11 +20,11 @@
         <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-gray-400">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span class="whitespace-nowrap">{{ __('Total') }}: <span class="font-medium text-gray-200">{{ $mergedTotal ?? ($totalMessages ?? 0) }}</span></span>
-                <span class="text-gray-600" aria-hidden="true">|</span>
+                <span class="text-gray-400" aria-hidden="true">|</span>
                 <span class="whitespace-nowrap">{{ __('Unread') }}: <span class="font-medium text-yellow-300">{{ $unreadMessages ?? 0 }}</span></span>
-                <span class="text-gray-600" aria-hidden="true">|</span>
+                <span class="text-gray-400" aria-hidden="true">|</span>
                 <span class="whitespace-nowrap">{{ __('Received') }}: <span class="font-medium text-gray-200">{{ $receivedCount ?? 0 }}</span></span>
-                <span class="text-gray-600" aria-hidden="true">|</span>
+                <span class="text-gray-400" aria-hidden="true">|</span>
                 <span class="whitespace-nowrap">{{ __('Sent') }}: <span class="font-medium text-gray-200">{{ $sentGroupsCount ?? 0 }}</span></span>
             </div>
             <form method="get" action="" class="flex flex-wrap items-center gap-2">
@@ -76,7 +76,7 @@
                 <button type="submit" name="action" value="unread" class="text-xs bg-gray-600 hover:bg-gray-500 text-white px-2 py-1 rounded">{{ __('Mark unread') }}</button>
                 <button type="submit" name="action" value="delete" id="bulk-delete-btn" class="text-xs bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded">{{ __('Delete') }}</button>
             </form>
-            <div class="overflow-x-auto">
+            <div class="relative overflow-x-auto">
                 <table class="w-full table-auto text-sm">
                     <thead>
                         <tr class="text-left">
@@ -94,11 +94,11 @@
                             <th class="px-2 py-1">
                                 <a class="inline-flex items-center gap-1 text-sm font-medium {{ $currentSort === 'subject' ? 'text-yellow-300' : 'text-blue-400 hover:text-blue-600' }}" href="{{ request()->fullUrlWithQuery(['sort' => 'subject', 'direction' => ($currentSort === 'subject' && $currentDirection === 'asc') ? 'desc' : 'asc']) }}">{{ __('Subject') }}{{ $currentSort === 'subject' ? ($currentDirection === 'asc' ? ' ▲' : ' ▼') : '' }}</a>
                             </th>
-                            <th class="px-2 py-1">{{ __('Preview') }}</th>
+                            <th class="hidden px-2 py-1 sm:table-cell">{{ __('Preview') }}</th>
                             <th class="px-2 py-1">
                                 <a class="inline-flex items-center gap-1 text-sm font-medium {{ $currentSort === 'date' ? 'text-yellow-300' : 'text-blue-400 hover:text-blue-600' }}" href="{{ request()->fullUrlWithQuery(['sort' => 'date', 'direction' => ($currentSort === 'date' && $currentDirection === 'asc') ? 'desc' : 'asc']) }}">{{ __('Date') }}{{ $currentSort === 'date' ? ($currentDirection === 'asc' ? ' ▲' : ' ▼') : '' }}</a>
                             </th>
-                            <th class="px-2 py-1">{{ __('Actions') }}</th>
+                            <th class="hidden px-2 py-1 sm:table-cell">{{ __('Actions') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -118,9 +118,9 @@
                                     @if($senderUser)
                                         <div class="flex items-center gap-2">
                                             @if(! $displayAsBrand && !empty($senderUser->profile_photo_url) && ($senderUser->name ?? '') !== 'DeepskyLog' && strtolower($senderUser->username ?? '') !== 'admin')
-                                                <img src="{{ $senderUser->profile_photo_url }}" alt="{{ $senderUser->name }}" class="h-8 w-8 rounded-full object-cover"/>
+                                                <img src="{{ $senderUser->profile_photo_url }}" alt="" class="hidden h-8 w-8 shrink-0 rounded-full object-cover sm:block"/>
                                             @else
-                                                <div class="h-8 w-8 rounded-full bg-gray-700 text-xs flex items-center justify-center text-white">
+                                                <div class="hidden h-8 w-8 shrink-0 rounded-full bg-gray-700 text-xs sm:flex items-center justify-center text-white">
                                                     @if($displayAsBrand || ($senderUser->name ?? '') === 'DeepskyLog' || strtolower($senderUser->username ?? '') === 'admin')
                                                         DSL
                                                     @else
@@ -141,9 +141,9 @@
                                     @else
                                         <div class="flex items-center gap-2">
                                             @if(in_array(strtolower($m->sender), ['admin', 'deepskylog']))
-                                                <div class="h-8 w-8 rounded-full bg-gray-700 text-xs flex items-center justify-center text-white">DSL</div>
+                                                <div class="hidden h-8 w-8 shrink-0 rounded-full bg-gray-700 text-xs sm:flex items-center justify-center text-white">DSL</div>
                                             @else
-                                                <div class="h-8 w-8 rounded-full bg-gray-700 text-xs flex items-center justify-center text-white">{{ mb_strtoupper(mb_substr(html_entity_decode($m->sender, ENT_QUOTES | ENT_HTML5, 'UTF-8'), 0, 1)) }}</div>
+                                                <div class="hidden h-8 w-8 shrink-0 rounded-full bg-gray-700 text-xs sm:flex items-center justify-center text-white">{{ mb_strtoupper(mb_substr(html_entity_decode($m->sender, ENT_QUOTES | ENT_HTML5, 'UTF-8'), 0, 1)) }}</div>
                                             @endif
                                             <span class="text-sm text-blue-300">{{ ($m->receiver ?? '') === 'all' ? 'DeepskyLog' : (in_array(strtolower($m->sender), ['admin', 'deepskylog']) ? 'DeepskyLog' : html_entity_decode($m->sender, ENT_QUOTES | ENT_HTML5, 'UTF-8')) }}</span>
                                         </div>
@@ -187,9 +187,9 @@
                                         @endif
                                     </div>
                                 </td>
-                                <td class="px-2 py-2 text-gray-400">{{ $m->safe_preview }}</td>
+                                <td class="hidden px-2 py-2 text-gray-400 sm:table-cell">{{ $m->safe_preview }}</td>
                                 <td class="px-2 py-2 text-xs text-gray-400">{{ $m->formatted_date }}</td>
-                                <td class="px-2 py-2">
+                                <td class="hidden px-2 py-2 sm:table-cell">
                                     <div class="flex items-center gap-2">
                                         @php $isGroup = isset($m->_is_group) && $m->_is_group; @endphp
                                         <form method="post" action="{{ $isGroup ? route('messages.destroyGroup', $m->id) : route('messages.destroy', $m->id) }}" class="message-delete-form">

@@ -193,7 +193,7 @@
                                                     >✓</span
                                                 >
                                             @else
-                                                <span class="text-gray-600"
+                                                <span class="text-gray-400"
                                                     >·</span
                                                 >
                                             @endif

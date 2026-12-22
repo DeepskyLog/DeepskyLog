@@ -1,7 +1,7 @@
 <div>
     @if ($own->isNotEmpty() || $public->isNotEmpty())
         <div class="bg-gray-800 p-3 rounded shadow text-gray-100">
-            <h4 class="font-semibold mb-2 text-white">{{ __('In observing lists') }}</h4>
+            <h2 class="font-semibold mb-2 text-white">{{ __('In observing lists') }}</h2>
 
             @if ($own->isNotEmpty())
                 <div class="text-xs text-gray-400 mb-1">{{ __('My lists') }}</div>

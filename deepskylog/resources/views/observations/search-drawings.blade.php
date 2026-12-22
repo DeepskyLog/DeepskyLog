@@ -2,10 +2,10 @@
     <div>
         <div class="max-w-screen mx-auto bg-gray-900 px-2 py-10 sm:px-6 lg:px-8">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-xl font-semibold leading-tight">
+                <h1 class="text-xl font-semibold leading-tight">
                     {{ __('Drawings of the observations found') }}
                     <span class="ml-2 text-base font-normal text-gray-400">({{ number_format($drawings->total()) }})</span>
-                </h2>
+                </h1>
                 <x-button gray icon="arrow-left" class="mb-2" href="{{ $backUrl }}">
                     {{ __('Back to the search results') }}
                 </x-button>

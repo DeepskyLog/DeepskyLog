@@ -240,7 +240,7 @@
                             </label>
                             <x-datetime-picker without-time="true" without-timezone="true"
                                 name="observed_on"
-                                display-format="{{ $showInches ? 'MM/DD/YYYY' : 'DD/MM/YYYY' }}"
+                                display-format="{{ auth()->user()?->datePickerFormat() ?? 'DD/MM/YYYY' }}"
                                 parse-format="YYYY-MM-DD"
                                 value="{{ old('observed_on', $prefill['observed_on'] ?? \Carbon\Carbon::yesterday()->format('Y-m-d')) }}"
                                 class="w-full" />

@@ -128,13 +128,13 @@
 @endpush
             class="max-w-screen mx-auto bg-gray-900 px-2 py-10 sm:px-6 lg:px-8"
         >
-            <h2 class="text-xl font-semibold leading-tight">
+            <h1 class="text-xl font-semibold leading-tight">
                 @if ($update)
                     {{ __("Update ") . $name }}
                 @else
                     {{ __("Create a new lens") }}
                 @endif
-            </h2>
+            </h1>
             <div class="mt-2">
                 <x-card>
                     <form

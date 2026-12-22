@@ -240,13 +240,13 @@
 
             @if ($night)
                 <section class="space-y-4">
-                    <h3 class="text-lg font-semibold text-white">
+                    <h2 class="text-lg font-semibold text-white">
                         {{
                             __("The night of :date", [
                                 "date" => $date($night),
                             ])
                         }}
-                    </h3>
+                    </h2>
 
                     @if ($best && $best["nights"][$night]["score"] > 0)
                         <p class="text-gray-300">

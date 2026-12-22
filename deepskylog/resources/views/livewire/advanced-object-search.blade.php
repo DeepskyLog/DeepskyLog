@@ -1,5 +1,5 @@
 <div class="p-4 w-full bg-gray-800 rounded-lg dsl-search-card">
-    <h2 class="text-lg font-semibold text-gray-200 mb-4">{{ __('Advanced object search') }}</h2>
+    <h1 class="text-lg font-semibold text-gray-200 mb-4">{{ __('Advanced object search') }}</h1>
 
     {{-- Error / info message --}}
     @if($errorMessage)

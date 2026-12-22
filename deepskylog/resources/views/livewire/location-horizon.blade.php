@@ -2,13 +2,13 @@
     @if ($hasHorizon || $canEdit)
         <div class="mt-6">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h4 class="text-xl font-bold">
+                <h2 class="text-xl font-bold">
                     {{
                         __(
                             "Local horizon",
                         )
                     }}
-                </h4>
+                </h2>
                 @if ($canEdit && !$editing)
                     <x-button
                         xs
@@ -172,7 +172,7 @@
                                     max="{{ $maxAlt }}"
                                     step="1"
                                     x-model.number="values[index]"
-                                    class="w-16 rounded border-gray-600 bg-gray-900 px-1 py-0.5 text-xs text-gray-100"
+                                    class="w-16 rounded border border-gray-600 bg-gray-900 px-1 py-0.5 text-xs text-gray-100"
                                 />
                             </label>
                         </template>
@@ -199,7 +199,7 @@
                         <textarea
                             wire:model="import"
                             rows="5"
-                            class="mt-1 w-full rounded border-gray-600 bg-gray-900 text-xs text-gray-100"
+                            class="mt-1 w-full rounded border border-gray-600 px-2 py-1.5 bg-gray-900 text-xs text-gray-100"
                             placeholder="0 12&#10;45 20&#10;90 8"
                         ></textarea>
                         @error ("import")

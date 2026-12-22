@@ -1,4 +1,4 @@
-<nav x-data="{ open: false }" class="border-b border-gray-700 bg-gray-900">
+<nav x-data="{ open: false }" aria-label="{{ __('Menu') }}" class="border-b border-gray-700 bg-gray-900">
     <!-- Primary Navigation Menu -->
     <div class="relative">
         <!-- Left brand (flush left) -->
@@ -52,8 +52,10 @@
                         <x-menu.settings-dropdown />
                     </div>
 
-                    <!-- Language selection -->
-                    <x-language_selection />
+                    <!-- Language selection (on a phone in the menu) -->
+                    <div class="hidden sm:block">
+                        <x-language_selection />
+                    </div>
 
                     <!-- Login / Register dropdown -->
                     @if (Auth::guest())
@@ -61,13 +63,13 @@
                             <!-- Navigation Links -->
                             <div class="space-x-8 sm:-my-px sm:ml-10 sm:flex-none">
                                 <a href="{{ route('login') }}"
-                                    class="text-sm text-gray-700 underline dark:text-gray-500">
+                                    class="text-sm text-gray-300 underline hover:text-white">
                                     {{ __('Log in') }}
                                 </a>
 
                                 @if (Route::has('register'))
                                     <a href="{{ route('register') }}"
-                                        class="ml-4 text-sm text-gray-700 underline dark:text-gray-500">
+                                        class="ml-4 hidden text-sm text-gray-300 underline hover:text-white sm:inline">
                                         {!! __('Register') !!}
                                     </a>
                                 @endif
@@ -100,7 +102,7 @@
 
                 <!-- Hamburger -->
                 <div class="-mr-2 flex items-center lg:hidden">
-                    <button @click="open = ! open"
+                    <button type="button" @click="open = ! open" aria-label="{{ __('Menu') }}" :aria-expanded="open.toString()" aria-expanded="false"
                         class="inline-flex items-center justify-center rounded-md p-2 text-gray-400 transition hover:bg-gray-800 hover:text-gray-500 focus:bg-gray-800 focus:text-gray-500 focus:outline-hidden">
                         <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                             <path :class="{ 'hidden': open, 'inline-flex': !open }" class="inline-flex"
@@ -116,8 +118,13 @@
 
             <!-- Responsive Navigation Menu -->
             <div :class="{ 'block': open, 'hidden': !open }" class="hidden">
-                <!-- Responsive Observer Quick Links (first entry) -->
-                <x-menu.observer-responsive-dropdown />
+                @guest
+                    <!-- Log in, register and the language: there is no room for them in the bar of a phone -->
+                    <x-menu.guest-responsive-dropdown />
+                @else
+                    <!-- Responsive Observer Quick Links (first entry) -->
+                    <x-menu.observer-responsive-dropdown />
+                @endguest
 
                 <!-- Responsive View Dropdown -->
                 <x-menu.view-responsive-dropdown />

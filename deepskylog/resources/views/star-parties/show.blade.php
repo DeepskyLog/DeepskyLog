@@ -57,7 +57,7 @@
                     @endif
                 @endauth
                 @if ($canManage)
-                    <a href="{{ route("star-parties.edit", $party) }}" class="rounded bg-blue-700 px-3 py-2 text-white hover:bg-blue-600">{{ __("Edit") }}</a>
+                    <a href="{{ route("star-parties.edit", $party) }}" class="rounded bg-blue-700 px-3 py-2 text-white hover:bg-blue-700">{{ __("Edit") }}</a>
                     @if (! $party->isPast())
                         <form method="POST" action="{{ route("star-parties.cancel", $party) }}" data-confirm="{{ $party->isCancelled() ? __("Let the starparty take place after all? The participants get a message.") : __("Cancel the starparty? The participants get a message.") }}">
                             @csrf
@@ -69,7 +69,7 @@
                     <form method="POST" action="{{ route("star-parties.destroy", $party) }}" data-confirm="{{ __("Delete the starparty? This cannot be undone.") }}">
                         @csrf
                         @method ("DELETE")
-                        <button type="submit" class="rounded bg-red-700 px-3 py-2 text-white hover:bg-red-600">{{ __("Delete") }}</button>
+                        <button type="submit" class="rounded bg-red-700 px-3 py-2 text-white hover:bg-red-700">{{ __("Delete") }}</button>
                     </form>
                 @endif
             </div>
@@ -124,7 +124,7 @@
                     <section class="rounded-lg bg-gray-800 p-4">
                         <h2 class="mb-2 text-lg font-semibold text-white">{{ __("The nights") }}</h2>
                         <p class="mb-2 text-xs text-gray-400">{{ __("Local time at the site.") }}</p>
-                        <div class="overflow-x-auto">
+                        <div class="relative overflow-x-auto">
                             <table class="w-full text-left text-sm text-gray-300">
                                 <thead class="text-xs uppercase text-gray-400">
                                     <tr>
@@ -271,7 +271,7 @@
                             <h3 class="mt-4 mb-1 font-semibold text-white">{{ __("Objects seen by most participants") }}</h3>
                             <p class="mb-2 text-sm text-gray-400">{{ __("Ranked by the number of observers who saw them, then by the number of observations.") }}</p>
                             @php($cards = \App\Services\Observations\ObservationCardData::instance())
-                            <div class="overflow-x-auto">
+                            <div class="relative overflow-x-auto">
                                 <table class="w-full text-sm text-gray-300">
                                     <thead class="text-left text-xs text-gray-400 uppercase">
                                         <tr>
@@ -318,11 +318,11 @@
                                     <span class="text-sm font-normal text-gray-400">({{ __("the newest :count", ["count" => $observations->count()]) }})</span>
                                 @endif
                             </h3>
-                            <div class="divide-y divide-gray-700">
+                            <ul class="divide-y divide-gray-700">
                                 @foreach ($observations as $observation)
                                     <x-observation-row :observation="$observation" />
                                 @endforeach
-                            </div>
+                            </ul>
                         @endif
                     </section>
                 @endif

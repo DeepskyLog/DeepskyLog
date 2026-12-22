@@ -53,7 +53,7 @@ test('the team cannot be switched with a GET request', function () {
 
     $this->actingAs($user)
         ->get('/switch-team/' . $administrators->id)
-        ->assertMethodNotAllowed();
+        ->assertNotFound();
 
     expect($user->fresh()->isAdministrator())->toBeFalse();
 });

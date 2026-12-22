@@ -1,15 +1,17 @@
 <x-app-layout>
+    <x-slot name="title">{{ __('Log in') }}</x-slot>
+    <h1 class="sr-only">{{ __('Log in') }}</h1>
     <x-authentication-card>
         <x-slot name="logo">
             <x-authentication-card-logo />
         </x-slot>
 
         <div x-data="{ recovery: false }">
-            <div class="mb-4 text-sm text-gray-600" x-show="! recovery">
+            <div class="mb-4 text-sm text-gray-400" x-show="! recovery">
                 {!! __("Please confirm access to your account by entering the authentication code provided by your authenticator application.") !!}
             </div>
 
-            <div class="mb-4 text-sm text-gray-600" x-show="recovery">
+            <div class="mb-4 text-sm text-gray-400" x-show="recovery">
                 {!! __("Please confirm access to your account by entering one of your emergency recovery codes.") !!}
             </div>
 
@@ -47,7 +49,7 @@
                 <div class="mt-4 flex items-center justify-end">
                     <button
                         type="button"
-                        class="cursor-pointer text-sm text-gray-600 underline hover:text-gray-900"
+                        class="cursor-pointer text-sm text-gray-400 underline hover:text-gray-100"
                         x-show="! recovery"
                         x-on:click="
                             recovery = true
@@ -61,7 +63,7 @@
 
                     <button
                         type="button"
-                        class="cursor-pointer text-sm text-gray-600 underline hover:text-gray-900"
+                        class="cursor-pointer text-sm text-gray-400 underline hover:text-gray-100"
                         x-show="recovery"
                         x-on:click="
                             recovery = false

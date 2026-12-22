@@ -198,7 +198,7 @@ class StarCountAreas
         $radius = fn (float $mag) => max(1.2, 4.5 - 0.7 * $mag);
 
         $corners = array_map(fn ($c) => ($xy = $project($c['ra'], $c['dec'])) ? $c + ['x' => $xy[0], 'y' => $xy[1]] : null, $area['corners']);
-        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' . $size . ' ' . $size . '" class="h-auto w-full" role="img">'
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' . $size . ' ' . $size . '" class="h-auto w-full" role="img" aria-label="' . e(__('Star chart')) . '">'
             . '<rect width="' . $size . '" height="' . $size . '" fill="#0b1020"/>';
 
         $points = implode(' ', array_map(fn ($c) => round($c['x'], 1) . ',' . round($c['y'], 1), array_filter(array_map(fn ($i) => $corners[$i], $area['outline']))));

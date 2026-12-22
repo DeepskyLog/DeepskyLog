@@ -438,6 +438,7 @@
                     <input type="hidden" name="sort" value="{{ $sort }}" />
                     <select
                         name="period"
+                        aria-label="{{ __("Period") }}"
                         onchange="this.form.submit()"
                         class="rounded border border-gray-600 bg-gray-900 px-2 py-1 text-gray-100"
                     >
@@ -453,7 +454,8 @@
                     <select
                         name="source"
                         onchange="this.form.submit()"
-                        class="max-w-xs rounded border border-gray-600 bg-gray-900 px-2 py-1 text-gray-100"
+                        aria-label="{{ __("Catalog") }} / {{ __("Observing list") }}"
+                        class="w-full max-w-xs rounded border border-gray-600 bg-gray-900 px-2 py-1 text-gray-100"
                     >
                         <optgroup label="{{ __("Catalog") }}">
                             @foreach ($sourceOptions->where("type", "catalog") as $option)
@@ -811,7 +813,8 @@
                         @csrf
                         <select
                             name="list_id"
-                            class="rounded border border-gray-600 bg-gray-900 px-2 py-1 text-gray-100"
+                            aria-label="{{ __("Observing list") }}"
+                            class="w-full max-w-md rounded border border-gray-600 bg-gray-900 px-2 py-1 text-gray-100"
                         >
                             @foreach ($ownLists as $list)
                                 <option value="{{ $list->id }}">

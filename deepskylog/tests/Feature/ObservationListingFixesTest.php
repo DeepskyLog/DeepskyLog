@@ -38,7 +38,7 @@ it('labels the observations of an object as observations, not drawings', functio
     $this->get('/observations/m-65')
         ->assertOk()
         ->assertSee('All observations')
-        ->assertDontSee('<h3 class="mb-3 text-lg font-semibold text-gray-200">All drawings</h3>', false);
+        ->assertDontSee('<h2 class="mb-3 text-lg font-semibold text-gray-200">All drawings</h2>', false);
 });
 
 it('returns 404 for an unknown object instead of all observations', function () {

@@ -5,7 +5,7 @@
             : __('Search results'));
     @endphp
     <div class="mb-3 flex items-center gap-3">
-        <h2 class="text-lg font-semibold text-gray-200">{{ $heading }}</h2>
+        <h1 class="text-lg font-semibold text-gray-200">{{ $heading }}</h1>
 
         @if (! $fixedResultsMode)
         <div class="ml-auto flex items-center gap-2" x-data="{ open: false }" x-cloak>

@@ -6,6 +6,7 @@ use App\Support\SchemaColumns;
 use App\Livewire\Concerns\LimitsExportRows;
 use App\Models\SearchIndex;
 use App\Models\Atlas;
+use App\Models\DeepskyType;
 use App\Models\ObservingList;
 use App\Services\ActiveObservingListService;
 use App\Services\ObjectObservationStatistics;
@@ -903,7 +904,7 @@ class AdvancedObjectSearchTable extends PowerGridComponent
                 return \App\Models\DeepskyObject::formatDec($decl ?? null) ?? '';
             })
             ->add('type_name', function ($row) {
-                return $row->type_name ?? $row->source_type ?? '';
+                return e(DeepskyType::label($row->type_name ?? $row->source_type ?? ''));
             })
             ->add('constellation')
             ->add('add_to_list_action', function ($row) {
@@ -1019,7 +1020,7 @@ class AdvancedObjectSearchTable extends PowerGridComponent
                     $metricExists = $row->metric_exists ?? null;
                     if ($metricExists !== null && $cached === null && ($row->computed_contrast_reserve_category ?? null) === 'not_visible') {
                         // the object never rises at the location (ContrastReserveCalculator)
-                        return '<span class="text-gray-600" title="' . e(__('The object never rises above the horizon at this location.')) . '">' . e(__('contrast.reserve.category.not_visible')) . '</span>';
+                        return '<span class="text-gray-400" title="' . e(__('The object never rises above the horizon at this location.')) . '">' . e(__('contrast.reserve.category.not_visible')) . '</span>';
                     }
                     if ($metricExists !== null && $cached === null) {
                         return '<span title="' . e(__('Contrast reserve unavailable for this object')) . '">-</span>';
@@ -1030,7 +1031,7 @@ class AdvancedObjectSearchTable extends PowerGridComponent
                         if ($contrastVal > 1.0)
                             $crClass = 'text-green-400';
                         elseif ($contrastVal > 0.5)
-                            $crClass = 'text-green-600';
+                            $crClass = 'text-green-500';
                         elseif ($contrastVal > 0.35)
                             $crClass = 'text-yellow-400';
                         elseif ($contrastVal > 0.1)
@@ -1038,7 +1039,7 @@ class AdvancedObjectSearchTable extends PowerGridComponent
                         elseif ($contrastVal > -0.2)
                             $crClass = 'text-gray-300';
                         else
-                            $crClass = 'text-gray-600';
+                            $crClass = 'text-gray-400';
                         return '<span class="font-medium ' . $crClass . '">' . e($display) . '</span>';
                     }
                     return '<span>-</span>';

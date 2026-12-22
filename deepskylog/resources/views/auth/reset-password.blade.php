@@ -1,4 +1,6 @@
 <x-app-layout>
+    <x-slot name="title">{{ __('Reset Password') }}</x-slot>
+    <h1 class="sr-only">{{ __('Reset Password') }}</h1>
     <x-authentication-card>
         <x-slot name="logo">
             <x-authentication-card-logo />

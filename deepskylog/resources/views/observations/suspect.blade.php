@@ -48,7 +48,7 @@
                 @endif
                 <label class="flex items-center gap-2">
                     {{ __('Show') }}
-                    <select name="state" onchange="this.form.submit()" class="rounded border-gray-600 bg-gray-800 py-1 text-sm text-gray-200">
+                    <select name="state" onchange="this.form.submit()" class="rounded border border-gray-600 px-2 bg-gray-800 py-1 text-sm text-gray-200">
                         <option value="open" @selected($state === 'open')>{{ __('To check') }}</option>
                         <option value="dismissed" @selected($state === 'dismissed')>{{ __('Marked as right') }}</option>
                         <option value="all" @selected($state === 'all')>{{ __('All') }}</option>
@@ -57,7 +57,7 @@
                 @if ($admin)
                     <label class="flex items-center gap-2">
                         {{ __('Observer') }}
-                        <input type="text" name="observer" value="{{ $observer }}" class="rounded border-gray-600 bg-gray-800 py-1 text-sm text-gray-200">
+                        <input type="text" name="observer" value="{{ $observer }}" class="rounded border border-gray-600 px-2 bg-gray-800 py-1 text-sm text-gray-200">
                     </label>
                     <x-button type="submit" sm>{{ __('Filter') }}</x-button>
                 @endif
@@ -67,7 +67,7 @@
                 @if ($suspects->isEmpty())
                     <p class="text-sm text-green-300">{{ __('No suspect observations found.') }}</p>
                 @else
-                    <div class="overflow-x-auto">
+                    <div class="relative overflow-x-auto">
                         <table class="min-w-full divide-y divide-gray-700 text-sm text-gray-200">
                             <thead class="bg-gray-800 text-left text-xs uppercase tracking-wide text-gray-400">
                                 <tr>
@@ -76,7 +76,7 @@
                                         <th class="px-3 py-2">{{ __('Observer') }}</th>
                                     @endif
                                     <th class="px-3 py-2">{{ __('Problem') }}</th>
-                                    <th class="px-3 py-2"></th>
+                                    <th class="px-3 py-2"><span class="sr-only">{{ __("Actions") }}</span></th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-800">

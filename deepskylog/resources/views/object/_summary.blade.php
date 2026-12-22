@@ -65,7 +65,7 @@
         <div class="flex items-center gap-0">
             <span class="text-gray-400">{{ __('Object type') }}</span>
             <span class="text-white font-medium ml-2">
-                {{ $session->source_type ?? __('Unknown') }}
+                {{ \App\Models\DeepskyType::label($session->source_type ?? '') ?: __('Unknown') }}
                 @if (!empty($session->feature_type))
                     <span class="text-gray-400">&nbsp;(</span>
                     <span

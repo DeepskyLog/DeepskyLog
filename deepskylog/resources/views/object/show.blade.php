@@ -18,14 +18,14 @@
            Switched from max-w-7xl to max-w-screen-xl which uses more of the viewport on large screens. -->
         <!-- wider container: default to screen-xl, but use an even wider max at xl and above -->
         <!-- Allow full width at xl so the main area can expand; keep comfortable padding -->
-        <div class="mx-auto max-w-screen-xl xl:max-w-full bg-gray-900 px-6 py-6 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-screen-xl xl:max-w-full bg-gray-900 py-6 sm:px-6 lg:px-8">
 
             <header class="mb-6">
                 @php
                     $objSlugTop =
                         $canonicalSlug ?? ($session->slug ?? \Illuminate\Support\Str::slug($session->name ?? ''));
                 @endphp
-                <div class="flex items-center gap-4">
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                     <h1 class="text-3xl font-extrabold">
                         <a href="{{ route('object.show', ['slug' => $objSlugTop]) }}"
                             class="hover:underline">{{ html_entity_decode($session->name ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8') }}</a>
@@ -102,7 +102,7 @@
                     <div>
                         <div class="flex items-center gap-0">
                             <span class="text-gray-400">{{ __('Object type') }}</span>
-                            <span class="text-white font-medium ml-2">{{ $session->source_type ?? __('Unknown') }}</span>
+                            <span class="text-white font-medium ml-2">{{ \App\Models\DeepskyType::label($session->source_type ?? '') ?: __('Unknown') }}</span>
                         </div>
 
                         <div class="mt-1 space-y-0">
@@ -823,7 +823,7 @@ try {
                                         @endphp
                                         <div class="flex items-center gap-3 mb-3">
                                             <label class="text-sm text-gray-300">{{ __('Radius:') }}</label>
-                                            <select id="nearby-radius-select"
+                                            <select id="nearby-radius-select" aria-label="{{ __('Radius:') }}"
                                                 onchange="nearbyRadiusChanged(this.value)"
                                                 class="text-sm rounded bg-gray-700 text-gray-100 p-1 border-gray-600"
                                                 style="background-color: #374151; color: #f3f4f6;">
@@ -1306,7 +1306,7 @@ try {
 
                         <aside class="w-full xl:col-span-2 xl:w-auto lg:flex-none lg:max-w-[420px] space-y-4">
                             <div class="bg-gray-800 p-3 rounded shadow text-gray-100">
-                                <h4 class="font-semibold mb-2 text-white">{{ __('Quick links') }}</h4>
+                                <h2 class="font-semibold mb-2 text-white">{{ __('Quick links') }}</h2>
                                 <ul class="space-y-2 text-sm">
                                         @auth
                                         <li>
@@ -1385,7 +1385,7 @@ try {
 
                                         {{-- Active observing list toggle (add/remove current object) --}}
                                         @if (!empty($session->name))
-                                            @livewire('observing-list-toggle', ['objectName' => $session->name], key('ol-toggle-main-' . $session->name))
+                                            <li>@livewire('observing-list-toggle', ['objectName' => $session->name], key('ol-toggle-main-' . $session->name))</li>
                                         @endif
                                     @endauth
                                     @php
@@ -1508,7 +1508,7 @@ try {
                                     !empty($session->decl) &&
                                     ($session->source_type_raw ?? '') !== 'planet' && ($session->source_type_raw ?? '') !== 'comet')
                                 <div class="mt-4 bg-gray-800 p-3 rounded shadow text-gray-100">
-                                    <h4 class="font-semibold mb-2 text-white">{{ __('Sky preview') }}</h4>
+                                    <h2 class="font-semibold mb-2 text-white">{{ __('Sky preview') }}</h2>
                                     {{-- Altitude graph (from astronomy library) shown above Aladin preview when available --}}
                                     {{-- altitude graph moved to main display (under Optimum detection magnification) --}}
                                     @php
@@ -1564,7 +1564,7 @@ try {
                                                 <!-- Selected labels removed per UI preference -->
                                                 <div class="mt-2">
                                                     <button id="aladin-save-btn" type="button"
-                                                        class="inline-flex items-center justify-center text-sm font-medium px-3 py-1.5 rounded-md bg-green-600 text-white hover:bg-green-700 active:opacity-90 focus:outline-none focus:ring-2 focus:ring-green-400 transition">
+                                                        class="inline-flex items-center justify-center text-sm font-medium px-3 py-1.5 rounded-md bg-green-700 text-white hover:bg-green-800 active:opacity-90 focus:outline-none focus:ring-2 focus:ring-green-400 transition">
                                                         {{ __('Save') }}
                                                     </button>
                                                 </div>

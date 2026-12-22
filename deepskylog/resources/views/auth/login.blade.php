@@ -1,4 +1,6 @@
 <x-app-layout>
+    <x-slot name="title">{{ __('Log in') }}</x-slot>
+    <h1 class="sr-only">{{ __('Log in') }}</h1>
     <x-authentication-card>
         <x-slot name="logo">
             <x-authentication-card-logo />
@@ -7,7 +9,7 @@
         <x-validation-errors class="mb-4" />
 
         @if (session("status"))
-            <div class="mb-4 text-sm font-medium text-green-600">
+            <div class="mb-4 text-sm font-medium text-green-500">
                 {{ session("status") }}
             </div>
         @endif

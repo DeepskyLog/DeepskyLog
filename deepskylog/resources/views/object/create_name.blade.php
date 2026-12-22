@@ -28,7 +28,7 @@
             @else
                 <label class="block text-sm font-medium text-gray-400 mb-1">{{ __('Catalog') }}</label>
             @endif
-            <select name="catalog"
+            <select name="catalog" aria-label="{{ __('Catalog') }}"
                     class="block w-full rounded border border-gray-600 bg-gray-900 text-gray-100 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <option value="">-- {{ __('Select catalog') }} --</option>
                 @foreach($catalogs as $code)
@@ -70,7 +70,7 @@
         </div>
         @endif
 
-        <div class="flex gap-3 mt-2">
+        <div class="flex flex-wrap gap-3 mt-2">
             <button type="submit"
                     class="inline-flex items-center gap-2 bg-green-700 text-white px-5 py-2 rounded hover:bg-green-600 font-medium">
                 {{ __('Check the name') }}

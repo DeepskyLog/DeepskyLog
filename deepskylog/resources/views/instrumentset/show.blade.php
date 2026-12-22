@@ -15,11 +15,11 @@
             </div>
 
             <div class="col-span-2">
-                <h4 class="font-bold text-xl">{{ $set->name }}
+                <h1 class="font-bold text-xl">{{ $set->name }}
                     @if (!$set->active)
                         <div class="text-sm">{{ __("(Not active anymore)") }}</div>
                     @endif
-                </h4>
+                </h1>
 
                 <br/>
 

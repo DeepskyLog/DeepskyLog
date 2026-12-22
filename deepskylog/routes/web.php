@@ -1208,3 +1208,7 @@ Route::get('/sitemap.xml', function () {
 
     return Response::make($xml, 200, ['Content-Type' => 'application/xml']);
 })->name('sitemap');
+
+// A page that does not exist: through the web middleware, so that the 404 page knows the observer
+// and their language. Not for files (/wp-login.php, a missing image): scanners would each get a session.
+Route::fallback(fn () => abort(404))->where('fallbackPlaceholder', '(?!\.)(?!.*/\.)(?!.*\.[A-Za-z0-9]{2,5}$).*');

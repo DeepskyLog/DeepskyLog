@@ -117,7 +117,7 @@
             <form method="POST" action="{{ route("clubs.challenges.destroy", [$club, $challenge]) }}" class="mt-6">
                 @csrf
                 @method ("DELETE")
-                <button type="submit" class="rounded bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-600" onclick="return confirm({{ \Illuminate\Support\Js::from(__("Delete this challenge?")) }})">
+                <button type="submit" class="rounded bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-700" onclick="return confirm({{ \Illuminate\Support\Js::from(__("Delete this challenge?")) }})">
                     {{ __("Delete the challenge") }}
                 </button>
             </form>

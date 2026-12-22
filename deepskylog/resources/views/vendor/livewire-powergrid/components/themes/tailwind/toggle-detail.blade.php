@@ -18,7 +18,7 @@
     data-row-id="{{ $rowId }}"
     class="{{ theme('table.layout.td') }}"
 >
-    <div class="flex cursor-pointer items-center" x-on:click="toggleDetail()">
+    <button type="button" class="flex cursor-pointer items-center" x-on:click="toggleDetail()" aria-label="{{ __('Details') }}" x-bind:aria-expanded="isOpen().toString()">
         <div x-show="loading" x-cloak>
             <x-livewire-powergrid::icons.loading
                 class="size-4 animate-spin text-zinc-300 dark:text-zinc-400"
@@ -36,5 +36,5 @@
                 </div>
             @endunless
         </div>
-    </div>
+    </button>
 </td>

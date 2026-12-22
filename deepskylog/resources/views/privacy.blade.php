@@ -3,9 +3,9 @@
         <div
             class="max-w-screen mx-auto bg-gray-900 px-2 py-10 sm:px-6 lg:px-8"
         >
-            <h2 class="text-xl font-semibold leading-tight">
+            <h1 class="text-xl font-semibold leading-tight">
                 {{ __("DeepskyLog Privacy Policy") }}
-            </h2>
+            </h1>
             <br />
 
             {{ __("The majority of information on this site can be accessed without providing any personal information.") }}
@@ -16,7 +16,7 @@
             {!! __("The user has the right at any time, at no cost and upon request, to prohibit the use of his information for the purpose of direct communication.") !!}
 
             {{ __("Your personal information is never passed on to third parties.") }}
-            {!! sprintf(__("You can download all data of your account at any time with %sDownload all my data%s on your profile page: your observations with their drawings, sessions, equipment, locations, observing lists, messages, goals and settings, in one zip file."), "<a class='text-blue-400 hover:underline' href='" . route("profile.show") . "'>", "</a>") !!}
+            {!! sprintf(__("You can download all data of your account at any time with %sDownload all my data%s on your profile page: your observations with their drawings, sessions, equipment, locations, observing lists, messages, goals and settings, in one zip file."), "<a class='text-blue-400 underline underline-offset-2' href='" . route("profile.show") . "'>", "</a>") !!}
             <br />
             <br />
 

@@ -83,7 +83,7 @@ final class FilterTable extends PowerGridComponent
             ->add('active')
             ->add('active_label', fn ($filter) => $filter->active ? 'Yes' : 'No')
             ->add('factor')
-            ->add('created_at_formatted', fn ($dish) => Carbon::parse($dish->created_at)->format('M j, Y'));
+            ->add('created_at_formatted', fn ($dish) => Carbon::parse($dish->created_at)->translatedFormat('j M Y'));
     }
 
     public function columns(): array
@@ -93,12 +93,12 @@ final class FilterTable extends PowerGridComponent
                 ->searchable()
                 ->sortUsing($this->sortEmptyLast('filter_makes.name')),
 
-            Column::make('Name', 'name_link', 'name')
+            Column::make(__('Name'), 'name_link', 'name')
                 ->visibleInExport(false)
                 ->sortable(),
 
             // Hidden in the grid, but included in the exported file
-            Column::make('Name', 'name')
+            Column::make(__('Name'), 'name')
                 ->searchable()
                 ->hidden()
                 ->visibleInExport(true),
@@ -117,18 +117,18 @@ final class FilterTable extends PowerGridComponent
                 ->toggleable(hasPermission: true, trueLabel: 'Yes', falseLabel: 'No')
                 ->sortable(),
 
-            Column::make('Wratten', 'wratten')
+            Column::make(__('Wratten'), 'wratten')
                 ->sortUsing($this->sortEmptyLast('filters.wratten'))
                 ->searchable(),
 
-            Column::make('Schott', 'schott')
+            Column::make(__('Schott'), 'schott')
                 ->sortUsing($this->sortEmptyLast('filters.schott'))
                 ->searchable(),
 
             Column::make(__('# obs'), 'observations')
                 ->sortable(),
 
-            Column::action('Action'),
+            Column::action(__('Action')),
         ];
     }
 

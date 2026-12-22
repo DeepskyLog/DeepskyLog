@@ -165,7 +165,7 @@
                 )
             }}
         </h2>
-        <div class="overflow-x-auto">
+        <div class="relative overflow-x-auto">
             <table class="w-full text-left text-sm text-gray-300">
                 <thead class="text-gray-400">
                     <tr>
@@ -190,7 +190,7 @@
                                 )
                             }}
                         </th>
-                        <th class="py-2 font-normal"></th>
+                        <th class="py-2 font-normal"><span class="sr-only">{{ __("Actions") }}</span></th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-700">

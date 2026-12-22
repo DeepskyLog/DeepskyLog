@@ -254,13 +254,13 @@ $decStr =
             @php $graphsElsewhere = in_array(strtolower(trim((string) ($sourceTypeRaw ?? ''))), ['moon', 'comet'], true); @endphp
             @if (!empty($e['altitude_graph']) && !$graphsElsewhere)
                 <tr>
-                    <td colspan="2" class="pt-3">{!! $e['altitude_graph'] !!}</td>
+                    <td colspan="2" class="pt-3">{!! str_replace('<img ', '<img alt="' . e(__('Altitude during the night')) . '" ', $e['altitude_graph']) !!}</td>
                 </tr>
             @endif
 
             @if (!empty($e['year_graph']) && !$graphsElsewhere)
                 <tr>
-                    <td colspan="2" class="pt-2">{!! $e['year_graph'] !!}</td>
+                    <td colspan="2" class="pt-2">{!! str_replace('<img ', '<img alt="' . e(__('Altitude during the year')) . '" ', $e['year_graph']) !!}</td>
                 </tr>
             @endif
         @endauth
@@ -293,7 +293,7 @@ $decStr =
                 <td colspan="2" class="pr-4 font-medium pt-4">{{ __('Magnitude during the year') }}</td>
             </tr>
             <tr>
-                <td colspan="2" class="pt-2">{!! $e['year_magnitude_graph'] !!}</td>
+                <td colspan="2" class="pt-2">{!! str_replace('<img ', '<img alt="' . e(__('Magnitude during the year')) . '" ', $e['year_magnitude_graph']) !!}</td>
             </tr>
         @endif
         @if ($isPlanetLocal && !empty($e['year_diameter_graph']))
@@ -301,7 +301,7 @@ $decStr =
                 <td colspan="2" class="pr-4 font-medium pt-4">{{ __('Diameter during the year') }}</td>
             </tr>
             <tr>
-                <td colspan="2" class="pt-2">{!! $e['year_diameter_graph'] !!}</td>
+                <td colspan="2" class="pt-2">{!! str_replace('<img ', '<img alt="' . e(__('Diameter during the year')) . '" ', $e['year_diameter_graph']) !!}</td>
             </tr>
         @endif
     @endif

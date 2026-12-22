@@ -2,13 +2,13 @@
     <div>
         <div class="max-w-screen mx-auto bg-gray-900 px-2 py-10 sm:px-6 lg:px-8">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-xl font-semibold leading-tight">
+                <h1 class="text-xl font-semibold leading-tight">
                     @if ($user == '')
                         {{ __('Comet sketches') }}
                     @else
                         {{ __('Comet sketches of ' . $user->name) }}
                     @endif
-                </h2>
+                </h1>
                 {{-- Only show the deep-sky sketches button for the global page or a real user. --}}
                 @if ($user == '' || (is_object($user) && isset($user->username) && $user->username))
                     @if ($user == '')

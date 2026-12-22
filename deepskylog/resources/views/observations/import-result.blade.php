@@ -42,7 +42,7 @@
                                     <li class="text-sm text-blue-300">{{ $name }}</li>
                                 @endforeach
                                 @if (count($result->unusedDrawings) > 50)
-                                    <li class="text-sm text-blue-500">{{ __('and :count more', ['count' => count($result->unusedDrawings) - 50]) }}</li>
+                                    <li class="text-sm text-blue-400">{{ __('and :count more', ['count' => count($result->unusedDrawings) - 50]) }}</li>
                                 @endif
                             </ul>
                         @endif
@@ -78,7 +78,7 @@
                                 <li class="text-sm text-blue-300">
                                     <a href="{{ route('session.show', [$userSlug, $session['slug']]) }}" class="underline hover:text-white">{{ html_entity_decode($session['name'], ENT_QUOTES | ENT_HTML5, 'UTF-8') }}</a>
                                     @unless ($session['new'])
-                                        <span class="text-blue-500">({{ __('updated') }})</span>
+                                        <span class="text-blue-400">({{ __('updated') }})</span>
                                     @endunless
                                 </li>
                             @endforeach
@@ -104,7 +104,7 @@
 
                         @if (count($result->newLocations) > 0)
                             <div class="mb-2">
-                                <span class="text-xs font-semibold uppercase tracking-wide text-blue-500">{{ __('Locations') }}</span>
+                                <span class="text-xs font-semibold uppercase tracking-wide text-blue-400">{{ __('Locations') }}</span>
                                 <ul class="mt-1 space-y-0.5">
                                     @foreach ($result->newLocations as $name => $slug)
                                         <li class="text-sm text-blue-300">
@@ -117,7 +117,7 @@
 
                         @if (count($result->newInstruments) > 0)
                             <div class="mb-2">
-                                <span class="text-xs font-semibold uppercase tracking-wide text-blue-500">{{ __('Instruments') }}</span>
+                                <span class="text-xs font-semibold uppercase tracking-wide text-blue-400">{{ __('Instruments') }}</span>
                                 <ul class="mt-1 space-y-0.5">
                                     @foreach ($result->newInstruments as $name => $slug)
                                         <li class="text-sm text-blue-300">
@@ -130,7 +130,7 @@
 
                         @if (count($result->newEyepieces) > 0)
                             <div class="mb-2">
-                                <span class="text-xs font-semibold uppercase tracking-wide text-blue-500">{{ __('Eyepieces') }}</span>
+                                <span class="text-xs font-semibold uppercase tracking-wide text-blue-400">{{ __('Eyepieces') }}</span>
                                 <ul class="mt-1 space-y-0.5">
                                     @foreach ($result->newEyepieces as $name => $slug)
                                         <li class="text-sm text-blue-300">
@@ -143,7 +143,7 @@
 
                         @if (count($result->newFilters) > 0)
                             <div class="mb-2">
-                                <span class="text-xs font-semibold uppercase tracking-wide text-blue-500">{{ __('Filters') }}</span>
+                                <span class="text-xs font-semibold uppercase tracking-wide text-blue-400">{{ __('Filters') }}</span>
                                 <ul class="mt-1 space-y-0.5">
                                     @foreach ($result->newFilters as $name => $slug)
                                         <li class="text-sm text-blue-300">
@@ -156,7 +156,7 @@
 
                         @if (count($result->newLenses) > 0)
                             <div class="mb-2">
-                                <span class="text-xs font-semibold uppercase tracking-wide text-blue-500">{{ __('Lenses / Barlows') }}</span>
+                                <span class="text-xs font-semibold uppercase tracking-wide text-blue-400">{{ __('Lenses / Barlows') }}</span>
                                 <ul class="mt-1 space-y-0.5">
                                     @foreach ($result->newLenses as $name => $slug)
                                         <li class="text-sm text-blue-300">

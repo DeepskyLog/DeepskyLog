@@ -53,7 +53,7 @@ class MoonDiskRenderer
             }
         }
 
-        $svg = sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %1$d" class="h-auto w-full max-w-md" role="img">', $this->size);
+        $svg = sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %1$d" class="h-auto w-full max-w-md" role="img" aria-label="%2$s">', $this->size, e(__('Moon')));
         $svg .= sprintf('<defs><clipPath id="%s-disk"><circle cx="%.1f" cy="%.1f" r="%.1f"/></clipPath><clipPath id="%s-lit"><polygon points="%s"/></clipPath></defs>', $id, $c, $c, $r, $id, $lit);
         $svg .= sprintf('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="#111827" stroke="#4b5563" stroke-width="1"/>', $c, $c, $r);
         // the night side in earthshine
