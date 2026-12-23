@@ -17,7 +17,7 @@ use Laravel\Mcp\ResponseFactory;
 
 /**
  * What the tools on a calculation of the queue share (GetNextForYou,
- * GetObjectsToRevisit, GetEquipmentGain): the result of NextForYou,
+ * GetObjectsToRevisit, GetEquipmentGain, GetEyepieceGaps): the result of NextForYou,
  * RevisitObjects or EquipmentGain, which their pages poll for. A tool queues
  * a missing one, waits for it a moment, and else answers that it is still
  * calculating, so the assistant calls the tool again.

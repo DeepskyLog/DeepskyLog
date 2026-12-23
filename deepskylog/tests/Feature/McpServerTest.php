@@ -8,6 +8,7 @@ use App\Mcp\Tools\FindBestSite;
 use App\Mcp\Tools\FindObjects;
 use App\Mcp\Tools\GetCatalogProgress;
 use App\Mcp\Tools\GetEquipmentGain;
+use App\Mcp\Tools\GetEyepieceGaps;
 use App\Mcp\Tools\GetMyProfile;
 use App\Mcp\Tools\GetMyStatistics;
 use App\Mcp\Tools\GetNextForYou;
@@ -1218,6 +1219,60 @@ it('tells what equipment the observer has or thinks of buying would add', functi
     ] as $arguments) {
         DeepskyLogServer::tool(GetEquipmentGain::class, $arguments)->assertHasErrors();
     }
+});
+
+it('finds the eyepieces a telescope is missing', function () {
+    [$user, $small] = mcpEquippedObserver();
+    mcpObject('Tst 1', 'GALXY', ['mag' => 8.0, 'diam1' => 300, 'diam2' => 300]);
+    Sanctum::actingAs($user, ['read']);
+
+    // 480 mm f/6 with 32 and 10 mm: 15x (4.0 degrees, a wide 2" eyepiece gives 5.1) and 48x
+    $gaps = mcpContent(GetEyepieceGaps::class, ['instrument_id' => $small->id]);
+    expect(array_column($gaps['ladder'], 'magnification'))->toBe([15, 48])
+        ->and($gaps['ladder'][0]['given_by'])->toBe(['32 mm'])
+        ->and(array_column($gaps['gaps'], 'kind'))->toBe(['low', 'between', 'between', 'high'])
+        ->and($gaps['gaps'][0])->toMatchArray(['widest_field_deg' => 4.0, 'lowest_magnification' => 15])
+        ->and($gaps['gaps'][1])->toMatchArray(['from_magnification' => 15, 'to_magnification' => 48])
+        ->and($gaps['highest_useful_magnification'])->toBe(114)
+        ->and($gaps)->not->toHaveKey('note');
+    foreach ($gaps['gaps'] as $gap) {
+        foreach ($gap['suggested_eyepieces'] as $eyepiece) {
+            expect($eyepiece)->toHaveKeys(['focal_length_mm', 'magnification', 'exit_pupil_mm', 'true_field_deg', 'new_objects'])
+                ->and($eyepiece['url'])->toContain('what-if-eyepiece?focal_length=');
+        }
+    }
+
+    // only the eyepieces of a set
+    $set = InstrumentSetFactory::new()->create(['user_id' => $user->id, 'name' => 'Travel kit']);
+    $set->eyepieces()->attach(App\Models\Eyepiece::where('user_id', $user->id)->where('focal_length_mm', 32)->value('id'));
+    $travel = mcpContent(GetEyepieceGaps::class, ['instrument_id' => $small->id, 'instrument_set_id' => $set->id]);
+    expect($travel['instrument_set'])->toBe('Travel kit')
+        ->and(array_column($travel['ladder'], 'magnification'))->toBe([15]);
+
+    $other    = mcpObserver();
+    $otherSet = InstrumentSetFactory::new()->create(['user_id' => $other->id, 'name' => 'Not mine']);
+    $small->forceFill(['fixedMagnification' => 10])->save();
+    foreach ([
+        ['instrument_id' => $small->id],
+        ['instrument_id' => $other->stdtelescope],
+        ['instrument_set_id' => $otherSet->id],
+        ['location_id' => $other->stdlocation],
+    ] as $arguments) {
+        DeepskyLogServer::tool(GetEyepieceGaps::class, $arguments)->assertHasErrors();
+    }
+});
+
+it('gives the eyepiece gaps while their objects are still being counted', function () {
+    [$user, $small] = mcpEquippedObserver();
+    Sanctum::actingAs($user, ['read']);
+    // no calculations left this hour: the gaps come without numbers
+    foreach (range(1, App\Mcp\Support\McpSuggestions::MAX_PER_HOUR) as $i) {
+        RateLimiter::hit('mcp-calculations:' . $user->id, 3600);
+    }
+    $gaps = mcpContent(GetEyepieceGaps::class, ['instrument_id' => $small->id]);
+    expect($gaps['gaps'])->not->toBeEmpty()
+        ->and($gaps['gaps'][0]['suggested_eyepieces'][0])->not->toHaveKey('new_objects')
+        ->and($gaps['note'])->toContain('could not be counted');
 });
 
 it('says when a result is still being calculated, and limits the calculations', function () {

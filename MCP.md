@@ -42,7 +42,7 @@ claude mcp add --transport http --scope user deepskylog \
 
 `--scope user` makes DeepskyLog available in every project. Leave it out to
 add it to the current project only. Check the connection with `/mcp` inside
-Claude Code: `deepskylog` should be listed as connected, with 21 tools, or 27
+Claude Code: `deepskylog` should be listed as connected, with 22 tools, or 28
 with a write token.
 
 ### Claude Desktop
@@ -163,6 +163,10 @@ Galaxy`, `Sigma 2816`, `NGC891`.
   the most observed ones you haven't seen)*
 - "Compare 10x50 and 20x80 binoculars for my dark site."
 - "Would a 6 mm 100° eyepiece add anything to my Dobsonian?"
+- "Which eyepiece am I missing for my 10-inch?" *(get-eyepiece-gaps: the
+  magnifications your eyepieces give, the gaps between them and the focal
+  lengths that fill them)*
+- "And with only the eyepieces of my travel kit?"
 
 DeepskyLog calculates these the first time you ask, which takes a few seconds
 to a minute; Claude asks again by itself. You can start 30 new calculations an

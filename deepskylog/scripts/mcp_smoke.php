@@ -66,6 +66,7 @@ $calls = [
     ['get-equipment-gain', ['planned_telescope' => ['aperture_mm' => 508, 'focal_length_mm' => 2000]]],
     ['get-equipment-gain', ['planned_binoculars' => ['aperture_mm' => 80, 'magnification' => 20], 'well_placed_month' => 8]],
     ['get-equipment-gain', ['planned_eyepiece' => ['focal_length_mm' => 6, 'apparent_field_deg' => 100]]],
+    ['get-eyepiece-gaps', []],
     ['get-night-forecast', []],
     ['find-best-site', []],
     ['list-sky-events', []],
