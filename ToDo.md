@@ -6,7 +6,7 @@
   - [ ] Only needs PHP 8.4 -> Ubuntu 26.04 LTS.
   - [ ] With PHP 8.4: raise `config.platform.php` in `composer.json` and update openspout to 5.16.1 or later (security advisory GHSA-84qc-g7hh-cwgg, only in reading spreadsheets, which DeepskyLog does not do). Until then a full `composer update` needs `--no-security-blocking`, followed by `composer audit`.
 - [ ] On real server:
-  - [ ] MCP server fixes, the find-objects, find-best-site, get-solar-system-object and list-sky-events tools, the tools that edit and plan lists and the plan-a-night skill (23 December 2026): in `/mnt/bigdisk/var/www/test.deepskylog.org/deepskylog`: `git pull && umask 002 && php artisan optimize`.
+  - [ ] MCP server fixes, the find-objects, find-best-site, get-solar-system-object and list-sky-events tools, the filters, months and finding notes of get-object, the tools that edit and plan lists and the plan-a-night skill (23 December 2026): in `/mnt/bigdisk/var/www/test.deepskylog.org/deepskylog`: `git pull && umask 002 && php artisan optimize`.
   - [ ] Faster observer and object pages (23 December 2026): in the same folder: `git pull && php artisan migrate && umask 002 && php artisan optimize && php artisan queue:restart`. The migration adds an index on `observations` (eyepiece_id, observed_on).
   - [ ] When the site moves to `www.deepskylog.org`: change the address in `MCP.md`.
 - [ ] Release new version of pyDeepskyLog

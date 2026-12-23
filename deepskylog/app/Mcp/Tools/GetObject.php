@@ -4,12 +4,17 @@ namespace App\Mcp\Tools;
 
 use App\Mcp\Support\McpData;
 use App\Models\DeepskyObject;
+use App\Models\ObjectFindingNote;
 use App\Services\AlsoSeenObjects;
 use App\Services\ContrastReserveCalculator;
 use App\Services\DoubleStarResolvability;
 use App\Services\DreyerDescription;
+use App\Services\FilterAdvice;
 use App\Services\ObservingListItemNameResolver;
+use App\Services\SeasonalVisibility;
 use App\Services\StruveSigmaNames;
+use App\Support\EphemerisDate;
+use Carbon\Carbon;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
 use Laravel\Mcp\Request;
@@ -19,10 +24,13 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[Description('Everything about one deep-sky object: type, position, magnitude, size, alternative names, its description in plain words, how often it was observed in DeepskyLog, the observer\'s own observations of it, how well the observer\'s telescope shows it from their location (contrast reserve and best magnification, or for a double star whether it is split), and the objects observers who saw it also saw. Uses the standard telescope and location unless other ids are given.')]
+#[Description('Everything about one deep-sky object: type, position, magnitude, size, alternative names, its description in plain words, how often it was observed in DeepskyLog, the observer\'s own observations of it, how well the observer\'s telescope shows it from their location (contrast reserve and best magnification, or for a double star whether it is split), which of the observer\'s nebula filters help on it, the months it is well placed, tips of other observers on how to find it, and the objects observers who saw it also saw. Uses the standard telescope and location unless other ids are given.')]
 #[IsReadOnly]
 class GetObject extends Tool
 {
+    /** The most liked finding notes given. */
+    private const FINDING_NOTES = 5;
+
     public function handle(Request $request): Response|ResponseFactory
     {
         $validated = $request->validate([
@@ -53,8 +61,8 @@ class GetObject extends Tool
             'dec'                   => $object->formattedDec(),
             'magnitude'             => $magnitude,
             'magnitude_is_estimate' => $object->hasEstimatedMagnitude() ? true : null,
-            'companion_magnitude'   => $isDouble   && is_numeric($object->subr) && $object->subr                      < 99 ? round((float) $object->subr, 2) : null,
-            'surface_brightness'    => ! $isDouble && is_numeric($object->subr) && $object->subr > 0 && $object->subr < 99 ? round((float) $object->subr, 2) : null,
+            'companion_magnitude'   => $isDouble   && is_numeric($object->subr) && $object->subr                        < 99 ? round((float) $object->subr, 2) : null,
+            'surface_brightness'    => ! $isDouble && is_numeric($object->subr) && $object->subr   > 0 && $object->subr < 99 ? round((float) $object->subr, 2) : null,
             'separation_arcsec'     => $isDouble   && is_numeric($object->diam1) && $object->diam1 > 0 ? round((float) $object->diam1, 1) : null,
             'size_arcmin'           => $isDouble ? null : McpData::size($object->diam1, $object->diam2),
             'position_angle'        => is_numeric($object->pa) && $object->pa >= 0 && $object->pa < 360 ? (int) $object->pa : null,
@@ -78,6 +86,28 @@ class GetObject extends Tool
         $result['visibility'] = $instrument && $location
             ? $this->visibility($object, $instrument, $location, $user)
             : 'The observer has no standard telescope or location; pass instrument_id and location_id.';
+
+        if ($location !== null && $location->hasValidCoordinates() && is_numeric($object->ra) && is_numeric($object->decl)) {
+            $timezone                     = EphemerisDate::timezone($location);
+            $today                        = Carbon::now($timezone);
+            $result['well_placed_months'] = array_map(
+                fn (int $month) => Carbon::create(2000, $month, 1)->format('F'),
+                SeasonalVisibility::for($location, $today->year, $today->month, $timezone)->wellPlacedMonths((float) $object->ra * 15.0, (float) $object->decl)
+            );
+        }
+
+        $notes = ObjectFindingNote::forObject($object->name, $user);
+        $total = $notes->count();
+        if ($total > 0) {
+            $result['finding_notes'] = [
+                'count'      => $total,
+                'most_liked' => $notes->limit(self::FINDING_NOTES)->get()->map(fn (ObjectFindingNote $note) => [
+                    'text'  => $note->text,
+                    'by'    => McpData::plain($note->user?->name) ?: null,
+                    'likes' => $note->likes_count,
+                ])->all(),
+            ];
+        }
 
         $alsoSeen = AlsoSeenObjects::forObject($object->name, 8);
         if ($alsoSeen !== []) {
@@ -154,6 +184,39 @@ class GetObject extends Tool
             'best_magnification' => $calc['magnification'],
             'best_eyepieces'     => array_map(fn ($eyepiece) => McpData::plain($eyepiece->fullName()), $calc['eyepieces']) ?: null,
             'note'               => $calc['category'] === 'not_visible' && $altitude !== null && $altitude <= 0 ? 'The object never rises at this location.' : null,
+            'filters'            => $calc['contrast_reserve']                        !== null ? $this->filters($object, $target, $instrument, $location, $user, $lensFactor, $altitude) : null,
+        ];
+    }
+
+    /**
+     * What the observer's nebula filters do for the object, best first, as on
+     * the object page.
+     *
+     * @return array{note: string, advice?: list<array<string, mixed>>}
+     */
+    private function filters(DeepskyObject $object, $target, $instrument, $location, $user, float $lensFactor, ?float $altitude): array
+    {
+        if (FilterAdvice::spectrum($object->type, $object->name) === null) {
+            return ['note' => 'No nebula filter helps: this type of object does not shine in emission lines.'];
+        }
+        $advice = FilterAdvice::present(FilterAdvice::forObject($target, $object->type, $object->name, $instrument, $location, $user, $lensFactor, $altitude));
+        if ($advice === []) {
+            return ['note' => 'An emission nebula, on which a nebula filter can help, but the observer has no active nebula filter in DeepskyLog.'];
+        }
+
+        return [
+            'note'   => 'gain is the change of the contrast reserve against the best magnification without a filter (negative: worse), estimated from the typical passband of each kind of filter.',
+            'advice' => array_map(fn (array $row) => [
+                'filter'              => $row['name'],
+                'kind'                => $row['kind'],
+                'gain'                => $row['gain'],
+                'contrast_reserve'    => $row['contrast_reserve'],
+                'category'            => $row['category'],
+                'magnification'       => $row['magnification'],
+                'eyepieces'           => $row['eyepieces'],
+                'exit_pupil_mm'       => $row['exit_pupil'],
+                'ideal_exit_pupil_mm' => $row['ideal_exit_pupil'],
+            ], $advice),
         ];
     }
 

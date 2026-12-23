@@ -123,6 +123,11 @@ uses your standard telescope.
 - "Large nebulae over half a degree that are well placed in August."
 - "Can my 8-inch split STF 2382?" *(get-object: for a double star, whether
   your telescope splits it)*
+- "Does my O-III filter help on the Veil?" *(get-object: for an emission
+  nebula, how much each of your nebula filters gains)*
+- "How do I find M 97? Any tips from other observers?" *(get-object: the
+  finding notes on the object page)*
+- "In which months can I see NGC 7331 best from home?"
 - "What does Dreyer's description of NGC 891 mean in plain words?"
 - "Observers who saw Stephan's Quintet, what else did they see?"
 

@@ -25,6 +25,7 @@ use App\Mcp\Tools\SearchObjects;
 use App\Mcp\Tools\UpdateObservation;
 use App\Mcp\Tools\UpdateObservingList;
 use App\Models\NewsItem;
+use App\Models\ObjectFindingNote;
 use App\Models\Observation;
 use App\Models\ObservingList;
 use App\Models\User;
@@ -210,6 +211,34 @@ it('describes an object with the observer\'s observations and contrast reserve',
         ->where('visibility.instrument', fn ($name) => str_contains($name, 'Dob'))
         ->where('visibility.contrast_reserve', fn ($reserve) => is_numeric($reserve))
         ->etc());
+});
+
+it('tells which filters help on an object, when it is well placed and how to find it', function () {
+    mcpObject('M 65');
+    mcpObject('Tst 1', 'PLNNB', ['mag' => 11.0, 'diam1' => 200.0, 'diam2' => 200.0]);
+    $user = mcpObserver();
+    Sanctum::actingAs($user, ['read']);
+
+    $nebula = mcpContent(GetObject::class, ['name' => 'Tst 1']);
+    expect($nebula['visibility']['filters']['note'])->toContain('no active nebula filter')
+        ->and($nebula)->not->toHaveKey('finding_notes')
+        ->and($nebula['well_placed_months'])->toContain('March')->not->toContain('September');
+
+    Database\Factories\FilterFactory::new()->create(['user_id' => $user->id, 'observer' => $user->username, 'name' => 'Lumicon O-III', 'active' => 1]);
+    // not another observer's filter
+    Database\Factories\FilterFactory::new()->create(['user_id' => User::factory()->create()->id, 'observer' => 'someone', 'name' => 'UHC', 'active' => 1]);
+    ObjectFindingNote::add($user, 'Tst 1', 'Hop from Denebola');
+    $liked = ObjectFindingNote::add(User::factory()->create(), 'Tst 1', 'Blink it with the O-III');
+    $liked->toggleLike($user);
+
+    $nebula = mcpContent(GetObject::class, ['name' => 'Tst 1']);
+    expect(array_column($nebula['visibility']['filters']['advice'], 'filter'))->toBe(['Lumicon O-III'])
+        ->and($nebula['visibility']['filters']['advice'][0]['gain'])->toBeGreaterThan(0)
+        ->and($nebula['finding_notes']['count'])->toBe(2)
+        ->and(array_column($nebula['finding_notes']['most_liked'], 'text'))->toBe(['Blink it with the O-III', 'Hop from Denebola']);
+
+    $galaxy = mcpContent(GetObject::class, ['name' => 'M 65'])['visibility']['filters'];
+    expect($galaxy)->toHaveKey('note')->not->toHaveKey('advice');
 });
 
 it('says when an object is unknown', function () {
@@ -923,8 +952,8 @@ function mcpForecast(): void
         $cover = round((float) $request['latitude'], 1) === 50.0 ? 0 : 100;
 
         return Http::response(['hourly' => [
-            'time'                 => $time, 'cloud_cover' => $hours($cover), 'cloud_cover_low' => $hours($cover), 'cloud_cover_mid' => $hours(0),
-            'cloud_cover_high'     => $hours(0), 'relative_humidity_2m' => $hours(70), 'wind_speed_10m' => $hours(10),
+            'time'             => $time, 'cloud_cover' => $hours($cover), 'cloud_cover_low' => $hours($cover), 'cloud_cover_mid' => $hours(0),
+            'cloud_cover_high' => $hours(0), 'relative_humidity_2m' => $hours(70), 'wind_speed_10m' => $hours(10),
         ]]);
     }]);
 }
@@ -934,7 +963,7 @@ it('ranks the observer\'s own sites for a night', function () {
     mcpForecast();
     $user = mcpObserver();
     $site = fn (User $owner, string $name, float $latitude) => LocationFactory::new()->create(['user_id' => $owner->id, 'observer' => $owner->username, 'name' => $name,
-        'latitude'                       => $latitude, 'longitude' => 5.0, 'skyBackground' => 21.5, 'timezone' => 'Europe/Brussels', 'active' => true]);
+        'latitude'                                                                                       => $latitude, 'longitude' => 5.0, 'skyBackground' => 21.5, 'timezone' => 'Europe/Brussels', 'active' => true]);
     $dark = $site($user, 'Ardennes', 50.0);
     $site(User::factory()->create(), 'Not mine', 50.0);
     $site($user, 'Provence', 43.9);
