@@ -5,6 +5,7 @@ namespace App\Charts;
 use App\Models\Observation;
 use App\Models\TargetType;
 use App\Models\User;
+use App\Support\ObserverPageCache;
 use Illuminate\Support\Facades\DB;
 use marineusde\LarapexCharts\Charts\PieChart as OriginalPieChart;
 
@@ -27,19 +28,18 @@ class ObjectTypesChart
      */
     public function build(User $user): OriginalPieChart
     {
-        $userWhere = function ($q) use ($user) {
-            $q->where('observations.observer_user_id', $user->id)
-                ->orWhere('observations.observer_username', $user->username);
-        };
-
         // Deepsky/double-star objects grouped by type — use normalized index join for accuracy
-        $deepskyRows = DB::table('observations')
+        $deepskyCounts = ObserverPageCache::remember($user, ObserverPageCache::OBJECT_TYPES, fn () => DB::table('observations')
             ->join('objects', 'observations.target_name_normalized', '=', 'objects.name_normalized')
-            ->where($userWhere)
+            ->where(function ($q) use ($user) {
+                $q->where('observations.observer_user_id', $user->id)
+                    ->orWhere('observations.observer_username', $user->username);
+            })
             ->where('observations.target_table', 'objects')
             ->select('objects.type', DB::raw('count(*) as count'))
             ->groupBy('objects.type')
-            ->get();
+            ->pluck('count', 'type')
+            ->all());
 
         // Preload all target type labels to avoid N+1
         $targetTypes = TargetType::all()->keyBy('id');
@@ -47,9 +47,9 @@ class ObjectTypesChart
         $observations = [];
         $names = [];
 
-        foreach ($deepskyRows as $row) {
-            $label = $targetTypes->get($row->type)?->type ?? $row->type;
-            $observations[] = (int) $row->count;
+        foreach ($deepskyCounts as $type => $count) {
+            $label = $targetTypes->get($type)?->type ?? $type;
+            $observations[] = (int) $count;
             $names[] = __($label);
         }
 

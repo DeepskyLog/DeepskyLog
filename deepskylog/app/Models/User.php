@@ -37,6 +37,9 @@ use LevelUp\Experience\Concerns\HasAchievements;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
+    /** Cache key of the number of observations of each observer, for the ranks. */
+    public const OBSERVATION_COUNTS_KEY = 'observers:observation_counts';
+
     use ClearsResponseCache;
     use GiveExperience;
     use HasAchievements;
@@ -856,10 +859,7 @@ class User extends Authenticatable implements MustVerifyEmail
             return 0;
         }
 
-        return 1 + DB::query()->fromSub(
-            self::observationCounts()->havingRaw('COUNT(*) > ?', [$own]),
-            'counts'
-        )->count();
+        return 1 + $this->observersWithMore(self::observationCountsByUsername(), $own);
     }
 
     /**
@@ -902,13 +902,11 @@ class User extends Authenticatable implements MustVerifyEmail
         $compatriots = array_flip(self::query()->where('country', $this->country)->pluck('username')->all());
 
         $own = Observation::where('observer_username', $this->username)->count();
-        $counts = self::observationCounts()->where('users.country', $this->country);
+        $counts = array_intersect_key(self::observationCountsByUsername(), $compatriots);
         $ranks = [
             'all' => [
-                'rank' => $own > 0
-                    ? 1 + DB::query()->fromSub((clone $counts)->havingRaw('COUNT(*) > ?', [$own]), 'counts')->count()
-                    : 0,
-                'observers' => DB::query()->fromSub($counts, 'counts')->count(),
+                'rank' => $own > 0 ? 1 + $this->observersWithMore($counts, $own) : 0,
+                'observers' => count($counts),
             ],
         ];
 
@@ -963,7 +961,37 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public static function rankedObserverCount(): int
     {
-        return DB::query()->fromSub(self::observationCounts(), 'counts')->count();
+        return count(self::observationCountsByUsername());
+    }
+
+    /**
+     * The number of observations of each observer, shared by the ranks of all
+     * observer pages: fresh for an hour, for a day after that counted again
+     * after the response, and forgotten when an observation is saved or
+     * deleted (Observation::forgetObserverStats()).
+     *
+     * @return array<array-key, int>
+     */
+    private static function observationCountsByUsername(): array
+    {
+        return Cache::flexible(self::OBSERVATION_COUNTS_KEY, [3600, 86400], fn () => self::observationCounts()
+            ->selectRaw('COUNT(*) as observations_count')
+            ->pluck('observations_count', 'username')
+            ->map(fn ($count) => (int) $count)
+            ->all());
+    }
+
+    /**
+     * How many other observers have more than $own observations in $counts,
+     * which may hold an older count of the user.
+     *
+     * @param  array<array-key, int>  $counts
+     */
+    private function observersWithMore(array $counts, int $own): int
+    {
+        unset($counts[$this->username]);
+
+        return count(array_filter($counts, fn (int $count) => $count > $own));
     }
 
     /**

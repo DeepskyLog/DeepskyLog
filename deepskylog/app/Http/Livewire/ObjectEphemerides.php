@@ -12,6 +12,7 @@ use App\Models\CometObject;
 use App\Models\Asteroid;
 use App\Services\AsteroidCoordinates;
 use App\Services\CometCoordinates;
+use App\Services\ObjectGraphs;
 use App\Support\EphemerisDate;
 use deepskylog\AstronomyLibrary\Targets\Target as AstroTarget;
 use deepskylog\AstronomyLibrary\Coordinates\EquatorialCoordinates;
@@ -896,18 +897,12 @@ class ObjectEphemerides extends Component
 			if (is_numeric($maxHeight))
 				$maxHeight = round($maxHeight, 1);
 
-			$altitudeGraph = null;
-			try {
-				$altitudeGraph = $target->altitudeGraph($geo_coords, $date);
-			} catch (\Throwable $_) {
-				$altitudeGraph = null;
-			}
-			$yearGraph = null;
-			try {
-				$yearGraph = $target->yearGraph($geo_coords, $date);
-			} catch (\Throwable $_) {
-				$yearGraph = null;
-			}
+			// Images the browser fetches when they come into view: drawing them
+			// took half the time of the page
+			$altitudeGraph = ObjectGraphs::img(ObjectGraphs::NIGHT, (float) $raDeg, (float) $decDeg, $date, $userLocation);
+			$yearGraph = ObjectGraphs::img(ObjectGraphs::YEAR, (float) $raDeg, (float) $decDeg, $date, $userLocation);
+			// The view only shows the magnitude and diameter graphs of planets and asteroids
+			$showsYearGraphs = !empty($asteroid) || !empty($planet) || strtolower((string) ($payloadArr['sourceTypeRaw'] ?? $this->sourceTypeRaw ?? '')) === 'planet';
 			$yearMagGraph = null;
 			try {
 				// yearMagnitudeGraph is implemented in the AstronomyLibrary Target
@@ -929,7 +924,7 @@ class ObjectEphemerides extends Component
 						$yearMagGraph = null;
 					}
 				}
-				if (empty($yearMagGraph)) {
+				if ($showsYearGraphs && empty($yearMagGraph)) {
 					// Ensure the generic target has a magnitude value so sampling
 					// inside yearMagnitudeGraph() can fall back to getMagnitude().
 					try {
@@ -962,7 +957,7 @@ class ObjectEphemerides extends Component
 				$knownDiameter = is_numeric($computedDiam1 ?? null) && (float) $computedDiam1 > 0
 					? [(float) $computedDiam1, (float) ($computedDiam2 ?? $computedDiam1)]
 					: (is_numeric($obj->diam1 ?? null) && (float) $obj->diam1 > 0 ? [(float) $obj->diam1, (float) ($obj->diam2 ?? $obj->diam1)] : null);
-				if (empty($yearDiamGraph) && $knownDiameter !== null) {
+				if ($showsYearGraphs && empty($yearDiamGraph) && $knownDiameter !== null) {
 					try {
 						$target->setDiameter(...$knownDiameter);
 						$yearDiamGraph = $target->yearDiameterGraph($geo_coords, $date);

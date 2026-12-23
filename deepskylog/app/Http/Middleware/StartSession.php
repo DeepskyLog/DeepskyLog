@@ -54,6 +54,20 @@ class StartSession extends BaseStartSession
             && static::isCrawler($request);
     }
 
+    /**
+     * The graphs of an object page are images fetched next to the page: they
+     * only read the session, or they would become the previous page of
+     * redirects and could write back what another request just changed.
+     */
+    protected function saveSession($request)
+    {
+        if ($request->routeIs('object.graph')) {
+            return;
+        }
+
+        parent::saveSession($request);
+    }
+
     protected function addCookieToResponse(Response $response, Session $session)
     {
         if ($this->transient) {

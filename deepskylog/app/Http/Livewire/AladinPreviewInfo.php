@@ -1013,42 +1013,6 @@ class AladinPreviewInfo extends Component
                             $bestTime = $target2->getBestTimeToObserve();
                             $maxHeightAtNight = $target2->getMaxHeightAtNight();
                             $maxHeight = $target2->getMaxHeight();
-                            $altitudeGraph = null;
-                            try {
-                                $altitudeGraph = $target2->altitudeGraph($geo_coords, $date);
-                            } catch (\Throwable $_) {
-                                $altitudeGraph = null;
-                            }
-                            $yearGraph = null;
-                            try {
-                                $yearGraph = $target2->yearGraph($geo_coords, $date);
-                            } catch (\Throwable $_) {
-                                $yearGraph = null;
-                            }
-                            // Prefer a payload-provided year magnitude graph when available,
-                            // otherwise compute via the target helper.
-                            $yearMagGraph = null;
-                            try {
-                                if (!empty($payloadArr['ephemerides']['year_magnitude_graph'])) {
-                                    $yearMagGraph = $payloadArr['ephemerides']['year_magnitude_graph'];
-                                } else {
-                                    $yearMagGraph = $target2->yearMagnitudeGraph($geo_coords, $date);
-                                }
-                            } catch (\Throwable $_) {
-                                $yearMagGraph = null;
-                            }
-                            // Prefer a payload-provided year diameter graph when available,
-                            // otherwise compute via the target helper.
-                            $yearDiamGraph = null;
-                            try {
-                                if (!empty($payloadArr['ephemerides']['year_diameter_graph'])) {
-                                    $yearDiamGraph = $payloadArr['ephemerides']['year_diameter_graph'];
-                                } else {
-                                    $yearDiamGraph = $target2->yearDiameterGraph($geo_coords, $date);
-                                }
-                            } catch (\Throwable $_) {
-                                $yearDiamGraph = null;
-                            }
                             if ($transit instanceof \DateTimeInterface) {
                                 try {
                                     $transit = \Carbon\Carbon::instance($transit)->timezone($tz)->isoFormat('HH:mm');
@@ -1098,10 +1062,6 @@ class AladinPreviewInfo extends Component
                                 'best_time' => $bestTime,
                                 'max_height_at_night' => $maxHeightAtNight,
                                 'max_height' => $maxHeight,
-                                'altitude_graph' => $altitudeGraph,
-                                'year_graph' => $yearGraph,
-                                'year_magnitude_graph' => $yearMagGraph,
-                                'year_diameter_graph' => $yearDiamGraph,
                             ];
                         } catch (\Throwable $_) {
                             $ephemerides = null;

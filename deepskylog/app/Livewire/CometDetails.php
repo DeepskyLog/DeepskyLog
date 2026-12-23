@@ -11,6 +11,8 @@ use deepskylog\AstronomyLibrary\Time;
 use Carbon\Carbon;
 use App\Models\Location;
 use App\Services\CometLightCurveChart;
+use App\Services\ObjectGraphs;
+use App\Support\EphemerisDate;
 use App\Models\Constellation as ConstellationModel;
 
 class CometDetails extends Component
@@ -202,16 +204,17 @@ class CometDetails extends Component
             }
 
             $withGraphs = $this->part !== 'rows';
+            $graphDate = EphemerisDate::parse($dateStr ?? null, EphemerisDate::timezone($loc));
             if ($withGraphs && ! $hasAlt) {
                 try {
-                    $alt = $target->altitudeGraph($geo, $date);
+                    $alt = ObjectGraphs::img(ObjectGraphs::NIGHT, (float) $raDeg, (float) $decDeg, $graphDate, $loc);
                     if ($alt) $this->ephemerides['altitude_graph'] = $alt;
                 } catch (\Throwable $_) {
                 }
             }
             if ($withGraphs && ! $hasYear) {
                 try {
-                    $yg = $target->yearGraph($geo, $date);
+                    $yg = ObjectGraphs::img(ObjectGraphs::YEAR, (float) $raDeg, (float) $decDeg, $graphDate, $loc);
                     if ($yg) $this->ephemerides['year_graph'] = $yg;
                 } catch (\Throwable $_) {
                 }

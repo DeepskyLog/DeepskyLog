@@ -14,6 +14,7 @@ use App\Models\ObservingList;
 use App\Models\User;
 use App\Services\ObjectSources;
 use App\Services\ObserverCountries;
+use App\Support\ObserverPageCache;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -255,15 +256,9 @@ class ObserverController extends Controller
             $hasPopularObservations = $stats['hasPopularObservations'] ?? false;
         } else {
             // ── Slow path: cache cold, use fast queries (no per-year loop, no ID pluck) ──
-            $totalObservations = (int) Observation::where('target_type', 'deepsky')->count();
-            $observationsLastYear = (int) Observation::where('target_type', 'deepsky')
-                ->where('observed_on', '>=', now()->subYear())
-                ->where('observer_user_id', $user->id)->count();
-            $totalObservationsLastYear = (int) Observation::where('target_type', 'deepsky')
-                ->where('observed_on', '>=', now()->subYear())->count();
-            $totalNumberOfDrawings = (int) Observation::where('target_type', 'deepsky')
-                ->where('has_drawing', 1)->count();
-            $totalUniqueObjects = Observation::getUniqueObjectsObserved('deepsky');
+            // The legacy aliases of the deep-sky counts, which the page does not show
+            $totalObservations = $observationsLastYear = $totalObservationsLastYear = 0;
+            $totalNumberOfDrawings = $totalUniqueObjects = 0;
 
             $cometObservations = (int) Observation::where('target_type', 'comet')
                 ->where('observer_user_id', $user->id)->count();
@@ -522,7 +517,11 @@ class ObserverController extends Controller
             'countryRanks' => $user->getCountryRanks(),
             'countryLabel' => ObserverCountries::label($user->country),
             'observedCountries' => $this->observedCountries($user),
-            'catalogCounts' => $this->catalogCounts($user, ['M', 'Caldwell', 'H400', 'H400-II']),
+            'catalogCounts' => ObserverPageCache::remember(
+                $user,
+                ObserverPageCache::CATALOGS,
+                fn () => $this->catalogCounts($user, ['M', 'Caldwell', 'H400', 'H400-II'])
+            ),
             'challengeTrophies' => ObservingChallenge::trophiesFor($user),
         ]);
 
@@ -539,18 +538,12 @@ class ObserverController extends Controller
     private function observedCountries(User $user): array
     {
         $perCountry = [];
-        DB::table('observations')
-            ->join('locations', 'observations.location_id', '=', 'locations.id')
-            ->where('observations.observer_username', $user->username)
-            ->groupBy('locations.country')
-            ->selectRaw('locations.country, COUNT(*) as count')
-            ->get()
-            ->each(function ($row) use (&$perCountry) {
-                $code = Country::codeFor($row->country);
-                if ($code !== null) {
-                    $perCountry[$code] = ($perCountry[$code] ?? 0) + (int) $row->count;
-                }
-            });
+        foreach (CountriesChart::counts($user) as $row) {
+            $code = Country::codeFor($row['country']);
+            if ($code !== null) {
+                $perCountry[$code] = ($perCountry[$code] ?? 0) + $row['count'];
+            }
+        }
 
         $total = array_sum($perCountry);
         $home = strtoupper((string) $user->country);

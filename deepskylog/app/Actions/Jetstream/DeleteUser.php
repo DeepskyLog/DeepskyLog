@@ -123,6 +123,8 @@ class DeleteUser implements DeletesUsers
 
         // The observations went with a mass delete, without their model events
         Cache::forget('observer_stats:'.$user->id);
+        \App\Support\ObserverPageCache::forget((int) $user->id);
+        Cache::forget(\App\Models\User::OBSERVATION_COUNTS_KEY);
         Cache::forget(ComputeObserverStats::SITE_TOTALS_KEY);
         ObservationObserver::forgetHomepageCaches();
 

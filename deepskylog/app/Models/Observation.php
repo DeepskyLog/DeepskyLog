@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\PurifiedHtml;
 use App\Jobs\ComputeObserverStats;
 use App\Services\Observations\ObservationCardData;
+use App\Support\ObserverPageCache;
 use App\Traits\ClearsResponseCache;
 use Carbon\Carbon;
 use deepskylog\AstronomyLibrary\Magnitude;
@@ -86,8 +87,10 @@ class Observation extends Model
 
         foreach (array_unique($userIds) as $userId) {
             Cache::forget('observer_stats:'.$userId);
+            ObserverPageCache::forget((int) $userId);
         }
         Cache::forget(ComputeObserverStats::SITE_TOTALS_KEY);
+        Cache::forget(User::OBSERVATION_COUNTS_KEY);
     }
 
     protected function casts(): array

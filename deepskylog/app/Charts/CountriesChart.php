@@ -2,9 +2,9 @@
 
 namespace App\Charts;
 
-use App\Models\Observation;
 use App\Models\Country;
 use App\Models\User;
+use App\Support\ObserverPageCache;
 use Countries;
 use Illuminate\Support\Facades\DB;
 use marineusde\LarapexCharts\Charts\PieChart as OriginalPieChart;
@@ -30,7 +30,7 @@ class CountriesChart
      */
     public function build(User $user): OriginalPieChart
     {
-        $deepsky = Observation::where('observer_username', $user->username)->join('locations', 'observations.location_id', '=', 'locations.id')->select('locations.country', DB::raw('count(*) as count'))->groupBy('locations.country')->get();
+        $deepsky = collect(self::counts($user))->map(fn (array $row) => (object) $row);
 
         // The Country models of all these countries, in one query. Keyed on the lower
         // case name, as the column compares case-insensitively in the database.
@@ -77,5 +77,23 @@ class CountriesChart
             ->setFontColor('#bbbbbb')
             ->setToolbar(true);
 
+    }
+
+    /**
+     * The number of observations of the observer per country of the location,
+     * also used for the number of countries on the observer page.
+     *
+     * @return list<array{country: ?string, count: int}>
+     */
+    public static function counts(User $user): array
+    {
+        return ObserverPageCache::remember($user, ObserverPageCache::COUNTRIES, fn () => DB::table('observations')
+            ->join('locations', 'observations.location_id', '=', 'locations.id')
+            ->where('observations.observer_username', $user->username)
+            ->groupBy('locations.country')
+            ->selectRaw('locations.country, COUNT(*) as count')
+            ->get()
+            ->map(fn (object $row) => ['country' => $row->country, 'count' => (int) $row->count])
+            ->all());
     }
 }

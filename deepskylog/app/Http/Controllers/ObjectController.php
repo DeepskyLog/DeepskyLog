@@ -32,6 +32,7 @@ use App\Services\DeepskyObjectCreator;
 use App\Services\DreyerDescription;
 use App\Services\NearbyObjects;
 use App\Services\ObjectErrorReportNotifier;
+use App\Services\ObjectGraphs;
 use App\Services\ObjectNameCatalogs;
 use App\Services\ObjectSearchIndex;
 use App\Services\StarChartService;
@@ -1621,14 +1622,8 @@ class ObjectController extends Controller
                         $maxHeight = round($maxHeight, 1);
 
                     // Altitude graph HTML provided by target if available
-                    $altitudeGraph = null;
-                    try {
-                        $altitudeGraph = $target->altitudeGraph($geo_coords, $date);
-                    } catch (\Throwable $_) {
-                        $altitudeGraph = null;
-                    }
-
-                    $yearGraph = $target->yearGraph($geo_coords, $date);
+                    $altitudeGraph = ObjectGraphs::img(ObjectGraphs::NIGHT, (float) $raDeg, (float) $decDeg, $date, $userLocation);
+                    $yearGraph = ObjectGraphs::img(ObjectGraphs::YEAR, (float) $raDeg, (float) $decDeg, $date, $userLocation);
                     $ephemerides = [
                         'date' => $date->timezone($tz)->toDateString(),
                         'rising' => $rising,
@@ -1963,18 +1958,8 @@ class ObjectController extends Controller
                                             if (is_numeric($maxHeight))
                                                 $maxHeight = round($maxHeight, 1);
 
-                                            $altitudeGraph = null;
-                                            try {
-                                                $altitudeGraph = $target->altitudeGraph($geo_coords, $date);
-                                            } catch (\Throwable $_) {
-                                                $altitudeGraph = null;
-                                            }
-                                            $yearGraph = null;
-                                            try {
-                                                $yearGraph = $target->yearGraph($geo_coords, $date);
-                                            } catch (\Throwable $_) {
-                                                $yearGraph = null;
-                                            }
+                                            $altitudeGraph = ObjectGraphs::img(ObjectGraphs::NIGHT, (float) $raDeg, (float) $decDeg, $date, $userLocation);
+                                            $yearGraph = ObjectGraphs::img(ObjectGraphs::YEAR, (float) $raDeg, (float) $decDeg, $date, $userLocation);
 
                                             $ephemerides = [
                                                 'date' => $date->timezone($tz)->toDateString(),

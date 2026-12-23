@@ -745,6 +745,12 @@ Route::get('/object/details', [App\Http\Controllers\ObjectController::class, 'de
 Route::post('/object', [App\Http\Controllers\ObjectController::class, 'store'])
     ->name('object.store')->middleware(['auth', 'doNotCacheResponse']);
 
+// The altitude graphs of the object pages; the browser keeps them, which NoCacheForAuth would forbid
+Route::get('/object-graphs/{graph}.png', [App\Http\Controllers\ObjectGraphController::class, 'show'])
+    ->where('graph', 'night|year')
+    ->name('object.graph')
+    ->middleware(['doNotCacheResponse', 'throttle:120,1'])
+    ->withoutMiddleware(App\Http\Middleware\NoCacheForAuth::class);
 Route::get('/object/{slug}', [App\Http\Controllers\ObjectController::class, 'show'])
     ->name('object.show')->middleware('doNotCacheResponse');
 

@@ -20,6 +20,7 @@ Disallow: /messages
 Disallow: /*/export.
 Disallow: /*/export/
 Disallow: /object/*/nearby-
+Disallow: /object-graphs/
 Disallow: /search/*.pdf
 Disallow: /search/*.txt
 Disallow: /*.apd
