@@ -4,6 +4,7 @@ use App\Mcp\Servers\DeepskyLogServer;
 use App\Mcp\Tools\AddObjects;
 use App\Mcp\Tools\CreateObservation;
 use App\Mcp\Tools\CreateObservingList;
+use App\Mcp\Tools\CreateSession;
 use App\Mcp\Tools\CreateTripLists;
 use App\Mcp\Tools\EditObservingListObjects;
 use App\Mcp\Tools\FindBestSite;
@@ -25,6 +26,7 @@ use App\Mcp\Tools\ListMyGoals;
 use App\Mcp\Tools\ListMyInstrumentSets;
 use App\Mcp\Tools\ListMyObservations;
 use App\Mcp\Tools\ListMyObservingLists;
+use App\Mcp\Tools\ListMySessions;
 use App\Mcp\Tools\ListObjectObservations;
 use App\Mcp\Tools\ListSkyEvents;
 use App\Mcp\Tools\PlanObservingList;
@@ -33,9 +35,11 @@ use App\Mcp\Tools\SaveObservingListTimes;
 use App\Mcp\Tools\SearchObjects;
 use App\Mcp\Tools\UpdateObservation;
 use App\Mcp\Tools\UpdateObservingList;
+use App\Mcp\Tools\UpdateSession;
 use App\Models\NewsItem;
 use App\Models\ObjectFindingNote;
 use App\Models\Observation;
+use App\Models\ObservationSession;
 use App\Models\ObservingList;
 use App\Models\User;
 use App\Services\AlsoSeenObjects;
@@ -1590,4 +1594,74 @@ it('saves a trip as observing lists with times', function () {
     $one = mcpContent(CreateTripLists::class, $trip + ['night' => '2026-06-11']);
     expect($one['lists'])->toHaveCount(1)->and($one['lists'][0])->toMatchArray(['night' => '2026-06-11', 'objects' => 3]);
     DeepskyLogServer::tool(CreateTripLists::class, $trip + ['objects' => ['Tst 4']])->assertHasErrors();
+});
+
+it('saves a session that holds the observations of its night', function () {
+    mcpObject('M 65');
+    $user = mcpObserver();
+    // the evening, after midnight local time, and the next evening
+    foreach ([['2026-03-14', '21:30:00'], ['2026-03-15', '01:30:00'], ['2026-03-15', '21:30:00'], ['2026-03-20', '21:30:00']] as [$date, $time]) {
+        mcpObservation($user, 'M 65', ['observed_on' => $date, 'observed_time' => $time, 'location_id' => $user->stdlocation]);
+    }
+    Sanctum::actingAs($user, ['read']);
+    DeepskyLogServer::tools()->assertRegistered(ListMySessions::class)->assertNotRegistered(CreateSession::class)->assertNotRegistered(UpdateSession::class);
+    DeepskyLogServer::tool(CreateSession::class, ['name' => 'No way', 'night' => '2026-03-14'])->assertHasErrors();
+
+    Sanctum::actingAs($user, ['read', 'write']);
+    $made    = mcpContent(CreateSession::class, ['name' => 'Galaxies', 'night' => '2026-03-14', 'start_time' => '21:00', 'end_time' => '03:00', 'comments' => "Cold <b>& clear</b>\n\nOwls"]);
+    $session = ObservationSession::findOrFail($made['id']);
+    expect($made)->toMatchArray(['night' => '2026-03-14', 'begin' => '2026-03-14 21:00', 'end' => '2026-03-15 03:00', 'location' => 'Backyard', 'observations' => 3])
+        ->and($made['warnings'][0])->toContain('evening before or after')
+        ->and((int) $session->active)->toBe(1)->and($session->observerid)->toBe($user->username)
+        ->and(substr_count($session->comments, '<p>'))->toBe(2)->and($session->comments)->not->toContain('<b>');
+
+    // not a second one for the same night, unless wanted
+    DeepskyLogServer::tool(CreateSession::class, ['name' => 'Again', 'night' => '2026-03-14'])->assertHasErrors();
+    expect(mcpContent(CreateSession::class, ['name' => 'Next night', 'night' => '2026-03-15']))->toMatchArray(['night' => '2026-03-15'])->not->toHaveKey('begin');
+
+    $list = mcpContent(ListMySessions::class, ['to' => '2026-03-14']);
+    expect($list['total'])->toBe(1)->and($list['sessions'][0])->toMatchArray(['name' => 'Galaxies', 'observations' => 3]);
+    $full = mcpContent(ListMySessions::class, ['id' => $made['id']]);
+    expect($full['my_observations'][1])->toMatchArray(['object' => 'M 65', 'night' => '2026-03-14', 'time' => '02:30']);
+
+    // only the fields given change; the observations follow the night, the times stay
+    $changed = mcpContent(UpdateSession::class, ['id' => $made['id'], 'night' => '2026-03-20', 'append_comments' => 'Later', 'weather' => 'Clear']);
+    expect($changed)->toMatchArray(['name' => 'Galaxies', 'begin' => '2026-03-20 21:00', 'end' => '2026-03-21 03:00', 'observations' => 1, 'weather' => 'Clear'])
+        ->and($changed['comments'])->toEndWith('Owls Later')
+        ->and($changed['previous']['night'])->toBe('2026-03-14')
+        ->and(mcpContent(UpdateSession::class, ['id' => $made['id'], 'weather' => '']))->not->toHaveKey('weather')->toHaveKey('comments');
+    DeepskyLogServer::tool(UpdateSession::class, ['id' => $made['id'], 'night' => '2026-03-15'])->assertHasErrors();
+    DeepskyLogServer::tool(UpdateSession::class, ['id' => $made['id']])->assertHasErrors();
+
+    $other = mcpObserver();
+    DeepskyLogServer::tool(CreateSession::class, ['name' => 'Elsewhere', 'night' => '2026-04-14', 'location_id' => $other->stdlocation])->assertHasErrors();
+    DeepskyLogServer::tool(CreateSession::class, ['name' => 'Backwards', 'night' => '2026-04-14', 'start_time' => '03:00', 'end_time' => '22:00'])->assertHasErrors();
+    Sanctum::actingAs($other, ['read', 'write']);
+    DeepskyLogServer::tool(ListMySessions::class, ['id' => $made['id']])->assertHasErrors();
+    DeepskyLogServer::tool(UpdateSession::class, ['id' => $made['id'], 'name' => 'Mine now'])->assertHasErrors();
+    expect($session->fresh()->name)->toBe('Galaxies');
+});
+
+it('keeps the whole night in a session where the evening is another UT date', function () {
+    mcpObject('M 65');
+    $user = mcpObserver();
+    $user->standardLocation?->update(['timezone' => 'America/Denver']);
+    DB::table('locations')->where('id', $user->stdlocation)->update(['timezone' => 'America/Denver', 'longitude' => -105]);
+    // 21:30 local on the 14th
+    mcpObservation($user, 'M 65', ['observed_on' => '2026-03-15', 'observed_time' => '03:30:00', 'location_id' => $user->stdlocation]);
+    Sanctum::actingAs($user->fresh(), ['read', 'write']);
+
+    $made = mcpContent(CreateSession::class, ['name' => 'Rockies', 'night' => '2026-03-14', 'start_time' => '20:00', 'end_time' => '23:00']);
+    expect($made)->toMatchArray(['observations' => 1, 'night' => '2026-03-14'])->not->toHaveKey('begin')
+        ->and($made['warnings'][0])->toContain('UT date');
+});
+
+it('publishes a draft of a session', function () {
+    $user = mcpObserver();
+    $id   = ObservationSession::create(['name' => 'Shared night', 'observerid' => $user->username, 'locationid' => $user->stdlocation, 'begindate' => '2026-03-14 00:00:00', 'enddate' => '2026-03-15 23:59:59', 'weather' => '', 'equipment' => '', 'active' => 0])->id;
+    Sanctum::actingAs($user, ['read', 'write']);
+
+    expect(mcpContent(ListMySessions::class, ['drafts_only' => true])['sessions'][0]['draft'])->toBeTrue()
+        ->and(mcpContent(UpdateSession::class, ['id' => $id, 'publish' => true]))->not->toHaveKey('draft')
+        ->and((int) ObservationSession::find($id)->active)->toBe(1);
 });

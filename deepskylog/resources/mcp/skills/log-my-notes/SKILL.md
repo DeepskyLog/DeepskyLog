@@ -16,6 +16,7 @@ For a voice recording, first make the text as described under "Voice recordings"
 Read all of them before calling a tool. Find:
 
 - **what holds for the whole night:** the date, site, telescope, seeing, transparency, SQM or limiting magnitude
+- **about the night itself:** the weather, company, animals, what went wrong: the story for a session
 - **per object:** the time, eyepiece, magnification, filter, and what they saw
 
 A value written once ("switched to the 13 mm", "SQM 21.3 at midnight") holds from there on, until the notes change it.
@@ -64,6 +65,8 @@ Call `create-observation` once per object, in the order of the night. Give the `
 ## 6. Finish
 
 Say how many observations were saved, with a link (`url`) to each, and pass on the `warnings`. Name what was not saved and why.
+
+**A session for the night.** When the notes tell something about the night itself, or the observer asks for it, offer to save a session, unless `list-my-sessions` has one for that night. Show it first: a short name, the night and site, the times only when the notes give them, and `comments` with their own words about the night, without the descriptions of the objects. After a yes, call `create-session`; the observations are in it by themselves. For a session that exists, offer to add the text with `update-session` and `append_comments`. The session is public at once: ask about sentences that name other people. Other observers are added on its page.
 
 Drawings can't be added here: when the notes mention or hold a sketch, point to the link of that observation, where they can add it.
 

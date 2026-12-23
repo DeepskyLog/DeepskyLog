@@ -14,7 +14,7 @@ yourself. It sees your own observations, equipment, locations, lists and
 goals, and everything DeepskyLog shows publicly. It never sees other
 observers' private data, and it cannot change or delete anything. The
 exceptions are logging a new observation, changing one of your own
-observations, creating an observing list and changing one of your own lists
+observations, writing and changing your sessions, creating an observing list and changing one of your own lists
 (its name, description, publicity, objects and times), and only with a token that has the
 `write` permission. Administrators and database experts can also add objects.
 
@@ -42,7 +42,7 @@ claude mcp add --transport http --scope user deepskylog \
 
 `--scope user` makes DeepskyLog available in every project. Leave it out to
 add it to the current project only. Check the connection with `/mcp` inside
-Claude Code: `deepskylog` should be listed as connected, with 25 tools, or 32
+Claude Code: `deepskylog` should be listed as connected, with 26 tools, or 35
 with a write token.
 
 ### Claude Desktop
@@ -91,7 +91,7 @@ for now.
 
 Claude reads the list of tools when it connects, and keeps the old list until
 it connects again. If Claude says it can't do something this guide describes,
-or you count fewer tools than the 25 (32 with a write token, 33 for
+or you count fewer tools than the 26 (35 with a write token, 36 for
 administrators and database experts) above, reconnect and start a new
 conversation:
 
@@ -100,7 +100,7 @@ conversation:
   or tray icon.
 - **Claude Code:** type `/mcp`, choose `deepskylog` and reconnect.
 
-If you then have only the 25 tools that read, your token may not write: make
+If you then have only the 26 tools that read, your token may not write: make
 a new one with the "write" permission (step 1).
 
 ## 3. What you can ask
@@ -249,6 +249,8 @@ you cannot see from your site are left out unless you ask for them.
 - "How many different deep-sky objects have I seen, and in which
   constellations did I observe most?" *(get-my-statistics)*
 - "Compare my observing year 2025 with 2024."
+- "Show my sessions of last summer." *(list-my-sessions)*
+- "Which objects did I observe in my last session?"
 
 ### Catalogs, lists and goals
 
@@ -374,6 +376,21 @@ observation of the same object, moment and telescope apply here too. Only
 your own observations can be changed, and Claude can't delete them or
 change their drawing.
 
+### Sessions (write token only)
+
+- "Make a session of last night: from home, 21:30 to 02:00. It was cold but
+  very steady, and a fox came to look." *(create-session)*
+- "Make one session of my week on La Palma, 1 to 7 May."
+- "Add to that session that the dew stopped us at two." *(update-session)*
+
+A session is the report of a night, or a few nights, at one location. Your
+observations of those dates are in it by themselves, also those you log later.
+Claude shows you the text and asks before it saves; the session is public at
+once. Say nothing about the weather and the page shows the measured weather of
+that night. Claude warns you when you already have a session that night. Add
+other observers and a picture on the page of the session: DeepskyLog sends
+those observers an invitation, so Claude can't do that.
+
 ## 4. Questions that combine tools
 
 Claude is most useful when it chains several tools together:
@@ -444,8 +461,8 @@ recording.
   easy, and above 1 very easy. Claude knows this scale and explains it.
 - Answers contain links to the DeepskyLog pages. Ask Claude for the link when
   you want to read more or edit something.
-- Apart from logging and changing observations and creating and changing
-  your observing lists (with a write token), Claude can't change your data.
+- Apart from logging and changing observations and sessions, and creating and
+  changing your observing lists (with a write token), Claude can't change your data.
   Only administrators and database experts can also let it add objects.
   Delete observations, add drawings and change equipment and locations on
   the site.

@@ -61,6 +61,8 @@ $calls = [
     // the most observed object, and a comet
     ['list-object-observations', ['object' => 'M 13']],
     ['list-object-observations', ['object' => '17P/Holmes', 'one_per_observer' => false, 'limit' => 50]],
+    ['list-my-sessions', []],
+    ['list-my-sessions', ['id' => App\Models\ObservationSession::where('observerid', $user->username)->latest('begindate')->value('id')]],
     ['get-my-statistics', []],
     ['get-my-statistics', ['year' => (int) date('Y') - 1]],
     ['get-tonights-best', []],
@@ -87,6 +89,8 @@ $calls = [
     ['create-observation', ['object' => 'M 31', 'night' => date('Y-m-d', strtotime('-1 day')), 'time' => '22:00', 'description' => 'Made by mcp_smoke', 'below_horizon_ok' => true]],
     // on the observation the call above made
     ['update-observation', fn () => ['id' => App\Models\Observation::where('observer_username', $user->username)->where('description', 'like', '%Made by mcp_smoke%')->value('id'), 'seeing' => 2, 'append_description' => 'Changed by mcp_smoke']],
+    ['create-session', ['name' => 'mcp_smoke', 'night' => date('Y-m-d', strtotime('-1 day')), 'comments' => 'Made by mcp_smoke', 'another_ok' => true]],
+    ['update-session', fn () => ['id' => App\Models\ObservationSession::where('observerid', $user->username)->where('name', 'mcp_smoke')->value('id'), 'append_comments' => 'Changed by mcp_smoke']],
     ['create-observing-list', ['name' => 'mcp_smoke', 'objects' => ['M 31', 'M 32', 'Nothing 1'], 'night' => date('Y-m-d'), 'times' => [['object' => 'M 31', 'time' => '23:30']]]],
     // on the list the call above made
     ['update-observing-list', fn () => ['id' => $smokeList(), 'description' => 'Made by mcp_smoke', 'public' => true]],
@@ -111,4 +115,8 @@ foreach ($calls as [$tool, $arguments]) {
 App\Models\ObservingList::where('owner_user_id', $user->id)->where('name', 'like', 'mcp_smoke%')->each(fn ($list) => $list->delete());
 // Through the model, so the statistics follow
 App\Models\Observation::where('observer_username', $user->username)->where('description', 'like', '%Made by mcp_smoke%')->each(fn ($observation) => $observation->delete());
+App\Models\ObservationSession::where('observerid', $user->username)->where('name', 'mcp_smoke')->each(function ($session) {
+    DB::table('sessionObservations')->where('sessionid', $session->id)->delete();
+    $session->delete();
+});
 $token->accessToken->delete();
