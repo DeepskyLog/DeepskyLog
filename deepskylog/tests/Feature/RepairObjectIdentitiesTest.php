@@ -94,3 +94,19 @@ it('merges the LDN dark nebulae that are a Barnard object and removes the wrong 
         ->and(app(App\Services\ObservingListItemNameResolver::class)->resolve('LDN 1773'))->toBe('B 67');
     $this->artisan('objects:repair-identities')->expectsOutputToContain('0 repairs.')->assertSuccessful();
 });
+
+it('links the parts of a dark nebula instead of giving it their name', function () {
+    foreach (['B 63', 'LDN 99', 'B 47', 'LDN 1791', 'LDN 1792'] as $name) {
+        identityObject($name, 'DRKNB');
+    }
+    DB::table('objectnames')->where('altname', 'LDN 99')->update(['slug' => 'ldn-99-1']);
+    DB::table('objectnames')->insert(['objectname' => 'B 63', 'catalog' => 'LDN', 'catindex' => '99', 'altname' => 'LDN 99', 'slug' => 'ldn-99', 'timestamp' => now()]);
+
+    $this->artisan('objects:repair-identities', ['--apply' => true])->expectsOutputToContain('4 repairs. Written.')->assertSuccessful();
+
+    expect(DB::table('objects')->orderBy('name')->pluck('name')->all())->toBe(['B 47', 'B 63', 'LDN 99'])
+        ->and(DB::table('objectnames')->where('altname', 'LDN 99')->pluck('objectname')->all())->toBe(['LDN 99'])
+        ->and(DB::table('objectnames')->where('objectname', 'B 47')->orderBy('altname')->pluck('altname')->all())->toBe(['B 47', 'LDN 1791', 'LDN 1792'])
+        ->and(DB::table('objectpartof')->get(['objectname', 'partofname'])->all())->toEqual([(object) ['objectname' => 'LDN 99', 'partofname' => 'B 63']]);
+    $this->artisan('objects:repair-identities')->expectsOutputToContain('0 repairs.')->assertSuccessful();
+});

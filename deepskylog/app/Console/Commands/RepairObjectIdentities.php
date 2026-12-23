@@ -19,8 +19,11 @@ use Illuminate\Support\Facades\DB;
  *   (VizieR VII/7A) names just that Barnard object, or DeepskyLog did and the
  *   position agrees; at most 20' apart in the two catalogues (VII/220A), and
  *   the cloud not four times larger, as it then only contains the Barnard
- *   object (LDN 1630 and B 33);
+ *   object (LDN 1630 and B 33); and some pairs checked by hand that are just
+ *   outside these limits (LDN 705 is B 337 with its 17' extension) or at the
+ *   same position under a number Lynds's catalogue lacks (LDN 1792);
  * - NAMES: alternative names that belong to another object, removed;
+ * - PARTS: objects that are part of another one, linked in objectpartof;
  * - TYPES: objects of the wrong type;
  * - DELETES: objects that do not exist, deleted unless they have
  *   observations.
@@ -39,6 +42,8 @@ class RepairObjectIdentities extends Command
         'MCG +08-01-018' => 'UGC 12889',
         // the same galaxy in the PGC (54470) and SIMBAD, stored as 14.5 mag and 6"
         'NGC 5906' => 'NGC 5907',
+        // at the same position; Lynds's catalogue has no 1603
+        'LDN 1603' => 'LDN 1602',
     ];
 
     /** Object => the alternative name of another object it has. */
@@ -49,6 +54,31 @@ class RepairObjectIdentities extends Command
         'B 75' => 'LDN 91',
         // 7.5° apart
         'B 152' => 'LDN 1152',
+        // 66' apart, with LDN 1110 and 1111 at 8'
+        'B 161' => 'LDN 1103',
+        // a part of the other object, see PARTS
+        'B 44'     => 'LDN 1712',
+        'B 45'     => 'LDN 1744',
+        'B 63'     => 'LDN 99',
+        'B 97'     => 'LDN 435',
+        'B 110'    => 'LDN 530',
+        'B 144'    => 'LDN 857',
+        'B 312'    => 'LDN 379',
+        'NGC 2313' => 'LDN 1653',
+    ];
+
+    /** Object => the object it is part of. */
+    public const PARTS = [
+        'LDN 99'   => 'B 63',
+        'LDN 379'  => 'B 312',
+        'LDN 857'  => 'B 144',
+        'LDN 1712' => 'B 44',
+        'LDN 1744' => 'B 45',
+        'B 97'     => 'LDN 435',
+        'B 107'    => 'LDN 530',
+        'B 110'    => 'LDN 530',
+        // the reflection nebula in the dark cloud
+        'NGC 2313' => 'LDN 1653',
     ];
 
     /** Object => its type. */
@@ -105,6 +135,17 @@ class RepairObjectIdentities extends Command
             $rows[] = ['Merge', $duplicate, $into, $this->references($duplicate)];
             if ($apply) {
                 ObjectMerger::merge($duplicate, $into);
+            }
+        }
+
+        foreach (self::PARTS as $part => $whole) {
+            if (! $exists($part) || ! $exists($whole)
+                                 || DB::table('objectpartof')->where('objectname', $part)->where('partofname', $whole)->exists()) {
+                continue;
+            }
+            $rows[] = ['Part of', $part, $whole, ''];
+            if ($apply) {
+                DB::table('objectpartof')->insert(['objectname' => $part, 'partofname' => $whole, 'timestamp' => now()]);
             }
         }
 
