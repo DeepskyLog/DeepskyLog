@@ -181,7 +181,7 @@ class RepairNebulaPositions extends Command
         ResponseCache::clear();
     }
 
-    private static function separationArcmin(float $ra1, float $decl1, float $ra2, float $decl2): float
+    public static function separationArcmin(float $ra1, float $decl1, float $ra2, float $decl2): float
     {
         [$a1, $d1, $a2, $d2] = [deg2rad($ra1 * 15), deg2rad($decl1), deg2rad($ra2 * 15), deg2rad($decl2)];
 
