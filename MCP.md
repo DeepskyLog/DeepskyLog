@@ -122,8 +122,8 @@ names in brackets are only for reference.
 Claude usually starts with your profile. The other questions use your
 standard telescope and location. For a single object you can name another
 instrument ("with my binoculars"), and for Tonight's best and the forecast
-another of your locations ("from the Ardennes site"). Tonight's best always
-uses your standard telescope.
+another of your locations ("from the Ardennes site"). Tonight's best also
+works for any of your telescopes and binoculars.
 
 ### Objects
 
@@ -159,6 +159,8 @@ Galaxy`, `Sigma 2816`, `NGC891`.
 ### Tonight and the coming nights
 
 - "What should I observe tonight?" *(get-tonights-best)*
+- "And with my 10x50 binoculars from the Ardennes site?" (for a wide field,
+  large objects come first)
 - "Give me 15 objects for the second half of the night, only ones I haven't
   seen, from the Messier and Caldwell catalogs."
 - "Will it be clear this week at my standard location? When should I put my

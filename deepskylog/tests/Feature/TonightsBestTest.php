@@ -508,3 +508,42 @@ it('uses the observer\'s own detection threshold when they chose to', function (
     expect($reserves['Faint Galaxy'] ?? null)->toEqualWithDelta(0.25, 1e-9)
         ->and($reserves['Autumn Galaxy 1'])->toEqualWithDelta(1.6, 1e-9);
 });
+
+it('makes the list for another telescope or location, with the contrast reserves the stored ones would be', function () {
+    tbAutumnSky();
+    tbObject('Autumn Cloud', 1.8, 40.0, 'GALXY', 5, 5.0, 9000.0);
+    $user      = tbObserver();
+    $options   = ['night' => TB_NEW_MOON, 'planets' => false, 'comets' => false, 'moon' => false];
+    $home      = $user->standardLocation ?? App\Models\Location::find($user->stdlocation);
+    $deepsky   = fn (array $result) => collect($result['objects'])->where('kind', 'deepsky')->keyBy('name');
+    $binos     = InstrumentFactory::new()->create(['user_id' => $user->id, 'observer' => $user->username, 'name' => 'Small', 'aperture_mm' => 50, 'focal_length_mm' => 225, 'fixedMagnification' => 9]);
+    $elsewhere = LocationFactory::new()->create(['user_id' => $user->id, 'observer' => $user->username, 'latitude' => 44.0, 'longitude' => 5.0, 'timezone' => 'Europe/Paris', 'skyBackground' => 21.8]);
+
+    // nothing is stored or queued for it
+    Queue::fake();
+    tbSeen($user, 'Autumn Galaxy 1', $binos->id);
+    tbSeen($user, 'Autumn Galaxy 2', $user->stdtelescope);
+    $stored = DB::table('user_object_metrics')->count();
+    $small  = TonightsBest::for($user, $options, $home, $binos);
+    Queue::assertNothingPushed();
+    expect(DB::table('user_object_metrics')->count())->toBe($stored)
+        ->and($small)->toMatchArray(['mode' => 'personal', 'instrument' => 'Small', 'pending' => false])
+        ->and($small['field'])->toBeGreaterThan(2.0)
+        ->and($deepsky($small)->has('Faint Galaxy'))->toBeFalse()
+        ->and($deepsky($small)->has('Southern Galaxy'))->toBeFalse()
+        ->and($deepsky($small)['Autumn Cloud']['field_fraction'])->toBeGreaterThan(TonightsBest::FILLS_FIELD)
+        ->and($deepsky($small)['Autumn Galaxy 2']['status'])->toBe('seen_other');
+
+    // the standard telescope at another site: personal too, with that site's reserves
+    $standard = App\Models\Instrument::find($user->stdtelescope);
+    $away     = TonightsBest::for($user, $options, $elsewhere, $standard);
+    expect($away['mode'])->toBe('personal')->and($deepsky($away))->not->toBeEmpty();
+
+    // the same values as the job stores for the standard equipment
+    (new ComputeContrastReserveForObjectsBatch($user->id, $standard->id, $elsewhere->id, $deepsky($away)->keys()->all()))->handle();
+    $metrics = DB::table('user_object_metrics')->where('location_id', $elsewhere->id)->pluck('contrast_reserve', 'object_name');
+    expect($metrics)->toHaveCount($deepsky($away)->count());
+    foreach ($metrics as $name => $reserve) {
+        expect($deepsky($away)[$name]['contrast_reserve'])->toEqualWithDelta((float) $reserve, 0.01);
+    }
+});

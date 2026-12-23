@@ -63,6 +63,8 @@ $calls = [
     ['get-my-statistics', []],
     ['get-my-statistics', ['year' => (int) date('Y') - 1]],
     ['get-tonights-best', []],
+    // another telescope than the standard one
+    ['get-tonights-best', ['instrument_id' => App\Models\Instrument::where('user_id', $user->id)->where('id', '!=', $user->stdtelescope)->where('aperture_mm', '>', 0)->latest('id')->value('id')]],
     ['get-next-for-you', []],
     ['get-next-for-you', ['well_placed_month' => 4]],
     ['get-object-of-the-month', ['previous' => 12]],

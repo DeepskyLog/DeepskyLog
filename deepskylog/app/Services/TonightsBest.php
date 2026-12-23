@@ -43,6 +43,9 @@ use Illuminate\Support\Str;
  * each object is brightened with MoonlightSky, its contrast reserve
  * recalculated with that sky and its best moment the one it stands out best
  * against it (MoonlightSky::bestMoment()).
+ * With another of their instruments or locations (for()'s $chosen) the
+ * contrast reserves are calculated for the night (calculatedReserves()), not
+ * stored: only those of the standard equipment are kept up to date.
  * Guests (and observers without that equipment) get the most observed
  * objects that are well placed at the location of the ephemerides. Both get
  * the planets and the bright comets as well, unless left out. The deep-sky
@@ -252,6 +255,8 @@ class TonightsBest
      * The list for the observer (null for a guest), or null when there is no
      * location to calculate it for: the location given (the site of a
      * starparty, which need not be stored), else that of the ephemerides.
+     * With an instrument of the observer chosen, a personal list for it from
+     * that location, also when they are not the standard ones.
      *
      * @param  array<string, mixed>  $options  see options()
      * @return array{mode: string, night: string, location: ?string, instrument: ?string, latitude: float, field: ?float,
@@ -259,7 +264,7 @@ class TonightsBest
      *     dark: ?array{from: string, until: string, twilight: string}, period: ?array{from: string, until: string},
      *     moon: ?array{fraction: float, from: string, until: string}, objects: list<array<string, mixed>>, pending: bool}|null
      */
-    public static function for(?User $user, array $options = [], ?Location $location = null): ?array
+    public static function for(?User $user, array $options = [], ?Location $location = null, ?Instrument $chosen = null): ?array
     {
         $location ??= Location::forEphemerides($user);
         if (! $location || ! $location->hasValidCoordinates()) {
@@ -270,7 +275,13 @@ class TonightsBest
         $night      = $options['night'] ?? EphemerisDate::chosen($timezone) ?? EphemerisDate::today($timezone);
         $instrument = $user ? self::instrument($user, $location) : null;
         $lensId     = $instrument ? $user->standardLensId() : null;
-        $field      = $instrument ? self::wideField($instrument, $user, $lensId) : null;
+        // other equipment than the standard one, whose contrast reserves are stored
+        $calculate = $user && $chosen && (float) $chosen->aperture_mm > 0 && (int) $chosen->id !== (int) $instrument?->id;
+        if ($calculate) {
+            $instrument = $chosen;
+            $lensId     = $chosen->lens_id ? (int) $chosen->lens_id : null;
+        }
+        $field = $instrument ? self::wideField($instrument, $user, $lensId) : null;
         // the observer's own detection threshold, when they chose to use it
         $offset = $instrument ? DetectionThreshold::offsetFor($user) : 0.0;
         // a seeing forecast not cached yet is fetched after the response, and changes the key
@@ -281,13 +292,15 @@ class TonightsBest
             $user?->id, $instrument?->id, $location->id, (float) $location->latitude, (float) $location->longitude, $location->horizon, $lensId, $field, $seeing, $night, $timezone, $options, $offset,
             // a new observation changes what the observer has seen
             $user ? DB::table('observations')->where('observer_username', $user->username)->max('id') : null,
+            // a change of the instrument or the sky changes the contrast reserves calculated here
+            ...($calculate ? [[$instrument->aperture_mm, $instrument->focal_length_mm, $instrument->fixedMagnification, $instrument->instrument_type_id, $location->getSqm()]] : []),
         ]));
         $cached = Cache::get($key);
         if (is_array($cached)) {
             return $cached;
         }
 
-        $result = (new self($user, $location, $instrument, $lensId, $field, $seeing, $night, $timezone, $options, $offset))->build();
+        $result = (new self($user, $location, $instrument, $lensId, $field, $seeing, $night, $timezone, $options, $offset, $calculate))->build();
         Cache::put($key, $result, $result['pending'] ? self::PENDING_CACHE_SECONDS : self::CACHE_SECONDS);
 
         return $result;
@@ -426,6 +439,8 @@ class TonightsBest
         private array $options,
         /** Added to the contrast reserves of the deep-sky objects: DetectionThreshold::offsetFor(). */
         private float $offset = 0.0,
+        /** Whether the contrast reserves are calculated here, as the equipment is not the standard one. */
+        private bool $calculate = false,
     ) {
         $this->dark     = NightWindow::for((float) $location->latitude, (float) $location->longitude, $night, $timezone);
         $this->horizon  = LocalHorizon::forLocation($location);
@@ -480,7 +495,8 @@ class TonightsBest
 
         $count   = $this->options['count'];
         $deepsky = $this->instrument && $this->options['deepsky'] ? $this->personalDeepsky() : [];
-        if ($this->options['deepsky'] && (count($deepsky) < min($count, self::MIN_PERSONAL) || ($this->pending && count($deepsky) < $count))) {
+        // with calculated contrast reserves every object was judged: none to fill in
+        if ($this->options['deepsky'] && ! $this->calculate && (count($deepsky) < min($count, self::MIN_PERSONAL) || ($this->pending && count($deepsky) < $count))) {
             $chosen  = array_column($deepsky, 'name');
             $popular = array_filter($this->popularDeepsky(), fn (array $object) => ! in_array($object['name'], $chosen, true));
             if ($this->instrument) {
@@ -551,14 +567,15 @@ class TonightsBest
 
     /**
      * The deep-sky objects of the observer's list, from their contrast
-     * reserves with the standard telescope; queues the missing ones.
+     * reserves with the telescope; queues the missing ones of the standard
+     * telescope.
      *
      * @return list<array<string, mixed>>
      */
     private function personalDeepsky(): array
     {
-        $candidates = [];
-        $rows       = $this->objectQuery()
+        $candidates = $this->calculate ? $this->calculatedReserves() : [];
+        $rows       = $this->calculate ? [] : $this->objectQuery()
             ->join('user_object_metrics as m', fn (JoinClause $join) => $this->joinMetrics($join))
             ->leftJoin('object_observation_stats as s', 's.object_name', '=', 'o.name')
             ->where('m.contrast_reserve', '>', self::VISIBLE_ABOVE - $this->offset)
@@ -574,7 +591,9 @@ class TonightsBest
                 $candidates[$name] ??= $object;
             }
         }
-        $this->queueMissingMetrics();
+        if (! $this->calculate) {
+            $this->queueMissingMetrics();
+        }
 
         $candidates = array_values($candidates);
         if ($this->moon) {
@@ -611,6 +630,47 @@ class TonightsBest
 
         // Too few seen objects: more new ones.
         return array_merge($picked, $this->pick($allowed, $count - count($picked), $picked));
+    }
+
+    /**
+     * The well placed objects the telescope shows from the location, with
+     * the contrast reserve the stored metrics would have (at the highest
+     * altitude they reach, under the location's dark sky).
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function calculatedReserves(): array
+    {
+        $candidates     = [];
+        $magnifications = ContrastReserveCalculator::magnifications($this->instrument, $this->user, ContrastReserveCalculator::lensFactor($this->lensId));
+        $rows           = $this->objectQuery()
+            ->where('o.type', '<>', 'DS')
+            // without a magnitude an object has no contrast reserve
+            ->where('o.mag', '!=', 0)
+            ->where('o.mag', '<', 99)
+            ->leftJoin('object_observation_stats as s', 's.object_name', '=', 'o.name')
+            ->get(['o.name', 'o.slug', 'o.type', 'o.ra', 'o.decl', 'o.mag', 'o.diam1', 'o.diam2', 't.name as type_name', 'c.name as constellation', 's.observations']);
+        foreach ($rows as $row) {
+            if (isset($candidates[$row->name]) || ! $this->allowed($row->name) || ! ($object = $this->placed($row))) {
+                continue;
+            }
+            $reserve = ContrastReserveCalculator::calculate(
+                ContrastReserveCalculator::target($row->diam1, $row->diam2, $row->mag),
+                $this->instrument,
+                $this->location,
+                $this->user,
+                1.0,
+                $magnifications,
+                $this->darkSqm,
+                ContrastReserveCalculator::highestAltitude($row->decl, $this->location)
+            )['contrast_reserve'];
+            if ($reserve !== null && $reserve > self::VISIBLE_ABOVE - $this->offset) {
+                $object['contrast_reserve'] = $reserve + $this->offset;
+                $candidates[$row->name]     = $object;
+            }
+        }
+
+        return $candidates;
     }
 
     /**
@@ -1275,7 +1335,7 @@ class TonightsBest
                     if (! is_finite((float) $coordinates->getRA()->getCoordinate()) || ! is_finite((float) $coordinates->getDeclination()->getCoordinate())) {
                         continue;
                     }
-                    $bodies[]    = [
+                    $bodies[] = [
                         'kind'      => 'comet',
                         'name'      => html_entity_decode((string) $comet->name, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
                         'list_name' => (string) $comet->name,
@@ -1295,8 +1355,8 @@ class TonightsBest
     }
 
     /**
-     * What the observer has seen, per target: with the standard telescope
-     * ('seen'), or only with other instruments ('seen_other'; without a
+     * What the observer has seen, per target: with the telescope of the
+     * list ('seen'), or only with other instruments ('seen_other'; without a
      * telescope every observation counts as 'seen'). Observations of objects
      * that were not seen do not count.
      *

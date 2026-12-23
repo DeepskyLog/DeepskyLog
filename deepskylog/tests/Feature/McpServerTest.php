@@ -1404,3 +1404,21 @@ it('makes a list with a time per object', function () {
     DeepskyLogServer::tool(CreateObservingList::class, $list + $times + ['location_id' => mcpObserver()->stdlocation])->assertHasErrors();
     expect($user->observingLists()->count())->toBe(1);
 });
+
+it('gives tonight\'s best for any of the observer\'s instruments and locations', function () {
+    mcpObject('Tst 1', 'GALXY', ['mag' => 8.0, 'diam1' => 600, 'diam2' => 600]);
+    [$user, $small] = mcpEquippedObserver();
+    $away           = LocationFactory::new()->create(['user_id' => $user->id, 'observer' => $user->username, 'name' => 'Away', 'latitude' => 44.0, 'longitude' => 5.0, 'skyBackground' => 21.8, 'timezone' => 'Europe/Paris']);
+    Sanctum::actingAs($user, ['read']);
+
+    $best = mcpContent(GetTonightsBest::class, ['night' => '2026-03-14', 'instrument_id' => $small->id]);
+    expect($best)->toMatchArray(['mode' => 'personal', 'instrument' => 'Refractor'])->not->toHaveKey('note')
+        ->and(collect($best['objects'])->firstWhere('name', 'Tst 1')['contrast_reserve'])->toBeGreaterThan(0.1);
+    // the standard telescope from another site
+    expect(mcpContent(GetTonightsBest::class, ['night' => '2026-03-14', 'location_id' => $away->id]))->toMatchArray(['mode' => 'personal', 'instrument' => 'Dob', 'location' => 'Away']);
+
+    DeepskyLogServer::tool(GetTonightsBest::class, ['instrument_id' => mcpObserver()->stdtelescope])->assertHasErrors();
+    $user->forceFill(['stdtelescope' => null])->save();
+    Sanctum::actingAs($user->fresh(), ['read']);
+    expect(mcpContent(GetTonightsBest::class, ['night' => '2026-03-14']))->toHaveKey('note')->toMatchArray(['mode' => 'popular']);
+});
