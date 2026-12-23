@@ -94,12 +94,12 @@ it('adds the members as alternative names or new galaxies of their group', funct
     expect(DB::table('objectpartof')->where('partofname', 'Hickson 92')->pluck('objectname')->sort()->values()->all())
         ->toBe(['Hickson 92B', 'Hickson 92E', 'NGC 7319', 'NGC 7320', 'PGC 69260']);
 
-    // A new galaxy with the data of the catalog: BT 14.01, 66.6" x 32.9".
+    // A new galaxy with the data of the catalog: BT 14.01, semi-axes 66.6" x 32.9".
     $new = DB::table('objects')->where('name', 'Hickson 92B')->first();
     expect($new->type)->toBe('GALXY')
         ->and((float) $new->mag)->toBe(14.01)
-        ->and((float) $new->diam1)->toEqualWithDelta(66.6, 0.01)
-        ->and((float) $new->diam2)->toEqualWithDelta(32.9, 0.01)
+        ->and((float) $new->diam1)->toEqualWithDelta(133.2, 0.01)
+        ->and((float) $new->diam2)->toEqualWithDelta(65.8, 0.01)
         ->and($new->con)->toBe('PEG')
         ->and($new->datasource)->toBe('Hickson 1989 (VizieR VII/213)');
 
@@ -110,4 +110,16 @@ it('adds the members as alternative names or new galaxies of their group', funct
     $this->artisan('objects:import-hickson-members --apply')->assertSuccessful();
     expect(DB::table('objectnames')->where('catalog', 'Hickson')->count())->toBe(6)
         ->and(DB::table('objectpartof')->count())->toBe(5);
+});
+
+it('adds a member close to another member as a galaxy of its own', function () {
+    hicksonObject('Hickson 75', 'GALCL', 15.3594, 21.1836);
+    hicksonObject('CGCG 135-050', 'GALXY', 15.3585, 21.1901);
+    hicksonName('CGCG 135-050', 'Hickson 75A');
+
+    $this->artisan('objects:import-hickson-members --apply')->assertSuccessful();
+
+    expect(DB::table('objects')->where('name', 'Hickson 75B')->value('type'))->toBe('GALXY')
+        ->and(DB::table('objectnames')->where('altname', 'PGC 54803')->value('objectname'))->toBe('Hickson 75B')
+        ->and(DB::table('objectpartof')->where('objectname', 'Hickson 75B')->value('partofname'))->toBe('Hickson 75');
 });

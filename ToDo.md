@@ -6,7 +6,7 @@
   - [ ] Only needs PHP 8.4 -> Ubuntu 26.04 LTS.
   - [ ] With PHP 8.4: raise `config.platform.php` in `composer.json` and update openspout to 5.16.1 or later (security advisory GHSA-84qc-g7hh-cwgg, only in reading spreadsheets, which DeepskyLog does not do). Until then a full `composer update` needs `--no-security-blocking`, followed by `composer audit`.
 - [ ] On real server:
-  - [ ] Repair the remaining double LDN objects: in `/mnt/bigdisk/var/www/test.deepskylog.org/deepskylog`: `git pull && umask 002 && php artisan optimize`, then `php artisan objects:repair-identities` to look at the changes, and the same with `--apply`.
+  - [ ] Correct the Hickson groups and add the last 8 member galaxies: `php artisan objects:repair-hickson-groups` (dry run, about 165 repairs), then with `--apply`; after it `php artisan objects:import-hickson-members --apply` (8 new).
   - [ ] When the site moves to `www.deepskylog.org`: change the address in `MCP.md`.
 - [ ] OAuth for the MCP server, once the site is on `www.deepskylog.org` (the connections are tied to the address): observers then connect by logging in instead of with a token, also from claude.ai, the Claude phone app and ChatGPT.
   - [ ] Install Laravel Passport next to Sanctum (both add token methods to the `User` model); the existing tokens have to keep working.

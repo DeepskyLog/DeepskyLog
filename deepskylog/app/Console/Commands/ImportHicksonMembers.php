@@ -14,8 +14,8 @@ use Illuminate\Support\Str;
  *
  * The members come from database/hickson_galaxies.csv, made from table
  * "galaxies" of Hickson (1989), VizieR VII/213 (J2000 positions, the total B
- * magnitude BT, the diameters in arcseconds and the cross-identifications in
- * NGC, IC and UGC).
+ * magnitude BT, the diameters in arcseconds, twice the semi-axes Hickson gives,
+ * and the cross-identifications in NGC, IC and UGC).
  *
  * A member is the alternative name "Hickson <group><letter>" (Hickson 11A) of
  * a galaxy, linked in objectpartof to its group. For each member that is not
@@ -30,6 +30,8 @@ use Illuminate\Support\Str;
  *
  * A galaxy that already is another Hickson member, or that two members would
  * share, is not used; those members are only listed, to be checked by hand.
+ * The members of OWN_GALAXIES were: they are galaxies of their own, close to
+ * another member.
  * The members already in the database get their part-of link when it is
  * missing. Safe to run more than once.
  */
@@ -47,7 +49,22 @@ class ImportHicksonMembers extends Command
     /** The catalogs a galaxy found by position is preferred from, best first. */
     private const CATALOG_PREFERENCE = ['NGC', 'IC', 'UGC', 'MCG', 'CGCG', 'PGC'];
 
-    private const DATASOURCE = 'Hickson 1989 (VizieR VII/213)';
+    /**
+     * Members a few arcseconds from another member, which are not the galaxy
+     * found for them, with their name in the PGC.
+     */
+    private const OWN_GALAXIES = [
+        '17B' => 'PGC 8558',
+        '26G' => 'PGC 12610',
+        '28D' => 'PGC 15139',
+        '50E' => 'PGC 34453',
+        '54D' => 'PGC 35385',
+        '59D' => 'PGC 36867',
+        '75B' => 'PGC 54803',
+        '84E' => 'PGC 58881',
+    ];
+
+    public const DATASOURCE = 'Hickson 1989 (VizieR VII/213)';
 
     private ?Collection $hicksonNames = null;
 
@@ -65,7 +82,7 @@ class ImportHicksonMembers extends Command
             $this->info('Running in dry-run mode. Use --apply to write the members.');
         }
 
-        $plan = $this->plan($this->members());
+        $plan = $this->plan(self::members());
 
         foreach (['matched' => 'Members matched to a galaxy', 'created' => 'Members added as a new galaxy', 'linked' => 'Members that only get their part-of link', 'skipped' => 'Members to check by hand'] as $key => $title) {
             if ($plan[$key] === []) {
@@ -93,7 +110,7 @@ class ImportHicksonMembers extends Command
     /**
      * @return list<array<string, mixed>>
      */
-    private function members(): array
+    public static function members(): array
     {
         $handle = fopen(database_path('hickson_galaxies.csv'), 'r');
         $header = fgetcsv($handle);
@@ -150,7 +167,9 @@ class ImportHicksonMembers extends Command
                 continue;
             }
 
-            [$object, $note] = $this->findGalaxy($m, $shared);
+            [$object, $note] = isset(self::OWN_GALAXIES[$entry['catindex']])
+                ? [null, self::OWN_GALAXIES[$entry['catindex']]]
+                : $this->findGalaxy($m, $shared);
 
             if ($object === null) {
                 $plan['created'][] = $entry + ['object' => $alt, 'note' => $note];
@@ -342,6 +361,19 @@ class ImportHicksonMembers extends Command
                     'datasource' => self::DATASOURCE,
                 ]);
                 $this->link($p['alt'], $p['group'], $now);
+
+                $pgc = self::OWN_GALAXIES[$p['catindex']] ?? null;
+                if ($pgc !== null && ! DB::table('objectnames')->where('altname', $pgc)->exists()) {
+                    DB::table('objectnames')->insert([
+                        'objectname' => $p['alt'],
+                        'catalog' => 'PGC',
+                        'catindex' => substr($pgc, 4),
+                        'altname' => $pgc,
+                        'slug' => Str::slug($pgc),
+                        'timestamp' => $now,
+                    ]);
+                    $changed[] = $p['alt'];
+                }
             }
 
             foreach ($plan['linked'] as $p) {
