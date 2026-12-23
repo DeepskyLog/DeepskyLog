@@ -209,7 +209,7 @@ class ObjectCsvImport
      * the object, create: add them as a new object), add the names of the
      * file the recognised objects lack ($options['names']) and write the
      * fields that differ from the file ($options['update']). New objects get
-     * $options['datasource'].
+     * $options['datasource'] and $options['review_note'].
      *
      * @param  list<array<string, mixed>>  $rows  from check()
      * @param  array<string, mixed>  $options
@@ -248,6 +248,7 @@ class ObjectCsvImport
                         'diam2' => $values['diam2'],
                         'pa' => $values['pa'],
                         'datasource' => mb_substr((string) ($options['datasource'] ?? ''), 0, 50),
+                        'review_note' => $options['review_note'] ?? null,
                     ]);
                     $counts['created']++;
                     $counts['names'] += $this->addNames($row['name'], $values['alternative_names']);

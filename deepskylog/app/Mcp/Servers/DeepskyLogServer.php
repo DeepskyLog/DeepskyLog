@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Servers;
 
+use App\Mcp\Tools\AddObjects;
 use App\Mcp\Tools\CreateObservation;
 use App\Mcp\Tools\CreateObservingList;
 use App\Mcp\Tools\EditObservingListObjects;
@@ -43,7 +44,8 @@ use Laravel\Mcp\Server\Attributes\Version;
  * DeepskyLog's calculations through these tools. The tools read; only
  * CreateObservation, UpdateObservation, CreateObservingList,
  * UpdateObservingList, EditObservingListObjects and SaveObservingListTimes
- * write, and only with a token that has the 'write' permission.
+ * write, and only with a token that has the 'write' permission. AddObjects
+ * adds objects for everybody: only for administrators and database experts.
  */
 #[Name('DeepskyLog')]
 #[Version('1.0.0')]
@@ -98,6 +100,7 @@ class DeepskyLogServer extends Server
         UpdateObservingList::class,
         EditObservingListObjects::class,
         SaveObservingListTimes::class,
+        AddObjects::class,
     ];
 
     protected array $resources = [];

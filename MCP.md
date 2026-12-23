@@ -16,7 +16,7 @@ observers' private data, and it cannot change or delete anything. The
 exceptions are logging a new observation, changing one of your own
 observations, creating an observing list and changing one of your own lists
 (its name, description, publicity, objects and times), and only with a token that has the
-`write` permission.
+`write` permission. Administrators and database experts can also add objects.
 
 ## 1. Make an access token
 
@@ -91,7 +91,8 @@ for now.
 
 Claude reads the list of tools when it connects, and keeps the old list until
 it connects again. If Claude says it can't do something this guide describes,
-or you count fewer tools than the 24 (30 with a write token) above, reconnect
+or you count fewer tools than the 24 (30 with a write token, 31 for administrators and database
+experts) above, reconnect
 and start a new conversation:
 
 - **Claude Desktop:** quit it completely and start it again. Closing the
@@ -292,6 +293,20 @@ of lists a club of yours edits together; an empty description removes it. A new 
 the link to the list stays the same. Making a public list private ends the subscriptions
 of other observers to it.
 
+### Adding objects (administrators and database experts, write token only)
+
+- "Some objects of this PDF are not in DeepskyLog. Look them up in SIMBAD,
+  show me what you find and add them." *(add-objects)*
+
+Everybody sees a new object, so only administrators and database experts have
+this tool, and it only works in that role: choose it in the user menu, and
+go back to observer to make an observing list. Claude first checks the objects without adding
+anything: which are new, which DeepskyLog has under another name, which may
+be duplicates and what lies nearby. Compare the positions with the source
+before you agree. New objects wait on the object reviews page
+(`/admin/object-reviews`), with their source, until someone checks them.
+Existing objects can get an extra name, but their data is not changed.
+
 ### Logging an observation (write token only)
 
 - "Log M 51 for last night at 23:40: easily seen with direct vision at 150x,
@@ -415,6 +430,7 @@ recording.
   you want to read more or edit something.
 - Apart from logging and changing observations and creating and changing
   your observing lists (with a write token), Claude can't change your data.
+  Only administrators and database experts can also let it add objects.
   Delete observations, add drawings and change equipment and locations on
   the site.
 - There is a limit of 60 requests a minute and 600 an hour. A long question

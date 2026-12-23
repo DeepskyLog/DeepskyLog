@@ -1,6 +1,7 @@
 <?php
 
 use App\Mcp\Servers\DeepskyLogServer;
+use App\Mcp\Tools\AddObjects;
 use App\Mcp\Tools\CreateObservation;
 use App\Mcp\Tools\CreateObservingList;
 use App\Mcp\Tools\EditObservingListObjects;
@@ -1444,4 +1445,86 @@ it('tells the assistant what to do when it makes too many calls', function () {
     }
     $refused = $call()->assertStatus(429)->assertHeader('Retry-After');
     expect($refused->json('message'))->toContain('create-observing-list')->toContain('seconds');
+});
+
+function mcpExpert(string $team = 'Database Experts'): User
+{
+    $user = mcpObserver();
+    $user->teams()->attach(test()->getTeamFromString($team));
+    $user->switchTeam(test()->getTeamFromString($team));
+
+    return $user->fresh();
+}
+
+it('offers adding objects only to administrators and database experts with a token that may write', function () {
+    $object = ['objects' => [['name' => 'Tst 5', 'type' => 'GALXY', 'ra' => '01h00m00s', 'dec' => '10']], 'source' => 'test', 'apply' => true];
+    mcpObject('M 65');
+
+    foreach (['Administrators', 'Database Experts'] as $team) {
+        $expert = mcpExpert($team);
+        Sanctum::actingAs($expert, ['read', 'write']);
+        DeepskyLogServer::tools()->assertRegistered(AddObjects::class);
+        Sanctum::actingAs($expert, ['read']);
+        DeepskyLogServer::tools()->assertNotRegistered(AddObjects::class);
+        DeepskyLogServer::tool(AddObjects::class, $object)->assertHasErrors();
+        // working as observer they have an observer's rights
+        $expert->switchTeam(test()->getTeamFromString('Observers'));
+        Sanctum::actingAs($expert->fresh(), ['read', 'write']);
+        DeepskyLogServer::tools()->assertRegistered(AddObjects::class);
+        DeepskyLogServer::tool(AddObjects::class, $object)->assertHasErrors()->assertSee('switch');
+    }
+    Sanctum::actingAs(mcpObserver(), ['read', 'write']);
+    DeepskyLogServer::tools()->assertNotRegistered(AddObjects::class);
+    DeepskyLogServer::tool(AddObjects::class, $object)->assertHasErrors();
+    expect(DB::table('objects')->where('name', 'Tst 5')->exists())->toBeFalse();
+});
+
+it('checks objects before it adds them', function () {
+    mcpObject('M 65');
+    mcpObject('Sh 2-245', 'EMINB', ['ra' => 4.0, 'decl' => 3.0]);
+    $before = DB::table('objects')->count();
+    $m65    = ['type' => 'GALXY', 'ra' => '11h18m55.8s', 'dec' => '+13d05m32s'];
+    $call   = ['source' => 'My PDF', 'objects' => [
+        ['name' => 'Eridanus Loop', 'type' => 'EMINB', 'ra' => '04h00m00s', 'dec' => '-05 30 00', 'major_axis_arcmin' => 90],
+        ['name' => 'Sh2-245', 'type' => 'EMINB', 'ra' => '04h00m00s', 'dec' => '3', 'alternative_names' => ['LBN 999']],
+        ['name' => 'Copy 1'] + $m65,
+        ['name' => 'Sh-2 245', 'type' => 'EMINB', 'ra' => '04h00m00s', 'dec' => '3'],
+        ['name' => 'Tst DS', 'type' => 'DS', 'ra' => '05h00m00s', 'dec' => '10', 'magnitude' => 6, 'separation_arcsec' => 5.4, 'companion_magnitude' => 8.1, 'new_catalog' => true],
+        ['name' => 'No Type', 'type' => 'WHAT', 'ra' => '05h00m00s', 'dec' => '10'],
+    ]];
+    DB::table('deepskytypes')->insertOrIgnore(['code' => 'EMINB', 'name' => 'Emission nebula']);
+    Sanctum::actingAs(mcpExpert(), ['read', 'write']);
+
+    $check = mcpContent(AddObjects::class, $call);
+    expect($check['applied'])->toBeFalse()
+        ->and(array_column($check['results'], 'status'))->toBe(['new', 'already_in_deepskylog', 'possible_duplicate', 'invalid', 'new', 'invalid'])
+        ->and($check['results'][2]['possible_duplicate_of'])->toBe('M 65')
+        ->and($check['without_a_catalogue'])->toContain('Eridanus Loop')->not->toContain('Tst DS')
+        ->and(DB::table('objects')->count())->toBe($before);
+
+    $added = mcpContent(AddObjects::class, ['apply' => true] + $call);
+    expect($added)->toMatchArray(['applied' => true, 'objects_added' => 2])
+        ->and($added['results'][0]['url'])->toContain('eridanus-loop')
+        ->and(DB::table('objects')->count())->toBe($before + 2);
+    $loop = DB::table('objects')->where('name', 'Eridanus Loop')->first();
+    expect($loop->review_status)->toBe('new')->and($loop->review_note)->toContain('My PDF')
+        ->and((float) $loop->ra)->toEqualWithDelta(4.0, 1e-6)->and((float) $loop->decl)->toEqualWithDelta(-5.5, 1e-6)
+        ->and((float) $loop->diam1)->toEqualWithDelta(5400.0, 0.1)
+        ->and(DB::table('objectnames')->where('altname', 'Eridanus Loop')->value('catalog'))->toBe('')
+        ->and(DB::table('objectnames')->where('altname', 'Tst DS')->value('catalog'))->toBe('Tst')
+        // the existing object got the name it lacked
+        ->and(DB::table('objectnames')->where('altname', 'LBN 999')->value('objectname'))->toBe('Sh 2-245');
+    $double = DB::table('objects')->where('name', 'Tst DS')->first();
+    expect((float) $double->diam1)->toEqualWithDelta(5.4, 0.001)->and((float) $double->subr)->toEqualWithDelta(8.1, 0.001);
+
+    // not added twice, and known to the list tools
+    expect(app(App\Services\ObservingListItemNameResolver::class)->resolve('eridanus loop'))->toBe('Eridanus Loop');
+    expect(mcpContent(AddObjects::class, ['apply' => true] + $call)['objects_added'])->toBe(0);
+
+    // the choice for a possible duplicate
+    mcpContent(AddObjects::class, ['source' => 'My PDF', 'apply' => true, 'objects' => [['name' => 'Copy 1', 'if_duplicate' => 'add_as_name'] + $m65]]);
+    expect(DB::table('objectnames')->where('altname', 'Copy 1')->value('objectname'))->toBe('M 65');
+
+    // a decimal right ascension may be hours or degrees
+    DeepskyLogServer::tool(AddObjects::class, ['source' => 'x', 'objects' => [['name' => 'Tst 9', 'type' => 'GALXY', 'ra' => '10.68', 'dec' => '41']]])->assertHasErrors();
 });

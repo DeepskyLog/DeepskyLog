@@ -92,6 +92,8 @@ $calls = [
     ['edit-observing-list-objects', fn () => ['id' => $smokeList(), 'add' => ['m33', 'NGC 891', 'M 42'], 'remove' => ['M 32'], 'changes' => [['object' => 'M 31', 'note' => 'Made by mcp_smoke']]]],
     ['plan-observing-list', fn () => ['id' => $smokeList()]],
     ['save-observing-list-times', fn () => ['id' => $smokeList()]],
+    // only checks; an error unless the observer works as administrator or database expert
+    ['add-objects', ['source' => 'mcp_smoke', 'objects' => [['name' => 'Smoke 1', 'type' => 'OPNCL', 'ra' => '05h34m31.9s', 'dec' => '+22d00m52s']]]],
 ];
 foreach ($calls as [$tool, $arguments]) {
     $arguments            = is_callable($arguments) ? $arguments() : $arguments;
