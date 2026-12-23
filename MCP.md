@@ -128,6 +128,9 @@ works for any of your telescopes and binoculars.
 ### Objects
 
 - "Find the Veil Nebula in DeepskyLog." *(search-objects)*
+- "Make an observing list of the objects in this PDF." Claude reads the names
+  from the file and saves them in one go; it tells you which ones DeepskyLog
+  does not know. *(create-observing-list)*
 - "Tell me about NGC 7331. Can I see it with my telescope from home, and at
   what magnification?" *(get-object: the contrast reserve and the best
   magnification)*

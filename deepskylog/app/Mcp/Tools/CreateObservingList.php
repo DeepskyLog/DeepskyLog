@@ -21,7 +21,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
  * A tool that writes: it needs a token with the 'write' permission
  * (only offered to such a token, and checked again when called).
  */
-#[Description('Save a new observing list for the observer with the given objects, in this order (for instance the result of get-tonights-best, or the unseen objects of get-catalog-progress). Names are resolved as search-objects does; names DeepskyLog does not know are reported and left out. Objects can have a time: give night and times for the schedule you made or the observer chose, or make the list first and let plan-observing-list and save-observing-list-times work the times out. Never put times in the description. The list is private unless public is true. Ask the observer before creating a list.')]
+#[Description('Save a new observing list for the observer with the given objects, in this order (for instance the result of get-tonights-best, or the unseen objects of get-catalog-progress). Pass all names in one call, as they are written in the observer\'s source: they are resolved as search-objects does, so do not look them up first; names DeepskyLog does not know are reported and left out. Objects can have a time: give night and times for the schedule you made or the observer chose, or make the list first and let plan-observing-list and save-observing-list-times work the times out. Never put times in the description. The list is private unless public is true. Ask the observer before creating a list.')]
 #[IsDestructive(false)]
 class CreateObservingList extends Tool
 {

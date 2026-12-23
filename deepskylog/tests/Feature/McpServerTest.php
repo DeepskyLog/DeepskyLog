@@ -1422,3 +1422,26 @@ it('gives tonight\'s best for any of the observer\'s instruments and locations',
     Sanctum::actingAs($user->fresh(), ['read']);
     expect(mcpContent(GetTonightsBest::class, ['night' => '2026-03-14']))->toHaveKey('note')->toMatchArray(['mode' => 'popular']);
 });
+
+it('looks up a list of names in one call', function () {
+    mcpObject('M 65');
+    mcpObject('Sh 2-245');
+    Sanctum::actingAs(mcpObserver(), ['read']);
+
+    $found = mcpContent(SearchObjects::class, ['names' => ['Sh2-245', 'm65', 'Nonsense 12']]);
+    expect(array_column($found['results'], 'name'))->toBe(['Sh 2-245', 'M 65'])
+        ->and($found['results'][0]['matched_name'])->toBe('Sh2-245')
+        ->and($found['unknown_names'])->toBe(['Nonsense 12']);
+    DeepskyLogServer::tool(SearchObjects::class, [])->assertHasErrors();
+    DeepskyLogServer::tool(SearchObjects::class, ['names' => array_fill(0, SearchObjects::MAX_NAMES + 1, 'M 65')])->assertHasErrors();
+});
+
+it('tells the assistant what to do when it makes too many calls', function () {
+    Sanctum::actingAs(mcpObserver(), ['read']);
+    $call = fn () => $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping']);
+    for ($i = 0; $i < 60; $i++) {
+        $call();
+    }
+    $refused = $call()->assertStatus(429)->assertHeader('Retry-After');
+    expect($refused->json('message'))->toContain('create-observing-list')->toContain('seconds');
+});

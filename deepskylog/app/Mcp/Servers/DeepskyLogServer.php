@@ -52,6 +52,7 @@ DeepskyLog is a logbook and planning site for visual amateur astronomers (deep-s
 
 - Start with get-my-profile to learn the observer's standard telescope and location and the ids of their equipment and locations; the other tools default to the standard ones.
 - Object names use DeepskyLog's spelling with a space ("M 31", "NGC 7331", "Hickson 92"); search-objects and get-object also accept other spellings and common names.
+- For a list of objects from a document or message, pass all names in one call: create-observing-list resolves them itself, search-objects takes up to 200 as names. One call per object runs into the rate limit (60 calls a minute).
 - To choose among many objects ("unseen galaxies in Leo my telescope shows"), call find-objects once instead of get-object for each.
 - For suggestions: get-tonights-best for one night, get-next-for-you for unseen objects that suit what they observed before, get-objects-to-revisit for seen ones worth a second look, get-equipment-gain for what new equipment would add, get-eyepiece-gaps for the eyepieces a telescope is missing.
 - get-object covers deep-sky objects and double stars; get-solar-system-object the Moon, planets, their moons, comets, asteroids and lunar features.

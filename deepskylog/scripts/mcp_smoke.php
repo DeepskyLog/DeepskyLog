@@ -44,6 +44,7 @@ $calls = [
     ['get-my-profile', []],
     ['list-my-instrument-sets', []],
     ['search-objects', ['query' => 'andromeda']],
+    ['search-objects', ['names' => ['Sh2-245', 'm31', 'NGC891', 'Nonsense 12']]],
     ['find-objects', ['types' => ['galaxies'], 'constellations' => ['Leo'], 'seen' => 'unseen', 'visible' => 'difficult']],
     ['find-objects', ['catalog' => 'H400', 'seen' => 'unseen', 'well_placed_month' => 4, 'visible' => 'easy']],
     // every object, the slowest question

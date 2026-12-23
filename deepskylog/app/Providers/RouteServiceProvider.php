@@ -52,7 +52,7 @@ class RouteServiceProvider extends ServiceProvider
         // the lower limits and are counted per IP address.
         RateLimiter::for('web', function (Request $request) {
             $livewire = $request->hasHeader('X-Livewire');
-            $user = $request->user();
+            $user     = $request->user();
 
             if ($user) {
                 return Limit::perMinute($livewire ? 600 : 300)
@@ -67,7 +67,7 @@ class RouteServiceProvider extends ServiceProvider
         // on top of the 'web' limiter.
         RateLimiter::for('exports', function (Request $request) {
             $user = $request->user();
-            $key = $user ? 'user:' . $user->id : 'ip:' . $request->ip();
+            $key  = $user ? 'user:' . $user->id : 'ip:' . $request->ip();
 
             return $user
                 ? [Limit::perMinute(10)->by('minute:' . $key), Limit::perHour(100)->by('hour:' . $key)]
@@ -94,7 +94,12 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('mcp', function (Request $request) {
             $key = 'mcp:user:' . ($request->user()?->id ?: $request->ip());
 
-            return [Limit::perMinute(60)->by('minute:' . $key), Limit::perHour(600)->by('hour:' . $key)];
+            // the assistant reads this text, so it says what to do instead
+            $refuse = fn (Request $request, array $headers) => response()->json([
+                'message' => 'Too many calls to DeepskyLog. Wait ' . ($headers['Retry-After'] ?? 60) . ' seconds before the next one. For many objects use one call: create-observing-list and edit-observing-list-objects take all names at once, search-objects takes a list as names, find-objects searches by criteria.',
+            ], 429, $headers);
+
+            return [Limit::perMinute(60)->by('minute:' . $key)->response($refuse), Limit::perHour(600)->by('hour:' . $key)->response($refuse)];
         });
 
         // New accounts, per address (Fortify's POST /register).
