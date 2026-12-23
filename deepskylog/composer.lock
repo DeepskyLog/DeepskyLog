@@ -5993,16 +5993,16 @@
         },
         {
             "name": "power-components/livewire-powergrid",
-            "version": "v7.4.1",
+            "version": "v7.4.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Power-Components/livewire-powergrid.git",
-                "reference": "67c56ddb83726f49beb5bbd3addf3701cb54e343"
+                "reference": "16e3810289d2c74f553321bfd837aab32d17d9a9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Power-Components/livewire-powergrid/zipball/67c56ddb83726f49beb5bbd3addf3701cb54e343",
-                "reference": "67c56ddb83726f49beb5bbd3addf3701cb54e343",
+                "url": "https://api.github.com/repos/Power-Components/livewire-powergrid/zipball/16e3810289d2c74f553321bfd837aab32d17d9a9",
+                "reference": "16e3810289d2c74f553321bfd837aab32d17d9a9",
                 "shasum": ""
             },
             "require": {
@@ -6066,7 +6066,7 @@
             "homepage": "https://github.com/power-components/livewire-powergrid",
             "support": {
                 "issues": "https://github.com/Power-Components/livewire-powergrid/issues",
-                "source": "https://github.com/Power-Components/livewire-powergrid/tree/v7.4.1"
+                "source": "https://github.com/Power-Components/livewire-powergrid/tree/v7.4.2"
             },
             "funding": [
                 {
@@ -6074,7 +6074,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-22T02:13:10+00:00"
+            "time": "2026-12-22T19:03:25+00:00"
         },
         {
             "name": "power-components/partials",

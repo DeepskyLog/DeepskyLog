@@ -265,3 +265,18 @@ it('does not tell a database expert of their own error report', function () {
 
     expect(\App\Models\Message::where('receiver', $expert->username)->count())->toBe(0);
 });
+
+// The name is the key of the rows, which PowerGrid before 7.4.2 printed
+// unescaped in the attributes of the row (GHSA-hhh9-cvcc-j634).
+it('escapes an object name with HTML in the review table', function () {
+    insertReviewTestObject('X"><img src=x onerror=alert(1)>', 'new');
+
+    $html = Livewire::actingAs(\App\Models\User::factory()->create())
+        ->withoutLazyLoading()
+        ->test(ObjectReviewTable::class, ['status' => 'new'])
+        ->html();
+
+    expect($html)
+        ->toContain('&lt;img src=x onerror=alert(1)&gt;')
+        ->not->toContain('<img src=x');
+});
