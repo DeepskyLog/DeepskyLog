@@ -91,7 +91,7 @@ for now.
 
 Claude reads the list of tools when it connects, and keeps the old list until
 it connects again. If Claude says it can't do something this guide describes,
-or you count fewer tools than the 26 (35 with a write token, 37 for
+or you count fewer tools than the 26 (35 with a write token, 38 for
 administrators and database experts) above, reconnect and start a new
 conversation:
 
@@ -332,9 +332,18 @@ Existing objects can get an extra name, but their data is not changed.
 
 This adds alternative names, and which object is part of which. Claude checks
 first here too: a name that another object already has is refused, and you see
-how far apart the linked objects are. It only adds. To remove a name or a
-link, or to correct a position, type, size or magnitude, use the edit page of
-the object.
+how far apart the linked objects are. It only adds: to remove a name or a
+link, use the edit page of the object.
+
+- "The size of LDN 1773 looks wrong. Compare it with Lynds's catalogue and
+  correct it." *(correct-object)*
+- "Check the type and position of NGC 6455 and NGC 6526 in SIMBAD."
+
+This corrects the type, position, magnitude, size and position angle of an
+object, or makes a wrong value unknown. Claude first shows the old and new
+values, and changes them only after you agree. The old values and the source
+are kept in the review note on the edit page of the object, so you can put them
+back.
 
 ### Logging an observation (write token only)
 
@@ -474,8 +483,8 @@ recording.
   you want to read more or edit something.
 - Apart from logging and changing observations and sessions, and creating and
   changing your observing lists (with a write token), Claude can't change your data.
-  Only administrators and database experts can also let it add objects, and
-  names and parts of objects.
+  Only administrators and database experts can also let it add objects,
+  add names and parts, and correct objects.
   Delete observations, add drawings and change equipment and locations on
   the site.
 - There is a limit of 60 requests a minute and 600 an hour. A long question

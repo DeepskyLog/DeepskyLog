@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Services\AtlasLayout;
 use App\Traits\ClearsResponseCache;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class DeepskyObject extends Model
 {
@@ -65,6 +66,12 @@ class DeepskyObject extends Model
         static::saving(function (DeepskyObject $object) {
             if ($object->exists && $object->isDirty('mag') && ! $object->isDirty('mag_source')) {
                 $object->mag_source = null;
+            }
+        });
+        // The stored contrast reserves and best magnifications were for the old values
+        static::updated(function (DeepskyObject $object) {
+            if ($object->wasChanged(['type', 'decl', 'mag', 'diam1', 'diam2'])) {
+                DB::table('user_object_metrics')->where('object_name', $object->name)->delete();
             }
         });
     }

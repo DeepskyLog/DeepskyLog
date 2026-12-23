@@ -3,6 +3,7 @@
 use App\Mcp\Servers\DeepskyLogServer;
 use App\Mcp\Tools\AddNamesAndParts;
 use App\Mcp\Tools\AddObjects;
+use App\Mcp\Tools\CorrectObject;
 use App\Mcp\Tools\CreateObservation;
 use App\Mcp\Tools\CreateObservingList;
 use App\Mcp\Tools\CreateSession;
@@ -1598,6 +1599,74 @@ it('adds names and part-of links to objects, only for experts and only after a c
 
     expect(mcpContent(GetObject::class, ['name' => 'Lynds Cloud'])['contains'])->toBe(['B 33', 'M 65', 'NGC 2024'])
         ->and(mcpContent(GetObject::class, ['name' => 'B 33'])['part_of'])->toBe(['LDN 1630']);
+});
+
+it('corrects objects, only for experts and only after a check with the old and new values', function () {
+    DB::table('deepskytypes')->insertOrIgnore([['code' => 'DRKNB', 'name' => 'Dark nebula']]);
+    mcpObject('LDN 1630', 'DRKNB', ['ra' => 5.68306, 'decl' => -2.45833, 'mag' => 16.5, 'diam1' => 4, 'diam2' => 0, 'pa' => 999, 'subr' => 99.9]);
+    mcpObject('B 33', 'DRKNB', ['ra' => 5.76, 'decl' => -0.97]);
+    mcpObject('STF 1', 'DS', ['mag' => 6.0, 'subr' => 8.0, 'diam1' => 5.0, 'diam2' => 0, 'pa' => 200]);
+    mcpObject('M 65');
+    $cloud = ['name' => 'ldn1630', 'ra' => '05h45m33s', 'dec' => '-00d58m51s', 'major_axis_arcmin' => 146.7, 'clear' => ['magnitude']];
+    $call  = ['source' => 'VizieR VII/7A', 'objects' => [$cloud, ['name' => 'STF 1', 'separation_arcsec' => 5.4, 'position_angle' => 210], ['name' => 'M 65', 'magnitude' => 9.3]]];
+
+    $expert = mcpExpert();
+    foreach ([[$expert, ['read']], [mcpObserver(), ['read', 'write']]] as [$user, $abilities]) {
+        Sanctum::actingAs($user, $abilities);
+        DeepskyLogServer::tools()->assertNotRegistered(CorrectObject::class);
+        DeepskyLogServer::tool(CorrectObject::class, ['apply' => true] + $call)->assertHasErrors();
+    }
+    $expert->switchTeam(test()->getTeamFromString('Observers'));
+    Sanctum::actingAs($expert->fresh(), ['read', 'write']);
+    DeepskyLogServer::tool(CorrectObject::class, ['apply' => true] + $call)->assertHasErrors()->assertSee('switch');
+    $expert->switchTeam(test()->getTeamFromString('Database Experts'));
+    Sanctum::actingAs($expert->fresh(), ['read', 'write']);
+    DeepskyLogServer::tools()->assertRegistered(CorrectObject::class);
+
+    foreach (['LDN 1630', 'M 65'] as $name) {
+        DB::table('user_object_metrics')->insert(['user_id' => $expert->id, 'instrument_id' => 1, 'location_id' => 1, 'object_name' => $name, 'contrast_reserve' => 0.3]);
+    }
+    $objects = fn () => DB::table('objects')->orderBy('name')->get()->toArray();
+    $before  = $objects();
+    $check   = mcpContent(CorrectObject::class, $call);
+    [$ldn, $star, $m65] = $check['results'];
+    expect($check['applied'])->toBeFalse()
+        ->and($objects())->toEqual($before)
+        ->and($ldn['changes']['magnitude'])->toEqual(['old' => 16.5, 'new' => 'unknown'])
+        ->and($ldn['changes']['major_axis_arcmin'])->toEqual(['old' => 0.07, 'new' => 146.7])
+        ->and($ldn['changes'])->toHaveKey('position')->not->toHaveKey('type')->not->toHaveKey('position_angle')
+        ->and($ldn['moves_arcmin'])->toBeGreaterThan(100)
+        ->and($ldn['warnings'])->toHaveCount(2)
+        ->and($ldn['near_new_position'][0]['name'])->toBe('B 33')
+        ->and($star['changes'])->toEqual(['separation_arcsec' => ['old' => 5.0, 'new' => 5.4], 'position_angle' => ['old' => 200, 'new' => 210]])
+        ->and($m65)->toHaveKey('status')->not->toHaveKey('changes');
+
+    // one that is wrong stops them all
+    $wrong = [
+        ['name' => 'Nothing 1', 'magnitude' => 9], ['name' => 'M 65', 'type' => 'WHAT'], ['name' => 'M 65', 'type' => 'DS'],
+        ['name' => 'M 65', 'ra' => '10.68', 'dec' => '41'], ['name' => 'M 65', 'minor_axis_arcmin' => 60], ['name' => 'M 65', 'separation_arcsec' => 3],
+        ['name' => 'STF 1', 'major_axis_arcmin' => 3], ['name' => 'M 65', 'magnitude' => 9, 'clear' => ['magnitude']],
+    ];
+    foreach ($wrong as $object) {
+        $result = mcpContent(CorrectObject::class, ['source' => 'x', 'apply' => true, 'objects' => [$cloud, $object]]);
+        expect($result['applied'])->toBeFalse()->and($result['results'][1])->toHaveKey('errors');
+    }
+    DeepskyLogServer::tool(CorrectObject::class, ['source' => 'x', 'apply' => true, 'objects' => [$cloud, $cloud]])->assertHasErrors();
+    DeepskyLogServer::tool(CorrectObject::class, ['source' => 'x', 'apply' => true, 'objects' => [['name' => 'M 65', 'dec' => '12']]])->assertHasErrors();
+    expect($objects())->toEqual($before);
+
+    expect(mcpContent(CorrectObject::class, ['apply' => true] + $call))->toMatchArray(['applied' => true, 'objects_corrected' => 2]);
+    $ldn = DB::table('objects')->where('name', 'LDN 1630')->first();
+    expect((float) $ldn->ra)->toEqualWithDelta(5.7592, 1e-3)->and((float) $ldn->decl)->toEqualWithDelta(-0.9808, 1e-3)
+        ->and((float) $ldn->mag)->toEqualWithDelta(99.9, 1e-3)->and((float) $ldn->diam1)->toEqualWithDelta(8802.0, 0.1)
+        ->and($ldn->con)->toBe('ORI')->and((float) $ldn->SBObj)->toBe(-999.0)
+        ->and($ldn->review_status)->toBeNull()->and($ldn->review_note)->toContain('magnitude 16.5 -> unknown')->toContain('VizieR VII/7A')
+        ->and((float) DB::table('objects')->where('name', 'STF 1')->value('subr'))->toBe(8.0)
+        ->and(DB::table('objects')->where('name', 'M 65')->value('review_note'))->toBeNull()
+        // only the contrast reserves of what changed are forgotten
+        ->and(DB::table('user_object_metrics')->where('object_name', 'LDN 1630')->exists())->toBeFalse()
+        ->and(DB::table('user_object_metrics')->where('object_name', 'M 65')->exists())->toBeTrue();
+    expect(mcpContent(CorrectObject::class, ['apply' => true] + $call)['objects_corrected'])->toBe(0);
 });
 
 /** The trip to Namibia of three nights in June, and objects that are new there for an observer at 51° north. */
