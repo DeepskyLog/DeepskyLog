@@ -3,6 +3,7 @@
 use App\Mcp\Servers\DeepskyLogServer;
 use App\Mcp\Tools\CreateObservation;
 use App\Mcp\Tools\CreateObservingList;
+use App\Mcp\Tools\FindObjects;
 use App\Mcp\Tools\GetCatalogProgress;
 use App\Mcp\Tools\GetMyProfile;
 use App\Mcp\Tools\GetMyStatistics;
@@ -688,4 +689,100 @@ it('leaves the double star details out for other objects and asks for the visibi
     DeepskyLogServer::tool(UpdateObservation::class, ['id' => $observation->id, 'object' => 'STF 2382'])->assertHasErrors(['different visibility scales']);
     DeepskyLogServer::tool(UpdateObservation::class, ['id' => $observation->id, 'object' => 'STF 2382', 'visibility' => 1])->assertOk();
     expect($observation->fresh()->target_name)->toBe('STF 2382');
+});
+
+/** The names find-objects gives for the criteria, in its order. */
+function mcpFound(array $criteria): array
+{
+    $names = null;
+    DeepskyLogServer::tool(FindObjects::class, $criteria)->assertOk()
+        ->assertStructuredContent(function ($json) use (&$names) {
+            $names = array_column($json->toArray()['objects'], 'name');
+            $json->where('total', count($names))->etc();
+        });
+
+    return $names;
+}
+
+it('finds objects by type, constellation, magnitude, size and separation', function () {
+    DB::table('constellations')->insertOrIgnore(['id' => 'LYR', 'name' => 'Lyra']);
+    mcpObject('Tst 1', attributes: ['mag' => 9.0]);
+    mcpObject('Tst 2', attributes: ['mag' => 13.0, 'diam1' => 60.0, 'diam2' => 30.0]);
+    // the major axis in diam2, and no magnitude
+    mcpObject('Tst 3', attributes: ['mag' => 99.9, 'diam1' => 60.0, 'diam2' => 1200.0, 'con' => 'LYR']);
+    mcpObject('Tst 4', 'DS', ['mag' => 5.0, 'subr' => 6.0, 'diam1' => 20.0, 'diam2' => 0]);
+    mcpObject('Tst 5', 'NONEX');
+    Sanctum::actingAs(mcpObserver(), ['read']);
+
+    expect(mcpFound(['sort' => 'name']))->toBe(['Tst 1', 'Tst 2', 'Tst 3', 'Tst 4'])
+        ->and(mcpFound(['types' => ['galaxies'], 'sort' => 'magnitude']))->toBe(['Tst 1', 'Tst 2', 'Tst 3'])
+        ->and(mcpFound(['constellations' => ['lyra']]))->toBe(['Tst 3'])
+        ->and(mcpFound(['constellations' => ['LEO'], 'types' => ['galaxies'], 'magnitude_max' => 10]))->toBe(['Tst 1'])
+        ->and(mcpFound(['magnitude_min' => 10]))->toBe(['Tst 2'])
+        ->and(mcpFound(['size_min_arcmin' => 5, 'sort' => 'size']))->toBe(['Tst 3', 'Tst 1'])
+        ->and(mcpFound(['size_max_arcmin' => 5]))->toBe(['Tst 2'])
+        ->and(mcpFound(['separation_min' => 10, 'separation_max' => 30]))->toBe(['Tst 4'])
+        ->and(mcpFound(['separation_min' => 30]))->toBe([]);
+
+    DeepskyLogServer::tool(FindObjects::class, ['sort' => 'name', 'limit' => 1, 'offset' => 1])
+        ->assertStructuredContent(fn ($json) => $json->where('total', 4)->where('returned', 1)->where('objects.0.name', 'Tst 2')->etc());
+    DeepskyLogServer::tool(FindObjects::class, ['constellations' => ['Nowhere']])->assertHasErrors(['Unknown constellation: Nowhere']);
+    DeepskyLogServer::tool(FindObjects::class, ['catalog' => 'Nothing'])->assertHasErrors();
+});
+
+it('finds the objects of a catalogue the observer has not seen or drawn', function () {
+    foreach (['Tst 1', 'Tst 2', 'Tst 3', 'Oth 1'] as $name) {
+        mcpObject($name);
+    }
+    $user = mcpObserver();
+    mcpObservation($user, 'Tst 1', ['has_drawing' => true]);
+    mcpObservation($user, 'Tst 2');
+    mcpObservation($user, 'Tst 3', visibility: 7);
+    // another observer's observation counts for nothing
+    mcpObservation(User::factory()->create(), 'Tst 3', ['has_drawing' => true]);
+    Sanctum::actingAs($user, ['read']);
+
+    expect(mcpFound(['catalog' => 'tst', 'seen' => 'unseen']))->toBe(['Tst 3'])
+        ->and(mcpFound(['catalog' => 'Tst', 'seen' => 'seen', 'sort' => 'name']))->toBe(['Tst 1', 'Tst 2'])
+        ->and(mcpFound(['catalog' => 'Tst', 'seen' => 'undrawn', 'sort' => 'name']))->toBe(['Tst 2', 'Tst 3']);
+
+    $private = ObservingList::createWithObjects(User::factory()->create(), 'Private', ['Tst 1']);
+    DeepskyLogServer::tool(FindObjects::class, ['list_id' => $private->id])->assertHasErrors();
+});
+
+it('finds only what the telescope shows, as get-object calculates it', function () {
+    mcpObject('Tst 1', attributes: ['mag' => 9.0, 'diam1' => 120.0, 'diam2' => 60.0]);
+    mcpObject('Tst 2', attributes: ['mag' => 17.0, 'diam1' => 120.0, 'diam2' => 60.0]);
+    mcpObject('Tst 3', attributes: ['mag' => 99.9]);
+    mcpObject('Tst 4', attributes: ['decl' => -80.0]);
+    mcpObject('Tst 5', 'DS', ['mag' => 5.0, 'subr' => 6.0, 'diam1' => 20.0, 'diam2' => 0]);
+    mcpObject('Tst 6', 'DS', ['mag' => 5.0, 'subr' => 6.0, 'diam1' => 0.1, 'diam2' => 0]);
+    $user = mcpObserver();
+    Sanctum::actingAs($user, ['read']);
+
+    expect(mcpFound(['visible' => 'easy', 'sort' => 'contrast_reserve']))->toBe(['Tst 1', 'Tst 5']);
+    $reserve = null;
+    DeepskyLogServer::tool(FindObjects::class, ['visible' => 'difficult', 'types' => ['galaxies']])
+        ->assertStructuredContent(function ($json) use (&$reserve) {
+            $reserve = $json->toArray()['objects'][0]['contrast_reserve'];
+            $json->where('total', 1)->where('note', fn ($note) => str_starts_with($note, '1 other'))->etc();
+        });
+    DeepskyLogServer::tool(GetObject::class, ['name' => 'Tst 1'])
+        ->assertStructuredContent(fn ($json) => $json->where('visibility.contrast_reserve', $reserve)->etc());
+
+    $other = InstrumentFactory::new()->create(['observer' => 'somebody']);
+    DeepskyLogServer::tool(FindObjects::class, ['instrument_id' => $other->id])->assertHasErrors();
+    Sanctum::actingAs(User::factory()->create(), ['read']);
+    DeepskyLogServer::tool(FindObjects::class, ['visible' => 'easy'])->assertHasErrors();
+    DeepskyLogServer::tool(FindObjects::class, [])->assertOk();
+});
+
+it('finds the objects well placed in a month', function () {
+    // Leo transits at midnight in March, and is near the Sun in September
+    mcpObject('Tst 1');
+    mcpObject('Tst 2', attributes: ['ra' => 23.3]);
+    Sanctum::actingAs(mcpObserver(), ['read']);
+
+    expect(mcpFound(['well_placed_month' => 3]))->toBe(['Tst 1'])
+        ->and(mcpFound(['well_placed_month' => 9]))->toBe(['Tst 2']);
 });

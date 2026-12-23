@@ -4,6 +4,7 @@ namespace App\Mcp\Servers;
 
 use App\Mcp\Tools\CreateObservation;
 use App\Mcp\Tools\CreateObservingList;
+use App\Mcp\Tools\FindObjects;
 use App\Mcp\Tools\GetCatalogProgress;
 use App\Mcp\Tools\GetMyProfile;
 use App\Mcp\Tools\GetMyStatistics;
@@ -39,6 +40,7 @@ DeepskyLog is a logbook and planning site for visual amateur astronomers (deep-s
 
 - Start with get-my-profile to learn the observer's standard telescope and location and the ids of their equipment and locations; the other tools default to the standard ones.
 - Object names use DeepskyLog's spelling with a space ("M 31", "NGC 7331", "Hickson 92"); search-objects and get-object also accept other spellings and common names.
+- To choose among many objects ("unseen galaxies in Leo my telescope shows"), call find-objects once instead of get-object for each.
 - The contrast reserve says how well an object stands out against the sky with a telescope: below -0.2 not visible, -0.2 to 0.1 questionable, 0.1 to 0.35 difficult, 0.35 to 0.5 quite difficult, 0.5 to 1 easy, above 1 very easy.
 - Dates are the evening of the night (Y-m-d); times are local at the location.
 - Link to the pages in the "url" fields when the observer wants to read more.
@@ -52,6 +54,7 @@ class DeepskyLogServer extends Server
         GetMyProfile::class,
         ListMyInstrumentSets::class,
         SearchObjects::class,
+        FindObjects::class,
         GetObject::class,
         ListMyObservations::class,
         GetObservation::class,

@@ -42,7 +42,7 @@ claude mcp add --transport http --scope user deepskylog \
 
 `--scope user` makes DeepskyLog available in every project. Leave it out to
 add it to the current project only. Check the connection with `/mcp` inside
-Claude Code: `deepskylog` should be listed as connected, with 13 tools, or 17
+Claude Code: `deepskylog` should be listed as connected, with 14 tools, or 18
 with a write token.
 
 ### Claude Desktop
@@ -116,6 +116,11 @@ uses your standard telescope.
 - "Tell me about NGC 7331. Can I see it with my telescope from home, and at
   what magnification?" *(get-object: the contrast reserve and the best
   magnification)*
+- "Which galaxies in Leo that I haven't seen does my 12-inch show?"
+  *(find-objects: by type, constellation, catalog or list, magnitude, size,
+  separation, seen or drawn, month and how well your telescope shows them)*
+- "Which double stars between 2 and 5 arcseconds can my 4-inch split?"
+- "Large nebulae over half a degree that are well placed in August."
 - "Can my 8-inch split STF 2382?" *(get-object: for a double star, whether
   your telescope splits it)*
 - "What does Dreyer's description of NGC 891 mean in plain words?"
@@ -246,7 +251,7 @@ Claude is most useful when it chains several tools together:
   chosen night and site.
 - "Plan a galaxy night: H400 galaxies I haven't seen that my 12-inch shows
   well, in a list in observing order."
-  Uses catalog progress, then the objects one by one, then creates the list.
+  Uses one search on catalog, telescope and seen, then creates the list.
 - "Look at my observations of the last three sessions and suggest what to
   look at next, similar objects I haven't seen yet."
   Uses your observations and the objects that other observers who saw them
