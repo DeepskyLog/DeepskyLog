@@ -5,6 +5,7 @@ namespace App\Mcp\Support;
 use App\Models\Instrument;
 use App\Models\Location;
 use App\Models\Observation;
+use App\Models\Team;
 use App\Models\User;
 use App\Services\Weather\NightForecast;
 use App\Support\EphemerisDate;
@@ -26,6 +27,16 @@ class McpData
     public static function canWrite(Request $request): bool
     {
         return (bool) $request->user()?->tokenCan('write');
+    }
+
+    /**
+     * Whether the observer is an administrator or database expert, in
+     * whatever role they work in now: who sees the tools that change the
+     * objects. Using them also needs the ability import_objects.
+     */
+    public static function isExpert(Request $request): bool
+    {
+        return (bool) $request->user()?->teams->whereIn('id', [Team::ADMINISTRATORS, Team::DATABASE_EXPERTS])->isNotEmpty();
     }
 
     /**

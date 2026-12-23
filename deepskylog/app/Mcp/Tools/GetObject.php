@@ -24,12 +24,15 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[Description('Everything about one deep-sky object: type, position, magnitude, size, alternative names, its description in plain words, how often it was observed in DeepskyLog, the observer\'s own observations of it, how well the observer\'s telescope shows it from their location (contrast reserve and best magnification, or for a double star whether it is split), which of the observer\'s nebula filters help on it, the months it is well placed, tips of other observers on how to find it, and the objects observers who saw it also saw. Uses the standard telescope and location unless other ids are given.')]
+#[Description('Everything about one deep-sky object: type, position, magnitude, size, alternative names, the objects it is part of or contains, its description in plain words, how often it was observed in DeepskyLog, the observer\'s own observations of it, how well the observer\'s telescope shows it from their location (contrast reserve and best magnification, or for a double star whether it is split), which of the observer\'s nebula filters help on it, the months it is well placed, tips of other observers on how to find it, and the objects observers who saw it also saw. Uses the standard telescope and location unless other ids are given.')]
 #[IsReadOnly]
 class GetObject extends Tool
 {
     /** The most liked finding notes given. */
     private const FINDING_NOTES = 5;
+
+    /** The most objects it is part of, or contains, given. */
+    private const RELATED = 100;
 
     public function handle(Request $request): Response|ResponseFactory
     {
@@ -68,6 +71,8 @@ class GetObject extends Tool
             'position_angle'        => is_numeric($object->pa) && $object->pa >= 0 && $object->pa < 360 ? (int) $object->pa : null,
             'alternative_names'     => DB::table('objectnames')->where('objectname', $object->name)
                 ->where('altname', '!=', $object->name)->orderBy('altname')->limit(30)->pluck('altname')->unique()->values()->all() ?: null,
+            'part_of'                    => $this->related('partofname', 'objectname', $object->name),
+            'contains'                   => $this->related('objectname', 'partofname', $object->name),
             'description'                => McpData::plain($object->description) ?: null,
             'description_in_plain_words' => DreyerDescription::plain($object->description),
             'observations_in_deepskylog' => (int) (DB::table('object_observation_stats')->where('object_name', $object->name)->value('observations') ?? 0),
@@ -117,6 +122,16 @@ class GetObject extends Tool
         }
 
         return Response::structured($result);
+    }
+
+    /**
+     * The objects linked to an object in objectpartof.
+     *
+     * @return list<string>|null
+     */
+    private function related(string $column, string $by, string $name): ?array
+    {
+        return DB::table('objectpartof')->where($by, $name)->orderBy($column)->distinct()->limit(self::RELATED)->pluck($column)->all() ?: null;
     }
 
     /**

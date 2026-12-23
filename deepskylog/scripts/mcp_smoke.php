@@ -99,6 +99,7 @@ $calls = [
     ['save-observing-list-times', fn () => ['id' => $smokeList()]],
     ['create-trip-lists', ['night' => $trip['from'], 'types' => ['globular_clusters']] + array_diff_key($trip, ['times' => true])],
     // only checks; an error unless the observer works as administrator or database expert
+    ['add-names-and-parts', ['source' => 'mcp_smoke', 'objects' => [['name' => 'M 42', 'add_names' => ['Smoke 1'], 'contains' => ['M 43']]]]],
     ['add-objects', ['source' => 'mcp_smoke', 'objects' => [['name' => 'Smoke 1', 'type' => 'OPNCL', 'ra' => '05h34m31.9s', 'dec' => '+22d00m52s']]]],
 ];
 foreach ($calls as [$tool, $arguments]) {

@@ -5,7 +5,6 @@ namespace App\Mcp\Tools;
 use App\Mcp\Support\McpData;
 use App\Models\DeepskyObject;
 use App\Models\ObjectName;
-use App\Models\Team;
 use App\Models\User;
 use App\Services\Import\ObjectCsvImport;
 use App\Services\ObjectNameCatalogs;
@@ -27,7 +26,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
  * The checks and the adding are those of the CSV import of
  * /admin/objects/import (ObjectCsvImport).
  */
-#[Description('Add deep-sky objects DeepskyLog does not have yet to its database, for all observers. Without apply it only checks and writes nothing: it reports which objects are new, which DeepskyLog already has (perhaps under another name), which are possible duplicates of an object at the same position, and what lies nearby. Always check first, show the observer the result with the source of the data, and call it with apply only after they agree. Positions, types and sizes must come from the observer\'s document or a catalogue such as SIMBAD or VizieR, never from memory; leave out what you don\'t know. An object nearby of another type may well be the same object: ask. It never changes the data of existing objects. Not for comets, planets, asteroids or the Moon.')]
+#[Description('Add deep-sky objects DeepskyLog does not have yet to its database, for all observers. Without apply it only checks and writes nothing: it reports which objects are new, which DeepskyLog already has (perhaps under another name), which are possible duplicates of an object at the same position, and what lies nearby. Always check first, show the observer the result with the source of the data, and call it with apply only after they agree. Positions, types and sizes must come from the observer\'s document or a catalogue such as SIMBAD or VizieR, never from memory; leave out what you don\'t know. An object nearby of another type may well be the same object: ask. It never changes the data of existing objects; add-names-and-parts adds names and part-of links to them. Not for comets, planets, asteroids or the Moon.')]
 #[IsDestructive(false)]
 class AddObjects extends Tool
 {
@@ -38,12 +37,12 @@ class AddObjects extends Tool
 
     public function shouldRegister(Request $request): bool
     {
-        return McpData::canWrite($request) && self::isExpert($request);
+        return McpData::canWrite($request) && McpData::isExpert($request);
     }
 
     public function handle(Request $request): Response|ResponseFactory
     {
-        if (! McpData::canWrite($request) || ! self::isExpert($request)) {
+        if (! McpData::canWrite($request) || ! McpData::isExpert($request)) {
             return Response::error('Only administrators and database experts, with a token that has the "write" permission, can add objects.');
         }
         if (! $request->user()->can('import_objects', User::class)) {
@@ -187,8 +186,8 @@ class AddObjects extends Tool
     private function result(array $row, array $object, bool $applied): array
     {
         $status   = ['recognised' => 'already_in_deepskylog', 'duplicate' => 'possible_duplicate'][$row['status']] ?? $row['status'];
-        $position = $row['values']['ra']                                  !== null && $row['values']['decl'] !== null;
-        $added    = $applied                                                       && $row['status'] !== 'invalid' ? DeepskyObject::where('name', $row['name'])->first(['name', 'slug', 'con']) : null;
+        $position = $row['values']['ra']                                                             !== null && $row['values']['decl'] !== null;
+        $added    = $applied                                                                                  && $row['status'] !== 'invalid' ? DeepskyObject::where('name', $row['name'])->first(['name', 'slug', 'con']) : null;
 
         return array_filter([
             'name'   => $row['name'],
@@ -205,11 +204,6 @@ class AddObjects extends Tool
             'constellation'         => $added?->con,
             'url'                   => McpData::objectUrl($added?->slug),
         ], fn ($value) => $value !== null);
-    }
-
-    private static function isExpert(Request $request): bool
-    {
-        return (bool) $request->user()?->teams->whereIn('id', [Team::ADMINISTRATORS, Team::DATABASE_EXPERTS])->isNotEmpty();
     }
 
     public function schema(JsonSchema $schema): array

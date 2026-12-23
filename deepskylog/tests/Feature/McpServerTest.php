@@ -1,6 +1,7 @@
 <?php
 
 use App\Mcp\Servers\DeepskyLogServer;
+use App\Mcp\Tools\AddNamesAndParts;
 use App\Mcp\Tools\AddObjects;
 use App\Mcp\Tools\CreateObservation;
 use App\Mcp\Tools\CreateObservingList;
@@ -1533,6 +1534,70 @@ it('checks objects before it adds them', function () {
 
     // a decimal right ascension may be hours or degrees
     DeepskyLogServer::tool(AddObjects::class, ['source' => 'x', 'objects' => [['name' => 'Tst 9', 'type' => 'GALXY', 'ra' => '10.68', 'dec' => '41']]])->assertHasErrors();
+});
+
+it('adds names and part-of links to objects, only for experts and only after a check', function () {
+    DB::table('deepskytypes')->insertOrIgnore([['code' => 'EMINB', 'name' => 'Emission nebula'], ['code' => 'DRKNB', 'name' => 'Dark nebula']]);
+    mcpObject('NGC 2024', 'EMINB', ['ra' => 5.695, 'decl' => -1.85667]);
+    mcpObject('LDN 1630', 'DRKNB', ['ra' => 5.68306, 'decl' => -2.45833]);
+    mcpObject('B 33', 'DRKNB', ['ra' => 5.68167, 'decl' => -2.46667]);
+    mcpObject('M 65');
+    DB::table('objectnames')->insert([
+        ['objectname' => 'NGC 2024', 'altname' => 'Orion B', 'catalog' => '', 'catindex' => 'Orion B', 'slug' => 'orion-b', 'timestamp' => now()],
+        ['objectname' => 'Gone 1', 'altname' => 'Old Cloud', 'catalog' => '', 'catindex' => 'Old Cloud', 'slug' => 'old-cloud', 'timestamp' => now()],
+    ]);
+    $call = ['source' => 'SIMBAD', 'objects' => [
+        ['name'  => 'ldn1630', 'add_names' => ['Orion B', 'Lynds Cloud', 'LDN1630', 'Old Cloud', 'NGC 1630', 'a, b', '--'],
+            'contains' => ['B 33', 'NGC 2024', 'M 65', 'Nothing 1', 'LDN 1630']],
+        // the other way round, already asked for, and a name this call gave to another object
+        ['name' => 'B 33', 'contains' => ['LDN 1630'], 'part_of' => ['LDN 1630'], 'add_names' => ['Lynds Cloud']],
+        ['name' => 'Nothing 2', 'add_names' => ['X 1']],
+    ]];
+
+    $expert = mcpExpert();
+    Sanctum::actingAs($expert, ['read']);
+    DeepskyLogServer::tools()->assertNotRegistered(AddNamesAndParts::class);
+    DeepskyLogServer::tool(AddNamesAndParts::class, $call)->assertHasErrors();
+    Sanctum::actingAs(mcpObserver(), ['read', 'write']);
+    DeepskyLogServer::tools()->assertNotRegistered(AddNamesAndParts::class);
+    DeepskyLogServer::tool(AddNamesAndParts::class, $call)->assertHasErrors();
+    $expert->switchTeam(test()->getTeamFromString('Observers'));
+    Sanctum::actingAs($expert->fresh(), ['read', 'write']);
+    DeepskyLogServer::tool(AddNamesAndParts::class, $call)->assertHasErrors()->assertSee('switch');
+    $expert->switchTeam(test()->getTeamFromString('Database Experts'));
+    Sanctum::actingAs($expert->fresh(), ['read', 'write']);
+    DeepskyLogServer::tools()->assertRegistered(AddNamesAndParts::class);
+
+    $names = DB::table('objectnames')->orderBy('id')->get()->toArray();
+    $check = mcpContent(AddNamesAndParts::class, $call);
+    expect($check)->toMatchArray(['applied' => false, 'names_that_can_be_added' => 3, 'links_that_can_be_added' => 3])
+        ->and(DB::table('objectnames')->orderBy('id')->get()->toArray())->toEqual($names)
+        ->and(DB::table('objectpartof')->count())->toBe(0);
+    [$cloud, $horsehead, $unknown] = $check['results'];
+    expect(array_column($cloud['names'], 'status'))->toBe(['refused', 'can_be_added', 'already_there', 'can_be_added', 'can_be_added', 'refused', 'refused'])
+        ->and($cloud['names'][0]['reason'])->toContain('NGC 2024 already has this name')
+        ->and($cloud['names'][1]['warning'])->toContain('plain name')
+        ->and(array_column($cloud['contains'], 'status'))->toBe(['can_be_added', 'can_be_added', 'can_be_added', 'refused', 'refused'])
+        ->and($cloud['contains'][0]['distance_arcmin'])->toBeLessThan(5)
+        ->and($cloud['contains'][0])->not->toHaveKey('warning')
+        ->and($cloud['contains'][2]['warning'])->toContain('far apart')
+        ->and($cloud['edit_url'])->toContain('ldn-1630')
+        ->and($horsehead['contains'][0]['status'])->toBe('refused')
+        ->and($horsehead['part_of'][0]['status'])->toBe('already_there')
+        ->and($horsehead['names'][0]['status'])->toBe('refused')
+        ->and($unknown)->toHaveKey('error');
+
+    expect(mcpContent(AddNamesAndParts::class, ['apply' => true] + $call))->toMatchArray(['applied' => true, 'names_added' => 3, 'links_added' => 3])
+        ->and(DB::table('objectnames')->where('altname', 'Lynds Cloud')->first())->objectname->toBe('LDN 1630')->catalog->toBe('')
+        ->and(DB::table('objectnames')->where('altname', 'NGC 1630')->first())->catalog->toBe('NGC')->catindex->toBe('1630')
+        ->and(DB::table('objectnames')->where('altname', 'Orion B')->value('objectname'))->toBe('NGC 2024')
+        ->and(DB::table('objectpartof')->where('partofname', 'LDN 1630')->pluck('objectname')->sort()->values()->all())->toBe(['B 33', 'M 65', 'NGC 2024'])
+        ->and(app(App\Services\ObservingListItemNameResolver::class)->resolve('lynds cloud'))->toBe('LDN 1630');
+    // nothing twice
+    expect(mcpContent(AddNamesAndParts::class, ['apply' => true] + $call))->toMatchArray(['names_added' => 0, 'links_added' => 0]);
+
+    expect(mcpContent(GetObject::class, ['name' => 'Lynds Cloud'])['contains'])->toBe(['B 33', 'M 65', 'NGC 2024'])
+        ->and(mcpContent(GetObject::class, ['name' => 'B 33'])['part_of'])->toBe(['LDN 1630']);
 });
 
 /** The trip to Namibia of three nights in June, and objects that are new there for an observer at 51° north. */

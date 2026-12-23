@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Servers;
 
+use App\Mcp\Tools\AddNamesAndParts;
 use App\Mcp\Tools\AddObjects;
 use App\Mcp\Tools\CreateObservation;
 use App\Mcp\Tools\CreateObservingList;
@@ -51,7 +52,8 @@ use Laravel\Mcp\Server\Attributes\Version;
  * UpdateObservingList, EditObservingListObjects, SaveObservingListTimes and
  * CreateTripLists, CreateSession and UpdateSession
  * write, and only with a token that has the 'write' permission. AddObjects
- * adds objects for everybody: only for administrators and database experts.
+ * adds objects for everybody and AddNamesAndParts names and part-of links of
+ * objects: only for administrators and database experts.
  */
 #[Name('DeepskyLog')]
 #[Version('1.0.0')]
@@ -113,6 +115,7 @@ class DeepskyLogServer extends Server
         SaveObservingListTimes::class,
         CreateTripLists::class,
         AddObjects::class,
+        AddNamesAndParts::class,
     ];
 
     protected array $resources = [];

@@ -91,7 +91,7 @@ for now.
 
 Claude reads the list of tools when it connects, and keeps the old list until
 it connects again. If Claude says it can't do something this guide describes,
-or you count fewer tools than the 26 (35 with a write token, 36 for
+or you count fewer tools than the 26 (35 with a write token, 37 for
 administrators and database experts) above, reconnect and start a new
 conversation:
 
@@ -325,6 +325,17 @@ before you agree. New objects wait on the object reviews page
 (`/admin/object-reviews`), with their source, until someone checks them.
 Existing objects can get an extra name, but their data is not changed.
 
+- "Add the names of this table to the objects DeepskyLog already has."
+  *(add-names-and-parts)*
+- "Look up in SIMBAD which nebulae belong to the Orion B cloud, and record
+  them as parts of LDN 1630."
+
+This adds alternative names, and which object is part of which. Claude checks
+first here too: a name that another object already has is refused, and you see
+how far apart the linked objects are. It only adds. To remove a name or a
+link, or to correct a position, type, size or magnitude, use the edit page of
+the object.
+
 ### Logging an observation (write token only)
 
 - "Log M 51 for last night at 23:40: easily seen with direct vision at 150x,
@@ -463,7 +474,8 @@ recording.
   you want to read more or edit something.
 - Apart from logging and changing observations and sessions, and creating and
   changing your observing lists (with a write token), Claude can't change your data.
-  Only administrators and database experts can also let it add objects.
+  Only administrators and database experts can also let it add objects, and
+  names and parts of objects.
   Delete observations, add drawings and change equipment and locations on
   the site.
 - There is a limit of 60 requests a minute and 600 an hour. A long question
