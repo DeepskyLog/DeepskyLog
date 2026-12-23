@@ -90,8 +90,11 @@ class RepairHicksonGroups extends Command
     /** Objects with a wrong type. */
     public const TYPES = ['PGC 16863' => 'GALXY'];
 
-    /** part => a group it is not in: MCG -04-02-019 is Hickson 4B. */
-    public const WRONG_PARTS = ['MCG -04-02-019' => 'Hickson 15'];
+    /** object => the name of another galaxy it has: PGC 8560 is Hickson 17C, which the import then names. */
+    public const WRONG_NAMES = ['PGC 8560' => 'Hickson 71C'];
+
+    /** part => a group it is not in: MCG -04-02-019 is Hickson 4B, PGC 8560 is 17C. */
+    public const WRONG_PARTS = ['MCG -04-02-019' => 'Hickson 15', 'PGC 8560' => 'Hickson 71'];
 
     protected $signature = 'objects:repair-hickson-groups
         {--apply : Write the changes; without it they are only listed}';
@@ -110,6 +113,7 @@ class RepairHicksonGroups extends Command
         $links   = $this->wrongLinks();
         $names   = $this->doubleNames();
         $unnamed = $this->unnamedGroups();
+        $wrong   = $this->wrongNames();
 
         $rows = [];
         foreach ($merges as $duplicate => $into) {
@@ -124,6 +128,9 @@ class RepairHicksonGroups extends Command
         foreach ($names as $row) {
             $rows[] = ['Remove double name', $row->objectname, $row->slug];
         }
+        foreach ($wrong as $row) {
+            $rows[] = ['Remove name', $row->objectname, $row->altname];
+        }
         foreach ($unnamed as $name) {
             $rows[] = ['Add to the catalog', $name, ''];
         }
@@ -135,12 +142,12 @@ class RepairHicksonGroups extends Command
             foreach ($merges as $duplicate => $into) {
                 ObjectMerger::merge($duplicate, $into);
             }
-            DB::transaction(function () use ($changes, $links, $names, $unnamed) {
+            DB::transaction(function () use ($changes, $links, $names, $unnamed, $wrong) {
                 foreach ($changes as $name => $change) {
                     self::write($name, $change['fields']);
                 }
                 DB::table('objectpartof')->whereIn('id', array_column($links, 'id'))->delete();
-                DB::table('objectnames')->whereIn('id', array_column($names, 'id'))->delete();
+                DB::table('objectnames')->whereIn('id', array_column([...$names, ...$wrong], 'id'))->delete();
                 foreach ($unnamed as $name) {
                     DB::table('objectnames')->insert([
                         'objectname' => $name,
@@ -152,8 +159,12 @@ class RepairHicksonGroups extends Command
                     ]);
                 }
             });
-            foreach (array_unique([...array_keys($changes), ...array_column($names, 'objectname'), ...$unnamed]) as $name) {
+            foreach (array_unique([...array_keys($changes), ...array_column($names, 'objectname'), ...array_column($wrong, 'objectname'), ...$unnamed]) as $name) {
                 ObjectSearchIndex::syncObject($name);
+            }
+            foreach ($wrong as $row) {
+                // the name leads to its own galaxy again
+                ObjectSearchIndex::syncObject(self::WRONG_NAMES[$row->objectname], [$row->slug]);
             }
             ResponseCache::clear();
         }
@@ -167,9 +178,14 @@ class RepairHicksonGroups extends Command
      */
     private function merges(): array
     {
-        $there = DB::table('objects')->whereIn('name', [...array_keys(self::MERGES), ...array_values(self::MERGES)])->pluck('name')->flip();
+        // a member the import added while its galaxy was there under its PGC name
+        $merges = self::MERGES;
+        foreach (ImportHicksonMembers::OWN_GALAXIES as $letter => $pgc) {
+            $merges['Hickson '.$letter] = $pgc;
+        }
+        $there = DB::table('objects')->whereIn('name', [...array_keys($merges), ...array_values($merges)])->pluck('name')->flip();
 
-        return array_filter(self::MERGES, fn (string $into, string $duplicate) => isset($there[$duplicate], $there[$into]), ARRAY_FILTER_USE_BOTH);
+        return array_filter($merges, fn (string $into, string $duplicate) => isset($there[$duplicate], $there[$into]), ARRAY_FILTER_USE_BOTH);
     }
 
     /**
@@ -241,6 +257,19 @@ class RepairHicksonGroups extends Command
         }
 
         return $changes;
+    }
+
+    /**
+     * @return list<object>
+     */
+    private function wrongNames(): array
+    {
+        $rows = [];
+        foreach (self::WRONG_NAMES as $name => $wrong) {
+            array_push($rows, ...DB::table('objectnames')->where('objectname', $name)->where('altname', $wrong)->get(['id', 'objectname', 'altname', 'slug'])->all());
+        }
+
+        return $rows;
     }
 
     /**

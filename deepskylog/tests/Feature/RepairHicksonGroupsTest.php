@@ -102,3 +102,34 @@ it('names every group once in the catalog and keeps links to a group that is an 
         ->toEqual(['1' => 'hickson-1', '12' => 'hickson-12'])
         ->and(DB::table('objectpartof')->pluck('partofname')->all())->toBe(['Hickson 1']);
 });
+
+it('takes the name of another galaxy away, so the import gives the right one', function () {
+    hcgObject('Hickson 17', 'GALCL', 2.23508, 13.3133, ['diam1' => 60, 'diam2' => 60]);
+    hcgObject('Hickson 71', 'GALCL', 14.1846, 25.485);
+    hcgObject('Hickson 71C', 'GALXY', 14.1848, 25.4827);
+    hcgObject('PGC 8560', 'GALXY', 2.23475, 13.3175);
+    hcgName('PGC 8560', 'Hickson 71c', 'hickson-71c-1');
+    DB::table('objectpartof')->insert(['objectname' => 'PGC 8560', 'partofname' => 'Hickson 71', 'timestamp' => now()]);
+
+    $this->artisan('objects:repair-hickson-groups --apply')->expectsOutputToContain('2 repairs. Written.')->assertSuccessful();
+    $this->artisan('objects:import-hickson-members --apply')->assertSuccessful();
+
+    expect(DB::table('objectnames')->where('objectname', 'PGC 8560')->pluck('altname')->sort()->values()->all())->toBe(['Hickson 17C', 'PGC 8560'])
+        ->and(DB::table('objectnames')->where('altname', 'Hickson 71C')->pluck('objectname')->all())->toBe(['Hickson 71C'])
+        ->and(DB::table('objectpartof')->where('objectname', 'PGC 8560')->pluck('partofname')->all())->toBe(['Hickson 17']);
+});
+
+it('uses the PGC galaxy that is there for a member close to another one', function () {
+    hcgObject('Hickson 17', 'GALCL', 2.23508, 13.3133, ['diam1' => 60, 'diam2' => 60]);
+    hcgObject('PGC 8558', 'GALXY', 2.23436, 13.3133);
+    hcgObject('Hickson 17B', 'GALXY', 2.234369, 13.31319);
+
+    $this->artisan('objects:repair-hickson-groups --apply')->expectsOutputToContain('1 repairs. Written.')->assertSuccessful();
+    expect(hcg('Hickson 17B'))->toBeNull()
+        ->and(DB::table('objectnames')->where('altname', 'Hickson 17B')->value('objectname'))->toBe('PGC 8558');
+
+    DB::table('objectnames')->where('altname', 'Hickson 17B')->delete();
+    $this->artisan('objects:import-hickson-members --apply')->assertSuccessful();
+    expect(hcg('Hickson 17B'))->toBeNull()
+        ->and(DB::table('objectnames')->where('altname', 'Hickson 17B')->value('objectname'))->toBe('PGC 8558');
+});

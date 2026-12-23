@@ -53,7 +53,7 @@ class ImportHicksonMembers extends Command
      * Members a few arcseconds from another member, which are not the galaxy
      * found for them, with their name in the PGC.
      */
-    private const OWN_GALAXIES = [
+    public const OWN_GALAXIES = [
         '17B' => 'PGC 8558',
         '26G' => 'PGC 12610',
         '28D' => 'PGC 15139',
@@ -168,7 +168,7 @@ class ImportHicksonMembers extends Command
             }
 
             [$object, $note] = isset(self::OWN_GALAXIES[$entry['catindex']])
-                ? [null, self::OWN_GALAXIES[$entry['catindex']]]
+                ? [DB::table('objects')->where('name', self::OWN_GALAXIES[$entry['catindex']])->value('name'), self::OWN_GALAXIES[$entry['catindex']]]
                 : $this->findGalaxy($m, $shared);
 
             if ($object === null) {
