@@ -29,6 +29,8 @@ Plan for the clear hours, not the whole night: the hours divided by the minutes 
 - **Another telescope, or a wish** (galaxies in Leo, the Herschel 400, close double stars): `find-objects` with `instrument_id`, `location_id`, `visible: difficult`, `seen: unseen` and `well_placed_month`. It assumes a dark sky, so with a bright Moon prefer clusters, planetary nebulae and double stars to galaxies and faint nebulae.
 - **An observing list they have:** `list-my-observing-lists`, then plan that list in step 4.
 
+Call `list-sky-events` with `from` the night's date and `until` the day after: an eclipse, occultation or shadow transit in the hours chosen goes in the plan at its own time. For a planet they ask about, `get-solar-system-object` has the best moment and what its moons do.
+
 Mix easy and challenging objects, unless they asked for one kind.
 
 ## 4. Give the objects times

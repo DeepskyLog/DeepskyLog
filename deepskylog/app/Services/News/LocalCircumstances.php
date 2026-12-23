@@ -42,7 +42,8 @@ class LocalCircumstances
 
         $latitude  = round((float) $location->latitude, 2);
         $longitude = round((float) $location->longitude, 2);
-        $key       = 'news_local:v1:' . $item->id . ':' . $item->updated_at?->timestamp . ':' . $latitude . ':' . $longitude;
+        // an event that is not stored as a news item (ListSkyEvents) has only its key
+        $key       = 'news_local:v1:' . ($item->id ?? $item->event_key) . ':' . $item->updated_at?->timestamp . ':' . $latitude . ':' . $longitude;
 
         return Cache::remember($key, now()->addDays(14), function () use ($item, $latitude, $longitude, $location) {
             try {

@@ -35,7 +35,7 @@ class GetObject extends Tool
         $canonical = app(ObservingListItemNameResolver::class)->resolve(StruveSigmaNames::designation($name) ?? $name);
         $object    = $canonical !== null ? DeepskyObject::query()->find($canonical) : null;
         if ($object === null) {
-            return Response::error("No deep-sky object called \"{$name}\" in DeepskyLog. Try search-objects; comets, planets and lunar features are not covered by this tool.");
+            return Response::error("No deep-sky object called \"{$name}\" in DeepskyLog. Try search-objects; for the Moon, a planet, comet, asteroid or lunar feature use get-solar-system-object.");
         }
 
         $type          = DB::table('deepskytypes')->where('code', $object->type)->value('name');

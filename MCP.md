@@ -42,7 +42,7 @@ claude mcp add --transport http --scope user deepskylog \
 
 `--scope user` makes DeepskyLog available in every project. Leave it out to
 add it to the current project only. Check the connection with `/mcp` inside
-Claude Code: `deepskylog` should be listed as connected, with 16 tools, or 22
+Claude Code: `deepskylog` should be listed as connected, with 18 tools, or 24
 with a write token.
 
 ### Claude Desktop
@@ -143,6 +143,24 @@ Galaxy`, `Sigma 2816`, `NGC891`.
   planets the seeing. Only sites within 250 km of your standard location,
   unless you give another distance)*
 - "Which night this week is best for planets?" (uses the seeing forecast)
+
+### The Moon, planets, comets and events
+
+- "When can I see Jupiter tonight, and what do its moons do?"
+  *(get-solar-system-object: when it is high enough in a dark enough sky at
+  your site, how bright it is, and the transits, shadows and Great Red Spot)*
+- "What is there to see on the Moon on Friday?" (the phase and the features at
+  the terminator)
+- "Which nights this month is the light good for Copernicus?"
+- "Which side of Mars do I see at midnight, and when is its next opposition?"
+- "How bright is comet C/2017 K2 now, and is it well placed?"
+- "What happens in the sky this month?" *(list-sky-events: conjunctions,
+  occultations, eclipses, meteor showers, shadows on Jupiter and more, with
+  the times at your site)*
+- "When is the next solar eclipse I can see from home?"
+
+Eclipses are known three years ahead, the other events about 45 days. Events
+you cannot see from your site are left out unless you ask for them.
 
 ### Your logbook
 

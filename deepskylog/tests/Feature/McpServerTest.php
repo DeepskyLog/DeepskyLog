@@ -12,16 +12,19 @@ use App\Mcp\Tools\GetMyStatistics;
 use App\Mcp\Tools\GetObject;
 use App\Mcp\Tools\GetObservation;
 use App\Mcp\Tools\GetObservingList;
+use App\Mcp\Tools\GetSolarSystemObject;
 use App\Mcp\Tools\GetTonightsBest;
 use App\Mcp\Tools\ListMyGoals;
 use App\Mcp\Tools\ListMyInstrumentSets;
 use App\Mcp\Tools\ListMyObservations;
 use App\Mcp\Tools\ListMyObservingLists;
+use App\Mcp\Tools\ListSkyEvents;
 use App\Mcp\Tools\PlanObservingList;
 use App\Mcp\Tools\SaveObservingListTimes;
 use App\Mcp\Tools\SearchObjects;
 use App\Mcp\Tools\UpdateObservation;
 use App\Mcp\Tools\UpdateObservingList;
+use App\Models\NewsItem;
 use App\Models\Observation;
 use App\Models\ObservingList;
 use App\Models\User;
@@ -976,4 +979,108 @@ it('serves its skills to a client that loads them, naming only tools that exist'
         preg_match_all('/`((?:get|list|find|search|plan|save|create|update|edit)-[a-z-]+)`/', $text, $matches);
         expect($matches[1])->not->toBeEmpty()->and(array_diff($matches[1], $tools))->toBe([]);
     }
+});
+
+function mcpSolarSystem(): void
+{
+    DB::table('planets')->insertOrIgnore([
+        ['id' => 1, 'name' => 'Sun', 'slug' => 'sun', 'body_type' => 'star'],
+        ['id' => 6, 'name' => 'Jupiter', 'slug' => 'jupiter', 'body_type' => 'planet'],
+        ['id' => 4, 'name' => 'Earth', 'slug' => 'earth', 'body_type' => 'planet'],
+    ]);
+    DB::table('moons')->insertOrIgnore([
+        ['id' => 1, 'name' => 'Moon', 'slug' => 'moon', 'planet_id' => 4, 'body_type' => 'moon'],
+        ['id' => 2, 'name' => 'Io', 'slug' => 'io', 'planet_id' => 6, 'body_type' => 'moon'],
+    ]);
+    foreach ([['Sun', 'planets', 1, 'star'], ['Jupiter', 'planets', 6, 'planet'], ['Moon', 'moons', 1, 'moon'], ['Io', 'moons', 2, 'moon'], ['Halley', 'lunar_features', 999, 'crater']] as [$name, $table, $key, $type]) {
+        DB::table('search_index')->insert(['name' => $name, 'source_table' => $table, 'source_pk' => (string) $key, 'display_name' => $name, 'source_type' => $type]);
+    }
+}
+
+/** The structured content of a tool's answer. */
+function mcpContent(string $tool, array $arguments): array
+{
+    $content = [];
+    DeepskyLogServer::tool($tool, $arguments)->assertOk()->assertStructuredContent(function ($json) use (&$content) {
+        $content = $json->toArray();
+        $json->etc();
+    });
+
+    return $content;
+}
+
+it('tells when a planet is up in a night and what its moons do', function () {
+    mcpSolarSystem();
+    $user = mcpObserver();
+    Sanctum::actingAs($user, ['read']);
+    mcpObservation($user, 'Jupiter', ['target_type' => 'planet', 'target_table' => 'planets', 'target_key' => 'jupiter'], null);
+
+    $jupiter = mcpContent(GetSolarSystemObject::class, ['name' => 'jupiter', 'night' => '2026-12-23']);
+    expect($jupiter)->toMatchArray(['name' => 'Jupiter', 'kind' => 'planet', 'well_placed' => true, 'direction' => 'S'])
+        ->and($jupiter['my_observations']['count'])->toBe(1)
+        ->and($jupiter['magnitude'])->toBeLessThan(-1.5)
+        ->and(array_column($jupiter['events'], 'event'))->toContain('The shadow of Io appears on Jupiter', 'The shadow of Ganymede appears on Jupiter');
+
+    // the same highest moment as the page of Jupiter and Saturn
+    $page = App\Services\Planets\PlanetMoonEvents::nightAt($user->standardLocation, '2026-12-23', 'Europe/Brussels')['planets']['jupiter'];
+    expect(abs(Carbon\Carbon::parse($jupiter['best_time'], 'Europe/Brussels')->getTimestamp() - $page['best']))->toBeLessThanOrEqual(1200)
+        ->and(abs($jupiter['altitude_deg'] - $page['best_altitude']))->toBeLessThanOrEqual(1);
+
+    $io = mcpContent(GetSolarSystemObject::class, ['name' => 'Io', 'night' => '2026-12-23']);
+    expect(array_column($io['events'], 'event'))->toBe(['The shadow of Io appears on Jupiter']);
+});
+
+it('leaves out the hours a planet is behind the local horizon', function () {
+    mcpSolarSystem();
+    $user = mcpObserver();
+    Sanctum::actingAs($user, ['read']);
+    // trees of 80 degrees from the north through the east to the south
+    $user->standardLocation->forceFill(['horizon' => array_map(fn (int $i) => $i * 15 <= 180 ? 80 : 0, range(0, 23))])->save();
+
+    $jupiter = mcpContent(GetSolarSystemObject::class, ['name' => 'Jupiter', 'night' => '2026-12-23']);
+    expect($jupiter['behind_local_horizon_part_of_the_time'])->toBeTrue()
+        ->and($jupiter['well_placed_hours'][0]['from'])->toBeGreaterThan('2026-12-24 04:00');
+});
+
+it('gives the phase of the Moon and refuses names it does not cover', function () {
+    mcpSolarSystem();
+    Sanctum::actingAs(mcpObserver(), ['read']);
+
+    $moon = mcpContent(GetSolarSystemObject::class, ['name' => 'the Moon', 'night' => '2026-12-23']);
+    expect($moon)->toMatchArray(['name' => 'Moon', 'phase' => 'Full Moon', 'illuminated_percent' => 100]);
+
+    DeepskyLogServer::tool(GetSolarSystemObject::class, ['name' => 'Sun'])->assertHasErrors(['does not cover']);
+    // the comet, not the crater Halley
+    DeepskyLogServer::tool(GetSolarSystemObject::class, ['name' => '1P/Halley'])->assertHasErrors(['No planet, moon, comet']);
+});
+
+it('lists the events seen from the location and calculates eclipses further ahead', function () {
+    $this->travelTo('2026-12-23 12:00:00');
+    Sanctum::actingAs(mcpObserver(), ['read']);
+    $item = fn (string $key, array $attributes) => NewsItem::create($attributes + ['event_key' => $key, 'published_at' => now()->subDay(), 'expires_at' => now()->addMonth()]);
+    $item('meteor_shower:quadrantids', ['kind' => 'meteor_shower', 'event_at' => '2027-01-04 03:34:00', 'data' => ['shower' => 'quadrantids', 'zhr' => 80, 'moon_illumination' => 0.2]]);
+    // an hour in the afternoon in Belgium
+    $item('double_shadow_transit:x', ['kind' => 'double_shadow_transit', 'event_at' => '2026-12-29 14:07:00', 'data' => ['moons' => ['io', 'europa'], 'planet' => 'jupiter', 'start' => strtotime('2026-12-29 14:07 UTC'), 'end' => strtotime('2026-12-29 15:07 UTC')]]);
+    $item('nova:x', ['kind' => 'nova', 'event_at' => now()->subDay(), 'data' => ['name' => 'V1 Cas', 'magnitude' => 6.1, 'band' => 'Vis.']]);
+
+    $events = mcpContent(ListSkyEvents::class, []);
+    expect(array_column($events['events'], 'kind'))->toBe(['meteor_shower'])
+        ->and($events['left_out_not_visible'])->toBe(1)
+        ->and($events['bright_now'][0]['title'])->toContain('V1 Cas');
+    expect(mcpContent(ListSkyEvents::class, ['not_visible' => true])['count'])->toBe(2);
+
+    $eclipses = mcpContent(ListSkyEvents::class, ['until' => '2028-12-31', 'kinds' => ['solar_eclipse', 'lunar_eclipse']]);
+    $byDate   = array_column($eclipses['events'], null, 'date');
+    expect($byDate['2027-08-02']['here'])->toMatchArray(['eclipse_type' => 'partial'])
+        // each its own circumstances, not those cached for the eclipse before
+        ->and($byDate['2028-01-26']['here']['maximum'])->toStartWith('2028-01-26')
+        ->and($byDate['2028-12-31']['here']['phases'])->toHaveCount(7)
+        // only the end of the penumbral part is above the horizon
+        ->and($byDate)->not->toHaveKey('2028-07-06');
+
+    // an administrator hid it
+    $item('solar_eclipse:2027-08-02', ['kind' => 'solar_eclipse', 'event_at' => '2027-08-02 10:07:00', 'data' => ['type' => 'total'], 'hidden' => true]);
+    expect(array_column(mcpContent(ListSkyEvents::class, ['until' => '2028-12-31', 'kinds' => ['solar_eclipse']])['events'], 'date'))->not->toContain('2027-08-02');
+
+    DeepskyLogServer::tool(ListSkyEvents::class, ['until' => '2036-01-01'])->assertHasErrors(['too long']);
 });
