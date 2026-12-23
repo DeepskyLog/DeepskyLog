@@ -107,6 +107,11 @@ class ObjectSources
 
     public static function objects(array $source): Collection
     {
+        // The planets, lunar features, ... of an observing goal
+        if (($source['type'] ?? null) === 'solar') {
+            return SolarSystemSources::objects((string) $source['solar_system']);
+        }
+
         if (($source['type'] ?? null) === 'list') {
             $items = DB::table('observing_list_items')
                 ->where('observing_list_id', $source['list_id'])

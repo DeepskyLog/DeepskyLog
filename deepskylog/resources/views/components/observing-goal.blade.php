@@ -67,7 +67,7 @@
             @default
                 {{ trans_choice(":count day left|:count days left", $progress["days_left"], ["count" => $progress["days_left"]]) }}
         @endswitch
-        @if ($goal->observing_list_id === null && $goal->catalog === null)
+        @if ($goal->source() === null)
             &middot; <span class="text-gray-400">{{ __("The observing list was deleted") }}</span>
         @endif
     </p>

@@ -29,8 +29,13 @@
 
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
-                    <label for="source" class="mb-1 block font-medium text-gray-400">{{ __("Catalog or observing list") }}</label>
+                    <label for="source" class="mb-1 block font-medium text-gray-400">{{ __("Catalog, observing list or solar system") }}</label>
                     <select id="source" name="source" class="{{ $inputClass }}">
+                        <optgroup label="{{ __("Solar system") }}">
+                            @foreach ($sources->where("type", "solar") as $source)
+                                <option value="{{ $source["key"] }}" @selected ($selectedSource === $source["key"])>{{ $source["label"] }}</option>
+                            @endforeach
+                        </optgroup>
                         <optgroup label="{{ __("Catalog") }}">
                             @foreach ($sources->where("type", "catalog") as $source)
                                 <option value="{{ $source["key"] }}" @selected ($selectedSource === $source["key"])>{{ $source["label"] }}</option>
@@ -55,7 +60,7 @@
                 <div>
                     <label for="target" class="mb-1 block font-medium text-gray-400">{{ __("Number of objects") }}</label>
                     <input id="target" name="target" type="number" min="1" value="{{ old("target", $challenge->target_count) }}" placeholder="{{ __("All objects") }}" class="{{ $inputClass }}" />
-                    <p class="mt-1 text-xs text-gray-400">{{ __("Leave empty for all objects of the catalog or list.") }}</p>
+                    <p class="mt-1 text-xs text-gray-400">{{ __("Leave empty for all objects of the catalog or list, or all planets or moons.") }}</p>
                     @error ("target")
                         <p class="mt-1 text-red-400">{{ $message }}</p>
                     @enderror

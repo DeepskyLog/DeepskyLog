@@ -10,7 +10,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[Description('The observer\'s observing goals (their own, the challenges they joined and the beginner path): what to see or draw by when, how many objects they have so far, and the status (active, upcoming, reached, ended). A goal with an instrument only counts the observations made with it.')]
+#[Description('The observer\'s observing goals (their own, the challenges they joined and the beginner path): what to see or draw by when (the objects of a catalogue or observing list, or planets, lunar features, comets, ...), how many objects they have so far, and the status (active, upcoming, reached, ended). A goal with an instrument only counts the observations made with it.')]
 #[IsReadOnly]
 class ListMyGoals extends Tool
 {
@@ -24,7 +24,7 @@ class ListMyGoals extends Tool
             return array_filter([
                 'title'             => $goal->title(),
                 'mode'              => $goal->drawings() ? 'draw' : 'see',
-                'source'            => html_entity_decode((string) $goal->source_label, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                'source'            => $goal->sourceLabel(),
                 'instrument'        => $goal->instrument_id !== null ? ($goal->instrumentName() ?? 'deleted instrument') : null,
                 'from'              => $goal->starts_on->toDateString(),
                 'until'             => $goal->ends_on->toDateString(),

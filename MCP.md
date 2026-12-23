@@ -264,6 +264,8 @@ you cannot see from your site are left out unless you ask for them.
   *(get-observing-list)*
 - "How are my observing goals going? Will I make the Arp goal before the end
   of the year?" *(list-my-goals)*
+- "How many lunar features do I still have to draw for my goal?"
+  *(list-my-goals)*
 
 ### Planning a list for a night
 

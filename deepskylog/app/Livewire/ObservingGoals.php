@@ -7,6 +7,7 @@ use App\Models\ObservingGoal;
 use App\Models\User;
 use App\Services\ChallengeStandings;
 use App\Services\ObjectSources;
+use App\Services\SolarSystemSources;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -117,7 +118,7 @@ class ObservingGoals extends Component
         $user = $this->authorizeOwner();
         $goal = $this->editingId !== null ? ObservingGoal::where('user_id', $user->id)->whereNull('challenge_id')->findOrFail($this->editingId) : null;
 
-        $source = ObjectSources::find($this->source, $user);
+        $source = SolarSystemSources::find($this->source) ?? ObjectSources::find($this->source, $user);
         // An edited goal keeps the list of another observer that is no longer subscribed to.
         if ($source === null && $goal !== null && $goal->source()['key'] === $this->source) {
             $source = $goal->source() + ['short_label' => $goal->source_label];
@@ -131,6 +132,9 @@ class ObservingGoals extends Component
             $validator->after(function (Validator $validator) use ($user, $goal, $source) {
                 if ($source === null) {
                     $validator->errors()->add('source', __('Choose a catalog or observing list.'));
+                }
+                if ($this->target === '' && SolarSystemSources::needsTarget($source['solar_system'] ?? null)) {
+                    $validator->errors()->add('target', __('Enter how many of these objects you want to observe.'));
                 }
                 if ($goal === null && ObservingGoal::where('user_id', $user->id)->whereNull('challenge_id')->count() >= ObservingGoal::MAX_PER_USER) {
                     $validator->errors()->add('name', __('You can have at most :count observing goals.', ['count' => ObservingGoal::MAX_PER_USER]));
@@ -154,6 +158,7 @@ class ObservingGoals extends Component
         $attributes = [
             'name' => trim($this->name) !== '' ? trim($this->name) : null,
             'catalog' => $source['type'] === 'catalog' ? $source['catalog'] : null,
+            'solar_system' => $source['solar_system'] ?? null,
             'observing_list_id' => $source['type'] === 'list' ? $source['list_id'] : null,
             'instrument_id' => $instrumentId === null ? null : (int) $instrumentId,
             'source_label' => (string) ($source['short_label'] ?? $source['label'] ?? ''),
@@ -202,7 +207,8 @@ class ObservingGoals extends Component
         $sources     = collect();
         $instruments = collect();
         if ($isOwner && $this->showForm) {
-            $sources = ObjectSources::options($viewer);
+            // The solar system first: it would be lost below the hundreds of catalogs
+            $sources = SolarSystemSources::options()->concat(ObjectSources::options($viewer));
             $instruments = Instrument::where('user_id', $viewer->id)->orderByDesc('active')->orderBy('name')->orderBy('id')->get();
             // The list of an edited goal the observer no longer subscribed to
             $goal = $this->editingId !== null ? ObservingGoal::where('user_id', $viewer->id)->find($this->editingId) : null;
@@ -219,7 +225,11 @@ class ObservingGoals extends Component
             'sources' => $sources->map(fn (array $option) => [
                 'key' => $option['key'],
                 'label' => $option['label'],
-                'kind' => $option['type'] === 'list' ? __('Observing list') : __('Catalog'),
+                'kind' => match ($option['type']) {
+                    'solar' => __('Solar system'),
+                    'list' => __('Observing list'),
+                    default => __('Catalog'),
+                },
             ])->values()->all(),
             'instruments' => $instruments->map(fn (Instrument $instrument) => [
                 'id' => $instrument->id,

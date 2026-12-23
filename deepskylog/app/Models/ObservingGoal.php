@@ -3,16 +3,19 @@
 namespace App\Models;
 
 use App\Services\ObjectSources;
+use App\Services\SolarSystemSources;
 use App\Traits\ClearsResponseCache;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
- * A personal observing goal: see (or draw) target_count objects of a catalog
- * or observing list between starts_on and ends_on, all of them when
+ * A personal observing goal: see (or draw) target_count objects of a catalog,
+ * an observing list or a kind of solar system objects (solar_system, a kind of
+ * SolarSystemSources: planets, lunar features, ...) between starts_on and ends_on, all of them when
  * target_count is null ("every Messier in one season"). With new_only, only
  * objects the observer had not seen (drawn) before starts_on count. With an
  * instrument_id, only the observations with that instrument count, also for
@@ -38,7 +41,7 @@ class ObservingGoal extends Model
     public const MAX_YEARS = 10;
 
     protected $fillable = [
-        'user_id', 'challenge_id', 'beginner_path', 'name', 'catalog', 'observing_list_id', 'instrument_id', 'source_label', 'target_count',
+        'user_id', 'challenge_id', 'beginner_path', 'name', 'catalog', 'solar_system', 'observing_list_id', 'instrument_id', 'source_label', 'target_count',
         'mode', 'new_only', 'starts_on', 'ends_on', 'public',
     ];
 
@@ -122,9 +125,24 @@ class ObservingGoal extends Model
             return ['key' => 'catalog:' . mb_strtolower($this->catalog), 'type' => 'catalog', 'catalog' => $this->catalog];
         }
 
+        if ($this->solar_system !== null) {
+            return SolarSystemSources::source($this->solar_system);
+        }
+
         return $this->observing_list_id !== null
             ? ['key' => 'list:' . $this->observing_list_id, 'type' => 'list', 'list_id' => (int) $this->observing_list_id]
             : null;
+    }
+
+    /**
+     * The name of the catalog, observing list or kind of solar system
+     * objects, the last in the reader's language.
+     */
+    public function sourceLabel(): string
+    {
+        return $this->solar_system !== null
+            ? ($this->source()['label'] ?? (string) $this->source_label)
+            : html_entity_decode((string) $this->source_label, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 
     /**
@@ -137,13 +155,18 @@ class ObservingGoal extends Model
             return (string) $this->name;
         }
 
-        $source = html_entity_decode($this->source_label, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $source = $this->sourceLabel();
         $title  = match (true) {
+            $this->solar_system !== null && $this->drawings() => __('Draw :objects', ['objects' => SolarSystemSources::phrase($this->solar_system, $this->target_count)]),
+            $this->solar_system !== null => __('See :objects', ['objects' => SolarSystemSources::phrase($this->solar_system, $this->target_count)]),
             $this->target_count === null && $this->drawings() => __('Draw all objects of :source', ['source' => $source]),
             $this->target_count === null => __('See all objects of :source', ['source' => $source]),
             $this->drawings() => __('Draw :count objects of :source', ['count' => $this->target_count, 'source' => $source]),
             default => __('See :count objects of :source', ['count' => $this->target_count, 'source' => $source]),
         };
+
+        // Dutch and German start with the objects ("alle planeten zien")
+        $title = Str::ucfirst($title);
 
         return $this->new_only ? $title . ' ' . __('(new objects only)') : $title;
     }
@@ -151,7 +174,8 @@ class ObservingGoal extends Model
     /**
      * How far the observer got: 'count' objects of 'target' (the objects of
      * the source that count, 'total', when the goal is all of them or more
-     * than the source has), the date the target was reached, and the status:
+     * than the source has; not for the comets and asteroids, of which there
+     * can be more later), the date the target was reached, and the status:
      * 'reached', 'upcoming', 'active' or 'ended' (not reached in time).
      *
      * @return array{count: int, target: int, total: int, reached_on: ?Carbon, status: string, days_left: int}
@@ -164,7 +188,9 @@ class ObservingGoal extends Model
 
         $firstDates = $this->firstObservationDates();
         $total      = $this->countableObjects()->count();
-        $target     = min($this->target_count ?? $total, $total);
+        $target     = $this->target_count !== null && SolarSystemSources::grows($this->solar_system)
+            ? $this->target_count
+            : min($this->target_count ?? $total, $total);
         $count      = $firstDates->count();
         $reachedOn  = $target > 0 && $count >= $target ? Carbon::parse($firstDates->sort()->values()->get($target - 1)) : null;
         $today      = Carbon::today();
@@ -242,16 +268,18 @@ class ObservingGoal extends Model
     }
 
     /**
-     * The deep-sky observations of the observer in which one of these objects
-     * was seen (and drawn, for a goal of drawings), with the instrument of
-     * the goal when it has one.
+     * The observations of the observer in which one of these objects was seen
+     * (and drawn, for a goal of drawings), with the instrument of the goal
+     * when it has one. A catalog holds deep-sky objects, an observing list
+     * also planets, comets and lunar features.
      */
     private function observations(Collection $names): \Illuminate\Database\Query\Builder
     {
         return DB::table('observations')
             ->leftJoin('deepsky_observation_details as details', 'details.observation_id', '=', 'observations.id')
             ->where('observations.observer_username', $this->loadMissing('user')->user->username)
-            ->where('observations.target_type', 'deepsky')
+            ->when($this->catalog !== null, fn ($query) => $query->where('observations.target_type', Observation::TYPE_DEEPSKY))
+            ->when($this->solar_system !== null, fn ($query) => $query->where('observations.target_type', '!=', Observation::TYPE_DEEPSKY))
             ->where(fn ($query) => $query->whereNull('details.visibility')
                 ->orWhere('details.visibility', '!=', Observation::VISIBILITY_NOT_SEEN))
             ->when($this->drawings(), fn ($query) => $query->where('observations.has_drawing', true))

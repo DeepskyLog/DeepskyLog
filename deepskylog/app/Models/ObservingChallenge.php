@@ -18,8 +18,8 @@ use Illuminate\Support\Str;
 /**
  * A site-wide observing challenge ("Hickson month", "Arp galaxies this
  * spring"), set by an administrator or database expert: see (or draw)
- * target_count objects (null = all) of a catalog or public observing list
- * between starts_on and ends_on. An observer who joins gets an ObservingGoal
+ * target_count objects (null = all) of a catalog, a public observing list or a
+ * kind of solar system objects (solar_system, App\Services\SolarSystemSources) between starts_on and ends_on. An observer who joins gets an ObservingGoal
  * linked to it (challenge_id), which counts their progress, is shown on their
  * observer page and in their blog, and follows the challenge when it is
  * edited; ChallengeStandings ranks the participants. The challenge is
@@ -42,7 +42,7 @@ class ObservingChallenge extends Model
     public const HOMEPAGE = 3;
 
     protected $fillable = [
-        'name', 'description', 'catalog', 'observing_list_id', 'source_label', 'target_count',
+        'name', 'description', 'catalog', 'solar_system', 'observing_list_id', 'source_label', 'target_count',
         'mode', 'new_only', 'starts_on', 'ends_on', 'hidden', 'user_id', 'club_id',
     ];
 
@@ -186,6 +186,7 @@ class ObservingChallenge extends Model
         return [
             'name' => $this->name,
             'catalog' => $this->catalog,
+            'solar_system' => $this->solar_system,
             'observing_list_id' => $this->observing_list_id,
             'source_label' => $this->source_label,
             'target_count' => $this->target_count,

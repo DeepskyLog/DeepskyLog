@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\ChallengeStandings;
 use App\Services\Clubs\ClubNotifier;
 use App\Services\ObjectSources;
+use App\Services\SolarSystemSources;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,6 +67,7 @@ class ObservingChallengeController extends Controller
             'goal' => $goal,
             'seenByViewer' => $goal?->firstObservationDates() ?? collect(),
             'showObjects' => $standings['total'] <= self::MAX_OBJECTS_SHOWN,
+            'canMakeList' => $challenge->status() !== 'ended' && $this->canMakeList($challenge),
             'canJoin' => $challenge->canBeJoinedBy($viewer),
             'editUrl' => ! $challenge->canBeManagedBy($viewer) ? null
                 : ($challenge->club ? route('clubs.challenges.edit', [$challenge->club, $challenge]) : route('admin.challenges.edit', $challenge)),
@@ -89,12 +91,21 @@ class ObservingChallengeController extends Controller
     }
 
     /**
+     * Not for a number of lunar features or comets: the list would hold all
+     * of DeepskyLog's, also those on the far side or long gone.
+     */
+    private function canMakeList(ObservingChallenge $challenge): bool
+    {
+        return $challenge->source() !== null && ! SolarSystemSources::needsTarget($challenge->solar_system);
+    }
+
+    /**
      * An observing list of the objects of the challenge the observer still
      * has to see (draw).
      */
     public function storeList(Request $request, ObservingChallenge $challenge): RedirectResponse
     {
-        abort_if($challenge->isHidden() || $challenge->source() === null, 404);
+        abort_if($challenge->isHidden() || ! $this->canMakeList($challenge), 404);
         $this->authorize('create', ObservingList::class);
 
         $goal  = $challenge->goalFor($request->user());
@@ -242,7 +253,7 @@ class ObservingChallengeController extends Controller
     }
 
     /**
-     * The catalogs, and the public observing lists the editor owns or
+     * The kinds of solar system objects, the catalogs, and the public observing lists the editor owns or
      * subscribed to: a challenge is for everybody. A challenge of a club can
      * also use the lists shared with the club.
      */
@@ -251,6 +262,7 @@ class ObservingChallengeController extends Controller
         $public  = ObservingList::where('public', true)->pluck('id')->flip();
         $sources = ObjectSources::options($user)
             ->filter(fn (array $source) => $source['type'] === 'catalog' || $public->has($source['list_id']))
+            ->concat(SolarSystemSources::options())
             ->values();
 
         if ($club !== null) {
@@ -299,6 +311,9 @@ class ObservingChallengeController extends Controller
             if ($source === null) {
                 $validator->errors()->add('source', __('Choose a catalog or public observing list.'));
             }
+            if (blank($request->input('target')) && SolarSystemSources::needsTarget($source['solar_system'] ?? null)) {
+                $validator->errors()->add('target', __('Enter how many of these objects have to be observed.'));
+            }
             $start = rescue(fn () => Carbon::make($request->input('starts_on')), null, false);
             $end   = rescue(fn () => Carbon::make($request->input('ends_on')), null, false);
             if ($start !== null && $end !== null && $start->diffInDays($end) >= self::MAX_DAYS) {
@@ -311,6 +326,7 @@ class ObservingChallengeController extends Controller
             'name' => trim($validated['name']),
             'description' => $validated['description'] ?? null,
             'catalog' => $source['type'] === 'catalog' ? $source['catalog'] : null,
+            'solar_system' => $source['solar_system'] ?? null,
             'observing_list_id' => $source['type'] === 'list' ? $source['list_id'] : null,
             'source_label' => (string) ($source['short_label'] ?? $source['label'] ?? ''),
             'target_count' => ($validated['target'] ?? null) === null ? null : (int) $validated['target'],

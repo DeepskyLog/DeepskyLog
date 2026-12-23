@@ -73,7 +73,7 @@
                         <a href="{{ route("clubs.show", $challenge->club) }}" class="{{ $buttonClass }} bg-green-700 hover:bg-green-600">{{ __("Join the club to take part") }}</a>
                     @endif
                     @can ("create", \App\Models\ObservingList::class)
-                        @if ($status !== "ended" && $challenge->source() !== null)
+                        @if ($canMakeList)
                             <form method="POST" action="{{ route("challenges.observing-list", $challenge) }}">
                                 @csrf
                                 <button type="submit" class="{{ $buttonClass }} bg-blue-600 hover:bg-blue-500">{{ __("Make an observing list of the objects I still need") }}</button>

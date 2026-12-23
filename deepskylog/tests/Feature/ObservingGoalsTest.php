@@ -316,3 +316,96 @@ it('lets the observer choose one of their own instruments for a goal', function 
         ->assertHasNoErrors();
     expect($goal->fresh()->instrument_id)->toBeNull();
 });
+
+function goalSolarSystem(): void
+{
+    $now = ['created_at' => now(), 'updated_at' => now()];
+    foreach (['Sun', 'Mercury', 'Venus', 'Earth', 'Mars'] as $name) {
+        DB::table('planets')->updateOrInsert(['slug' => strtolower($name)], ['name' => $name] + $now);
+    }
+    foreach (['Copernicus' => 'crater', 'Tycho' => 'crater', 'Mare Imbrium' => 'mare'] as $name => $type) {
+        DB::table('lunar_features')->updateOrInsert(['name' => $name], ['slug' => Illuminate\Support\Str::slug($name), 'feature_type' => $type] + $now);
+    }
+}
+
+function goalSolarObservation(User $observer, string $table, string $name, string $date, array $attributes = []): Observation
+{
+    return goalObservation($observer, $name, $date, $attributes + [
+        'target_type' => ['planets' => 'planet', 'cometobjects' => 'comet'][$table] ?? 'lunar',
+        'target_table' => $table,
+        'target_key' => strtolower($name),
+    ]);
+}
+
+it('counts the planets, lunar features and comets of a solar system goal', function () {
+    goalSolarSystem();
+    goalSolarObservation($this->observer, 'planets', 'Mars', '2026-02-01');
+    goalSolarObservation($this->observer, 'planets', 'Mars', '2026-02-05');
+    goalSolarObservation($this->observer, 'planets', 'Sun', '2026-02-02');
+    goalSolarObservation($this->observer, 'lunar_features', 'copernicus', '2026-02-03', ['has_drawing' => true]);
+    goalSolarObservation($this->observer, 'lunar_features', 'Mare Imbrium', '2026-02-04');
+    goalObservation($this->observer, 'TG 1', '2026-02-05', ['has_drawing' => true]);
+    DB::table('cometobjects')->insert(['name' => '2P/Encke', 'slug' => '2p-encke', 'timestamp' => now()]);
+    goalSolarObservation($this->observer, 'cometobjects', '2P/Encke', '2026-02-06');
+
+    $goal = fn (string $kind, array $attributes = []) => goalFor($this->observer, $attributes + ['catalog' => null, 'solar_system' => $kind, 'source_label' => 'x', 'target_count' => 2]);
+
+    $planets = $goal('planets', ['target_count' => null]);
+    $total   = DB::table('planets')->whereNotIn('slug', ['sun', 'earth'])->count();
+    expect($planets->progress())->toMatchArray(['count' => 1, 'target' => $total, 'total' => $total])
+        ->and($planets->title())->toBe('See all planets');
+
+    $drawn = $goal('lunar_features', ['mode' => 'drawn', 'target_count' => 1]);
+    expect($drawn->progress())->toMatchArray(['count' => 1, 'status' => 'reached'])
+        ->and($drawn->title())->toBe('Draw 1 lunar feature');
+    expect($goal('lunar_features')->progress()['count'])->toBe(2)
+        ->and($goal('lunar_craters')->progress()['count'])->toBe(1)
+        ->and($goal('lunar_seas')->progress()['count'])->toBe(1);
+    // More comets can come: the target is not lowered to the comets there are
+    expect($goal('comets', ['target_count' => 5000])->progress())->toMatchArray(['count' => 1, 'target' => 5000]);
+    // The Sun and the planets, not the lunar features
+    expect($goal('solar_system', ['target_count' => 10])->progress())->toMatchArray(['count' => 3, 'target' => 10]);
+
+    app()->setLocale('nl');
+    expect($planets->title())->toBe('Alle planeten zien');
+});
+
+it('counts the solar system objects of an observing list, but not for a catalog', function () {
+    goalSolarSystem();
+    $list = ObservingList::createWithObjects($this->observer, 'Mixed', ['TG 1', 'Mars', 'Copernicus']);
+    goalObservation($this->observer, 'TG 1', '2026-02-01');
+    goalSolarObservation($this->observer, 'planets', 'Mars', '2026-02-01');
+
+    expect(goalFor($this->observer, ['catalog' => null, 'observing_list_id' => $list->id, 'target_count' => null])->progress())->toMatchArray(['count' => 2, 'target' => 3])
+        ->and(goalFor($this->observer, ['target_count' => null])->progress()['count'])->toBe(1);
+});
+
+it('lets the observer add and edit a solar system goal', function () {
+    goalSolarSystem();
+    $page = Livewire::actingAs($this->observer)
+        ->test(ObservingGoals::class, ['observer' => $this->observer])
+        ->call('create')
+        ->assertViewHas('sources', fn ($sources) => $sources[0]['key'] === 'solar:planets')
+        ->set('source', 'solar:nonsense')
+        ->call('save')
+        ->assertHasErrors(['source'])
+        ->set('source', 'solar:lunar_features')
+        ->set('mode', 'drawn')
+        ->call('save')
+        ->assertHasErrors(['target'])
+        ->set('target', '2')
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertSee('Draw 2 lunar features')
+        ->assertDontSee('The observing list was deleted');
+
+    $goal = ObservingGoal::sole();
+    expect($goal->solar_system)->toBe('lunar_features')->and($goal->catalog)->toBeNull();
+
+    $page->call('edit', $goal->id)
+        ->assertSet('source', 'solar:lunar_features')
+        ->set('source', 'catalog:tg')
+        ->call('save')
+        ->assertHasNoErrors();
+    expect($goal->fresh()->solar_system)->toBeNull()->and($goal->fresh()->catalog)->toBe('TG');
+});

@@ -345,3 +345,39 @@ it('gives a trophy for every challenge whose target was reached, gold for the wi
     expect(ObservingChallenge::trophiesFor($nobody))->toBeEmpty();
     $this->get(route('observer.show', ['observer' => 'nobody-here']))->assertOk()->assertSee('No trophies yet.');
 });
+
+it('lets an administrator set a challenge of solar system objects', function () {
+    $admin = $this->createUserAndAssignToTeam('Administrators');
+    $post  = ['name' => 'Moon month', 'source' => 'solar:lunar_features', 'mode' => 'drawn', 'starts_on' => '2026-10-01', 'ends_on' => '2026-11-30'];
+
+    $this->actingAs($admin)->get(route('admin.challenges.create'))->assertOk()->assertSee('solar:planets');
+    $this->actingAs($admin)->post(route('admin.challenges.store'), $post)->assertSessionHasErrors('target');
+    $this->actingAs($admin)->post(route('admin.challenges.store'), $post + ['target' => '10'])->assertRedirect(route('admin.challenges'));
+    expect(ObservingChallenge::sole()->solar_system)->toBe('lunar_features')
+        ->and(ObservingChallenge::sole()->task())->toBe('Draw 10 lunar features');
+});
+
+it('counts the solar system objects of the participants', function () {
+    $now = ['created_at' => now(), 'updated_at' => now()];
+    foreach (['Venus', 'Mars'] as $name) {
+        DB::table('planets')->updateOrInsert(['slug' => strtolower($name)], ['name' => $name] + $now);
+    }
+    $planets  = hicksonMonth(['name' => 'All planets', 'catalog' => null, 'solar_system' => 'planets', 'source_label' => 'Planets', 'target_count' => null]);
+    $observer = $this->createUserAndAssignToTeam('Observers');
+    expect($planets->join($observer)->solar_system)->toBe('planets');
+    challengeObservation($observer, 'Mars', '2026-10-05', ['target_type' => 'planet', 'target_table' => 'planets', 'target_key' => 'mars']);
+
+    $standings = ChallengeStandings::compute($planets);
+    expect($standings['rows'][0]['count'])->toBe(1)
+        ->and(collect($standings['objects'])->firstWhere('object_name', 'Mars')['seen_by'])->toBe(1);
+
+    $button = 'Make an observing list of the objects I still need';
+    $this->actingAs($observer)->get(route('challenges.show', $planets))->assertOk()->assertSee('See all planets')->assertSee($button);
+    $this->actingAs($observer)->post(route('challenges.observing-list', $planets))->assertRedirect();
+    expect(DB::table('observing_list_items')->pluck('object_name'))->toContain('Venus')->not->toContain('Mars');
+
+    // No list of all lunar features
+    $moon = hicksonMonth(['name' => 'Moon month', 'catalog' => null, 'solar_system' => 'lunar_features', 'source_label' => 'Lunar features', 'target_count' => 10]);
+    $this->actingAs($observer)->get(route('challenges.show', $moon))->assertOk()->assertDontSee($button);
+    $this->actingAs($observer)->post(route('challenges.observing-list', $moon))->assertNotFound();
+});

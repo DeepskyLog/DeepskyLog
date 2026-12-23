@@ -29,7 +29,7 @@
                     </div>
                 @empty
                     <p class="text-gray-400">
-                        {{ __('Set yourself a goal, such as 200 Herschel objects this year or every Messier object in one season, and follow your progress here and in your blog.') }}
+                        {{ __('Set yourself a goal, such as 200 Herschel objects this year, every Messier object in one season or drawings of 10 lunar features, and follow your progress here and in your blog.') }}
                     </p>
                 @endforelse
 
@@ -41,7 +41,7 @@
                             <div>
                                 {{-- Searchable: there are hundreds of catalogs --}}
                                 <x-select
-                                    label="{{ __('Catalog or observing list') }}"
+                                    label="{{ __('Catalog, observing list or solar system') }}"
                                     placeholder="{{ __('Search a catalog or observing list') }}"
                                     wire:model="source"
                                     :options="$sources"
@@ -56,7 +56,7 @@
                                 <label for="goal-target" class="mb-1 block font-medium text-gray-400">{{ __("Number of objects") }}</label>
                                 <input id="goal-target" type="number" min="1" wire:model="target" placeholder="{{ __('All objects') }}"
                                     class="block w-full rounded border border-gray-600 bg-gray-900 px-3 py-2 text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                                <p class="mt-1 text-xs text-gray-400">{{ __("Leave empty for all objects of the catalog or list.") }}</p>
+                                <p class="mt-1 text-xs text-gray-400">{{ __("Leave empty for all objects of the catalog or list, or all planets or moons.") }}</p>
                                 @error("target") <p class="mt-1 text-red-400">{{ $message }}</p> @enderror
                             </div>
 
