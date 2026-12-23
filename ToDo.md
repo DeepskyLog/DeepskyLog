@@ -5,7 +5,8 @@
 - [ ] Update to laravel 13.
   - [ ] Only needs PHP 8.4 -> Ubuntu 26.04 LTS.
 - [ ] On real server:
-  - [ ] PowerGrid 7.4.2 (23 December 2026, security update): in `/mnt/bigdisk/var/www/test.deepskylog.org/deepskylog`: `git pull && composer install && umask 002 && php artisan view:clear && php artisan optimize && php artisan queue:restart`; check with `composer show power-components/livewire-powergrid` (7.4.2).
+  - [ ] MCP server fixes (23 December 2026): in `/mnt/bigdisk/var/www/test.deepskylog.org/deepskylog`: `git pull && umask 002 && php artisan optimize`.
+  - [ ] When the site moves to `www.deepskylog.org`: change the address in `MCP.md`.
 - [ ] Release new version of pyDeepskyLog
   - [ ] Ready to be released, make sure to check if everything still works with the PiFinder.
 

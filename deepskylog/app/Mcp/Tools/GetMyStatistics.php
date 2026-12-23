@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Mcp\Support\McpData;
+use App\Services\ObserverYear;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -59,7 +60,10 @@ class GetMyStatistics extends Tool
 
         return Response::structured(array_filter([
             'year'                           => $year,
-            'url'                            => $year !== null ? url("/observers/{$user->slug}/year/{$year}") : route('observer.show', $user->slug),
+            // the year in review only exists for a finished year
+            'url' => $year !== null && ObserverYear::isShown((int) $year)
+                ? url("/observers/{$user->slug}/year/{$year}")
+                : route('observer.show', $user->slug),
             'observations'                   => (int) $totals->observations,
             'observations_per_kind'          => $perKind->all(),
             'different_objects_seen'         => $differentSeen,

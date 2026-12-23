@@ -16,6 +16,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 /**
  * A tool that writes: it needs a token with the 'write' permission (only
@@ -31,6 +32,7 @@ use Laravel\Mcp\Server\Tool;
  * drawing is not touched.
  */
 #[Description('Change one of the observer\'s own observations (ids from list-my-observations; get-observation shows it in full). Only the fields given change; clear empties fields. The night and local time work as in create-observation; a time given alone stays in the same night, and changing only the location keeps the local time. description replaces the whole description (formatting such as bold or lists of the old one is lost), append_description adds a paragraph at its end. The object can only be changed to one of the same kind (a deep-sky object for another deep-sky object). The horizon check applies when the object, moment or location changes. Show the observer what will change and ask before changing it; write down their own words.')]
+#[IsDestructive]
 class UpdateObservation extends Tool
 {
     /** the fields `clear` empties */

@@ -12,12 +12,14 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 /**
  * A tool that writes: it needs a token with the 'write' permission
  * (only offered to such a token, and checked again when called).
  */
 #[Description('Save a new observing list for the observer with the given objects, in this order (for instance the result of get-tonights-best, or the unseen objects of get-catalog-progress). Names are resolved as search-objects does; names DeepskyLog does not know are reported and left out. The list is private unless public is true. Ask the observer before creating a list.')]
+#[IsDestructive(false)]
 class CreateObservingList extends Tool
 {
     public const MAX_OBJECTS = 500;

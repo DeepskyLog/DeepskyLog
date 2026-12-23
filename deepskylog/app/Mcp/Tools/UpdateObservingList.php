@@ -10,12 +10,14 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 /**
  * A tool that writes: it needs a token with the 'write' permission (only
  * offered to such a token, and checked again when called).
  */
 #[Description('Change one of the observer\'s own observing lists: its name (unique among the observer\'s lists; the link of the list stays the same), its description (plain text, lines kept; an empty text removes it) and/or whether it is public. Only the owner may change a list. Making a public list private ends the subscriptions of other observers and their "working on" marks. Show the observer what will change and ask before changing it; list-my-observing-lists with own_only, public and has_description finds the lists.')]
+#[IsDestructive]
 class UpdateObservingList extends Tool
 {
     /** as the edit form of the list page */

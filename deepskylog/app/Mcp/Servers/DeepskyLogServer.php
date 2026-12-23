@@ -45,6 +45,9 @@ DeepskyLog is a logbook and planning site for visual amateur astronomers (deep-s
 MARKDOWN)]
 class DeepskyLogServer extends Server
 {
+    /** all tools on one page: some clients don't ask for the next (the default is 15) */
+    public int $defaultPaginationLength = 50;
+
     protected array $tools = [
         GetMyProfile::class,
         ListMyInstrumentSets::class,

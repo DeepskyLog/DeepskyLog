@@ -1,10 +1,13 @@
 # Using DeepskyLog with Claude (MCP)
 
-DeepskyLog has an MCP server at `https://www.deepskylog.org/mcp`. When you
+DeepskyLog has an MCP server at `https://test.deepskylog.org/mcp`. When you
 connect an AI assistant such as Claude to it, you can ask about your logbook,
 your equipment and the coming nights in ordinary language. Claude reads the
 answers from DeepskyLog itself, so they are your data and DeepskyLog's
 calculations, not guesses.
+
+The server runs on `test.deepskylog.org` for now. The address changes when the
+new DeepskyLog moves to `www.deepskylog.org`.
 
 Claude acts as you, with the rights of a personal access token you make
 yourself. It sees your own observations, equipment, locations, lists and
@@ -33,7 +36,7 @@ make a new one.
 
 ```bash
 claude mcp add --transport http --scope user deepskylog \
-  https://www.deepskylog.org/mcp \
+  https://test.deepskylog.org/mcp \
   --header "Authorization: Bearer YOUR_TOKEN"
 ```
 
@@ -67,7 +70,7 @@ off local MCP servers. If DeepskyLog doesn't appear after a restart, ask them.
       "command": "npx",
       "args": [
         "-y", "mcp-remote",
-        "https://www.deepskylog.org/mcp",
+        "https://test.deepskylog.org/mcp",
         "--header", "Authorization: Bearer ${DEEPSKYLOG_TOKEN}"
       ],
       "env": { "DEEPSKYLOG_TOKEN": "YOUR_TOKEN" }

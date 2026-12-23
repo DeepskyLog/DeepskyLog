@@ -13,6 +13,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 /**
  * A tool that writes: it needs a token with the 'write' permission (only
@@ -27,6 +28,7 @@ use Laravel\Mcp\Server\Tool;
  * changes it).
  */
 #[Description('Log a new observation for the observer: an object (deep-sky object, planet, the Moon or a lunar feature, a planet\'s moon, asteroid or comet), the night and local time, the location and equipment (default the standard telescope and location; ids from get-my-profile) and the description of what they saw. Write down the observer\'s own words, do not invent or embellish a description. Show the observer what will be saved and ask before saving. An object below the horizon at that moment is refused unless below_horizon_ok is true (check the date, time and location with the observer first); an observation of the same object, moment and instrument that is already there is reported, not changed (update-observation changes it). Drawings are added on the site.')]
+#[IsDestructive(false)]
 class CreateObservation extends Tool
 {
     public function shouldRegister(Request $request): bool

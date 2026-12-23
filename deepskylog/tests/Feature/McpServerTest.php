@@ -124,6 +124,37 @@ it('offers logging an observation only to a token that may write', function () {
     DeepskyLogServer::tools()->assertRegistered(CreateObservation::class)->assertRegistered(UpdateObservation::class);
 });
 
+it('lists all tools on one page and says which ones can overwrite something', function () {
+    $user  = User::factory()->create();
+    $token = $user->createToken('test', ['read', 'write'])->plainTextToken;
+
+    $result = $this->withToken($token)
+        ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])
+        ->assertOk()->json('result');
+    $tools = collect($result['tools'])->keyBy('name');
+
+    expect($result)->not->toHaveKey('nextCursor')
+        ->and($tools->keys()->all())->toContain('create-observing-list', 'update-observing-list')
+        ->and($tools['create-observation']['annotations']['destructiveHint'])->toBeFalse()
+        ->and($tools['create-observing-list']['annotations']['destructiveHint'])->toBeFalse()
+        ->and($tools['update-observation']['annotations']['destructiveHint'])->toBeTrue()
+        ->and($tools['update-observing-list']['annotations']['destructiveHint'])->toBeTrue();
+});
+
+it('links the statistics of a year to its review only when that page exists', function () {
+    mcpObject('M 65');
+    $user     = mcpObserver();
+    $thisYear = (int) now()->year;
+    mcpObservation($user, 'M 65', ['observed_on' => ($thisYear - 1) . '-01-10']);
+    mcpObservation($user, 'M 65', ['observed_on' => $thisYear . '-01-01']);
+    Sanctum::actingAs($user, ['read']);
+
+    foreach ([$thisYear - 1 => "/observers/{$user->slug}/year/" . ($thisYear - 1), $thisYear => "/observers/{$user->slug}"] as $year => $path) {
+        DeepskyLogServer::tool(GetMyStatistics::class, ['year' => $year])
+            ->assertStructuredContent(fn ($json) => $json->where('url', url($path))->etc());
+    }
+});
+
 it('gives the profile with the observer\'s own equipment only', function () {
     $user = mcpObserver();
     InstrumentFactory::new()->create(['name' => 'Somebody elses', 'observer' => 'somebody']);
