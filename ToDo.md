@@ -5,7 +5,7 @@
 - [ ] Update to laravel 13.
   - [ ] Only needs PHP 8.4 -> Ubuntu 26.04 LTS.
 - [ ] On real server:
-  - [ ] MCP server fixes, the find-objects tool and the tools that edit and plan lists (23 December 2026): in `/mnt/bigdisk/var/www/test.deepskylog.org/deepskylog`: `git pull && umask 002 && php artisan optimize`.
+  - [ ] MCP server fixes, the find-objects and find-best-site tools, the tools that edit and plan lists and the plan-a-night skill (23 December 2026): in `/mnt/bigdisk/var/www/test.deepskylog.org/deepskylog`: `git pull && umask 002 && php artisan optimize`.
   - [ ] When the site moves to `www.deepskylog.org`: change the address in `MCP.md`.
 - [ ] Release new version of pyDeepskyLog
   - [ ] Ready to be released, make sure to check if everything still works with the PiFinder.

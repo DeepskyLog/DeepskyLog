@@ -56,6 +56,7 @@ $calls = [
     ['get-my-statistics', ['year' => (int) date('Y') - 1]],
     ['get-tonights-best', []],
     ['get-night-forecast', []],
+    ['find-best-site', []],
     ['list-my-observing-lists', ['own_only' => true, 'public' => true, 'has_description' => false]],
     ['list-my-observing-lists', []],
     ['get-observing-list', ['id' => $list]],

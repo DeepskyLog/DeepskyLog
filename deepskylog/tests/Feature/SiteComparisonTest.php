@@ -144,3 +144,12 @@ it('sends no alert when no site within reach is clear', function () {
 
     $this->artisan('forecast:send-clear-night-alerts --apply')->expectsOutput('Messages sent: 0');
 });
+
+it('leaves the forecasts there is no time for to be fetched later', function () {
+    fakeSiteForecasts([50.9]);
+    $user  = siteObserver();
+    $night = [SiteComparison::nights($user)[0]];
+
+    expect(SiteComparison::compare($user, $night, fetch: true, fetchSeconds: 0.0)[0]['nights'])->toBeNull()
+        ->and(SiteComparison::compare($user, $night, fetch: true, fetchSeconds: 60.0)[0]['nights'])->not->toBeNull();
+});

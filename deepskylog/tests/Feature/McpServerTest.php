@@ -4,6 +4,7 @@ use App\Mcp\Servers\DeepskyLogServer;
 use App\Mcp\Tools\CreateObservation;
 use App\Mcp\Tools\CreateObservingList;
 use App\Mcp\Tools\EditObservingListObjects;
+use App\Mcp\Tools\FindBestSite;
 use App\Mcp\Tools\FindObjects;
 use App\Mcp\Tools\GetCatalogProgress;
 use App\Mcp\Tools\GetMyProfile;
@@ -30,6 +31,7 @@ use Database\Factories\InstrumentSetFactory;
 use Database\Factories\LensFactory;
 use Database\Factories\LocationFactory;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 
 function mcpObject(string $name, string $type = 'GALXY', array $attributes = []): void
@@ -906,3 +908,72 @@ it('takes the coming night as tonight in the morning, and the running one after 
     DeepskyLogServer::tool(PlanObservingList::class, ['id' => $list->id])->assertStructuredContent(fn ($json) => $json->where('night', $night)->etc());
     DeepskyLogServer::tool(GetTonightsBest::class)->assertStructuredContent(fn ($json) => $json->where('night', $night)->etc());
 })->with([['2026-03-14 10:00', '2026-03-14'], ['2026-03-14 15:00', '2026-03-14'], ['2026-03-15 02:00', '2026-03-14']]);
+
+/** Fakes Open-Meteo: clear at latitude 50.0, overcast elsewhere. */
+function mcpForecast(): void
+{
+    config(['services.open_meteo.enabled' => true]);
+    $start = Carbon\Carbon::parse('2026-11-08 00:00', 'UTC')->getTimestamp();
+    $time  = array_map(fn (int $i) => $start + 3600 * $i, range(0, 7 * 24 - 1));
+    $hours = fn (int $value) => array_fill(0, count($time), $value);
+    Http::fake(['api.open-meteo.com/*' => function ($request) use ($time, $hours) {
+        $cover = round((float) $request['latitude'], 1) === 50.0 ? 0 : 100;
+
+        return Http::response(['hourly' => [
+            'time'                 => $time, 'cloud_cover' => $hours($cover), 'cloud_cover_low' => $hours($cover), 'cloud_cover_mid' => $hours(0),
+            'cloud_cover_high'     => $hours(0), 'relative_humidity_2m' => $hours(70), 'wind_speed_10m' => $hours(10),
+        ]]);
+    }]);
+}
+
+it('ranks the observer\'s own sites for a night', function () {
+    $this->travelTo(Carbon\Carbon::parse('2026-11-09 10:00', 'Europe/Brussels'));
+    mcpForecast();
+    $user = mcpObserver();
+    $site = fn (User $owner, string $name, float $latitude) => LocationFactory::new()->create(['user_id' => $owner->id, 'observer' => $owner->username, 'name' => $name,
+        'latitude'                       => $latitude, 'longitude' => 5.0, 'skyBackground' => 21.5, 'timezone' => 'Europe/Brussels', 'active' => true]);
+    $dark = $site($user, 'Ardennes', 50.0);
+    $site(User::factory()->create(), 'Not mine', 50.0);
+    $site($user, 'Provence', 43.9);
+    Sanctum::actingAs($user, ['read']);
+
+    DeepskyLogServer::tool(FindBestSite::class)->assertOk()->assertStructuredContent(fn ($json) => $json
+        ->where('night', '2026-11-09')->has('ranking', 2)->has('nights', 5)
+        ->where('sites_further_away', 1)->where('ranking.0.location_id', $dark->id)->where('ranking.0.score', fn ($score) => $score > 50)
+        ->where('ranking.1.name', 'Backyard')->where('ranking.1.score', 0)
+        ->where('nights.1.best_site', 'Ardennes')->missing('no_forecast_yet')->etc());
+    DeepskyLogServer::tool(FindBestSite::class, ['radius_km' => 20000])->assertStructuredContent(fn ($json) => $json->has('ranking', 3)->missing('sites_further_away')->etc());
+    DeepskyLogServer::tool(FindBestSite::class, ['radius_km' => 20])->assertStructuredContent(fn ($json) => $json->has('ranking', 1)->where('ranking.0.name', 'Backyard')->where('nights.0.score', 0)->missing('nights.0.best_site')->etc());
+    DeepskyLogServer::tool(FindBestSite::class, ['night' => '2026-12-24'])->assertHasErrors(['2026-11-09 to 2026-11-13']);
+
+    Sanctum::actingAs(User::factory()->create(), ['read']);
+    DeepskyLogServer::tool(FindBestSite::class)->assertHasErrors();
+    config(['services.open_meteo.enabled' => false]);
+    DeepskyLogServer::tool(FindBestSite::class)->assertHasErrors();
+});
+
+it('serves its skills to a client that loads them, naming only tools that exist', function () {
+    $token = User::factory()->create()->createToken('test', ['read', 'write'])->plainTextToken;
+    $call  = function (string $method, array $params = []) use ($token) {
+        $params['_meta'] = [
+            'io.modelcontextprotocol/protocolVersion'    => '2026-07-28',
+            'io.modelcontextprotocol/clientInfo'         => ['name' => 'test', 'version' => '1'],
+            'io.modelcontextprotocol/clientCapabilities' => (object) [],
+        ];
+
+        return $this->withToken($token)->withHeaders(array_filter(['MCP-Protocol-Version' => '2026-07-28', 'Mcp-Method' => $method, 'Mcp-Name' => $params['uri'] ?? null]))
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $params])->assertOk()->json('result');
+    };
+
+    expect($call('server/discover')['capabilities']['extensions'])->toHaveKey('io.modelcontextprotocol/skills');
+    $skills = $call('skills/list')['skills'];
+    expect(array_column(array_column($skills, 'frontmatter'), 'name'))->toBe(['plan-a-night']);
+
+    $tools = array_column($call('tools/list')['tools'], 'name');
+    foreach ($skills as $skill) {
+        $text = $call('resources/read', ['uri' => $skill['uri']])['contents'][0]['text'];
+        expect($skill['resources'][0]['digest'])->toBe('sha256:' . hash('sha256', $text));
+        preg_match_all('/`((?:get|list|find|search|plan|save|create|update|edit)-[a-z-]+)`/', $text, $matches);
+        expect($matches[1])->not->toBeEmpty()->and(array_diff($matches[1], $tools))->toBe([]);
+    }
+});

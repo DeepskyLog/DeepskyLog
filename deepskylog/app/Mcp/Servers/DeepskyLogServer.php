@@ -5,6 +5,7 @@ namespace App\Mcp\Servers;
 use App\Mcp\Tools\CreateObservation;
 use App\Mcp\Tools\CreateObservingList;
 use App\Mcp\Tools\EditObservingListObjects;
+use App\Mcp\Tools\FindBestSite;
 use App\Mcp\Tools\FindObjects;
 use App\Mcp\Tools\GetCatalogProgress;
 use App\Mcp\Tools\GetMyProfile;
@@ -64,6 +65,7 @@ class DeepskyLogServer extends Server
         GetMyStatistics::class,
         GetTonightsBest::class,
         GetNightForecast::class,
+        FindBestSite::class,
         ListMyObservingLists::class,
         GetObservingList::class,
         PlanObservingList::class,
@@ -80,4 +82,7 @@ class DeepskyLogServer extends Server
     protected array $resources = [];
 
     protected array $prompts = [];
+
+    /** folders in resources/ with a SKILL.md: workflows over several tools, for the clients that load skills (Claude Code) */
+    protected array $skills = ['mcp/skills/plan-a-night'];
 }

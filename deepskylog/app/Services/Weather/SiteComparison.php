@@ -117,15 +117,18 @@ class SiteComparison
     /**
      * The sites with their sky and, per night, the forecast and score. A
      * site whose forecast is not there (with $fetch false: not cached yet)
-     * has null nights.
+     * has null nights. With $fetchSeconds, only the sites reached within that
+     * time are fetched now, the others as with $fetch false.
      *
      * @param  list<string>  $nights
      * @return list<array{location: Location, distance: ?float, sky: array{sqm: float, source: string}, nights: ?array<string, array{forecast: array<string, mixed>, score: ?int}>}>
      */
-    public static function compare(User $user, array $nights, string $mode = self::MODE_DEEPSKY, bool $fetch = false, ?float $radiusKm = null): array
+    public static function compare(User $user, array $nights, string $mode = self::MODE_DEEPSKY, bool $fetch = false, ?float $radiusKm = null, ?float $fetchSeconds = null): array
     {
+        $started = hrtime(true);
+
         return self::sites($user, $radiusKm)
-            ->map(function (array $site) use ($nights, $mode, $fetch) {
+            ->map(function (array $site) use ($nights, $mode, $fetch, $fetchSeconds, $started) {
                 $location = $site['location'];
                 $sky      = self::sky($location);
                 $forecast = NightForecast::forNights(
@@ -134,7 +137,7 @@ class SiteComparison
                     (float) ($location->elevation ?? 0.0),
                     EphemerisDate::timezone($location),
                     $nights,
-                    $fetch,
+                    $fetch && ($fetchSeconds === null || (hrtime(true) - $started) / 1e9 < $fetchSeconds),
                 );
 
                 return $site + [

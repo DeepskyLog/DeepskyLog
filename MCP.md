@@ -42,7 +42,7 @@ claude mcp add --transport http --scope user deepskylog \
 
 `--scope user` makes DeepskyLog available in every project. Leave it out to
 add it to the current project only. Check the connection with `/mcp` inside
-Claude Code: `deepskylog` should be listed as connected, with 15 tools, or 21
+Claude Code: `deepskylog` should be listed as connected, with 16 tools, or 22
 with a write token.
 
 ### Claude Desktop
@@ -138,6 +138,10 @@ Galaxy`, `Sigma 2816`, `NGC891`.
   Dobsonian outside to cool down?" *(get-night-forecast: clouds, Moon, seeing,
   dew and cool-down time)*
 - "Show me the forecast hour by hour for Saturday night."
+- "Which of my sites is best tonight, and which night is best this week?"
+  *(find-best-site: clouds, Moon and the darkness of each of your sites; for
+  planets the seeing. Only sites within 250 km of your standard location,
+  unless you give another distance)*
 - "Which night this week is best for planets?" (uses the seeing forecast)
 
 ### Your logbook
@@ -265,8 +269,8 @@ Claude is most useful when it chains several tools together:
 
 - "Which clear night this week is best, and what should I observe then from
   my darkest site?"
-  Uses the forecast for each of your sites, then Tonight's best for the
-  chosen night and site.
+  Compares your sites, then uses Tonight's best for the chosen night and
+  site.
 - "Plan a galaxy night: H400 galaxies I haven't seen that my 12-inch shows
   well, in a list in observing order."
   Uses one search on catalog, telescope and seen, then creates the list.
@@ -276,6 +280,15 @@ Claude is most useful when it chains several tools together:
   also saw.
 - "Write a short report of my observing year for my club newsletter."
   Uses your statistics and your best observations.
+
+### Plan a whole night in one go
+
+In Claude Code (2.1.331 or later, also in VS Code) DeepskyLog brings a skill
+of its own, `plan-a-night`: the steps from the forecast and the best site to
+a list with times. Just ask "plan my observing night for Saturday", or type
+`/deepskylog:plan-a-night`. With a read token you get the plan in the chat;
+with a write token Claude can also save it as a list, after asking you.
+Claude's other apps don't load this skill, but can use the same tools.
 
 ## 5. Good to know
 
