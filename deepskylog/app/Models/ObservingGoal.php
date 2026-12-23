@@ -14,7 +14,10 @@ use Illuminate\Support\Facades\DB;
  * A personal observing goal: see (or draw) target_count objects of a catalog
  * or observing list between starts_on and ends_on, all of them when
  * target_count is null ("every Messier in one season"). With new_only, only
- * objects the observer had not seen (drawn) before starts_on count. The
+ * objects the observer had not seen (drawn) before starts_on count. With an
+ * instrument_id, only the observations with that instrument count, also for
+ * new_only ("every Messier with my binoculars"); only the observer's own
+ * goals have one, not those of a challenge or the beginner path. The
  * progress is counted from the observations, so it follows every edit; it
  * is shown on the observer page and, for public goals, in the blog. A goal
  * with a challenge_id is an observer's part in an ObservingChallenge: it
@@ -35,7 +38,7 @@ class ObservingGoal extends Model
     public const MAX_YEARS = 10;
 
     protected $fillable = [
-        'user_id', 'challenge_id', 'beginner_path', 'name', 'catalog', 'observing_list_id', 'source_label', 'target_count',
+        'user_id', 'challenge_id', 'beginner_path', 'name', 'catalog', 'observing_list_id', 'instrument_id', 'source_label', 'target_count',
         'mode', 'new_only', 'starts_on', 'ends_on', 'public',
     ];
 
@@ -46,6 +49,7 @@ class ObservingGoal extends Model
         'public' => 'boolean',
         'beginner_path' => 'boolean',
         'target_count' => 'integer',
+        'instrument_id' => 'integer',
     ];
 
     private ?array $progress = null;
@@ -67,6 +71,22 @@ class ObservingGoal extends Model
     public function observingList(): BelongsTo
     {
         return $this->belongsTo(ObservingList::class);
+    }
+
+    public function instrument(): BelongsTo
+    {
+        return $this->belongsTo(Instrument::class);
+    }
+
+    /**
+     * The name of the instrument the goal is for, null for any instrument
+     * (and for an instrument that was deleted).
+     */
+    public function instrumentName(): ?string
+    {
+        $name = $this->instrument_id !== null ? $this->instrument?->name : null;
+
+        return $name !== null ? html_entity_decode((string) $name, ENT_QUOTES | ENT_HTML5, 'UTF-8') : null;
     }
 
     public function challenge(): BelongsTo
@@ -223,7 +243,8 @@ class ObservingGoal extends Model
 
     /**
      * The deep-sky observations of the observer in which one of these objects
-     * was seen (and drawn, for a goal of drawings).
+     * was seen (and drawn, for a goal of drawings), with the instrument of
+     * the goal when it has one.
      */
     private function observations(Collection $names): \Illuminate\Database\Query\Builder
     {
@@ -234,6 +255,7 @@ class ObservingGoal extends Model
             ->where(fn ($query) => $query->whereNull('details.visibility')
                 ->orWhere('details.visibility', '!=', Observation::VISIBILITY_NOT_SEEN))
             ->when($this->drawings(), fn ($query) => $query->where('observations.has_drawing', true))
+            ->when($this->instrument_id !== null, fn ($query) => $query->where('observations.instrument_id', $this->instrument_id))
             ->whereIn('observations.target_name', $names->values()->all());
     }
 
@@ -251,7 +273,7 @@ class ObservingGoal extends Model
             ->when($publicOnly || ! $viewer?->is($observer), fn ($query) => $query->where('public', true))
             // The goals of a hidden challenge are hidden with it
             ->where(fn ($query) => $query->whereNull('challenge_id')->orWhereHas('challenge', fn ($challenge) => $challenge->where('hidden', false)))
-            ->with(['observingList:id,slug', 'challenge:id,slug'])
+            ->with(['observingList:id,slug', 'challenge:id,slug', 'instrument'])
             ->orderByDesc('ends_on')
             ->orderByDesc('id')
             ->get()
@@ -278,7 +300,7 @@ class ObservingGoal extends Model
             ->whereNull('challenge_id')
             ->where('beginner_path', false)
             ->whereDate('ends_on', '>=', Carbon::today())
-            ->with('observingList:id,slug')
+            ->with(['observingList:id,slug', 'instrument'])
             ->orderBy('ends_on')
             ->orderBy('id')
             ->get()

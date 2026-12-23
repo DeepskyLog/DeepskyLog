@@ -20,6 +20,7 @@
                 "observer" => $observer->slug,
                 "source" => $goal->source()["key"],
                 "mode" => $goal->drawings() ? "drawn" : null,
+                "instrument" => $goal->instrument_id,
             ])
             : ($goal->observingList
                 ? route("observing-list.show", $goal->observingList->slug)
@@ -49,6 +50,9 @@
                 "target" => $progress["target"],
             ])
         }}
+        @if ($goal->instrument_id !== null)
+            &middot; {{ $goal->instrumentName() !== null ? __("With :instrument", ["instrument" => $goal->instrumentName()]) : __("The instrument was deleted") }}
+        @endif
         &middot;
         @switch($progress["status"])
             @case("reached")

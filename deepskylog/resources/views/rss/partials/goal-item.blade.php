@@ -1,6 +1,6 @@
 @php
     $progress = $goal->progress();
-    $title = html_entity_decode($goal->title(), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $title = html_entity_decode($goal->title(), ENT_QUOTES | ENT_HTML5, 'UTF-8') . ($goal->instrumentName() !== null ? ' (' . $goal->instrumentName() . ')' : '');
     $link = route('observer.blog', ['observer' => $observer->slug]);
 
     $descParts = [

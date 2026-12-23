@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\ObservingGoals;
+use App\Models\Instrument;
 use App\Models\Observation;
 use App\Models\ObservingGoal;
 use App\Models\ObservingList;
@@ -244,4 +245,74 @@ it('shows the observer their own goals that have not ended on the home page', fu
 
     auth()->logout();
     $this->get('/')->assertOk()->assertDontSee('Running Hickson hunt');
+});
+
+function goalInstrument(User $observer, string $name): Instrument
+{
+    return Instrument::forceCreate(['user_id' => $observer->id, 'name' => $name, 'aperture_mm' => 100, 'make_id' => 1, 'instrument_type_id' => 1, 'mount_type_id' => 1, 'observer' => '']);
+}
+
+it('counts only the observations with the instrument of the goal', function () {
+    $binoculars = goalInstrument($this->observer, 'Old Binoculars');
+    $dobson     = goalInstrument($this->observer, 'Big Dobson');
+    goalObservation($this->observer, 'TG 1', '2025-12-30', ['instrument_id' => $dobson->id]);
+    goalObservation($this->observer, 'TG 2', '2025-12-30', ['instrument_id' => $binoculars->id]);
+    goalObservation($this->observer, 'TG 1', '2026-02-01', ['instrument_id' => $binoculars->id]);
+    goalObservation($this->observer, 'TG 2', '2026-02-02', ['instrument_id' => $binoculars->id]);
+    goalObservation($this->observer, 'TG 3', '2026-02-03', ['instrument_id' => $dobson->id]);
+    goalObservation($this->observer, 'TG 4', '2026-02-04');
+
+    expect(goalFor($this->observer, ['target_count' => null])->progress())->toMatchArray(['count' => 4, 'target' => 5]);
+    $goal = goalFor($this->observer, ['target_count' => null, 'instrument_id' => $binoculars->id]);
+    expect($goal->progress())->toMatchArray(['count' => 2, 'target' => 5]);
+    // TG 1 was seen before with the Dobson only, so it is new for the binoculars
+    expect(goalFor($this->observer, ['target_count' => null, 'instrument_id' => $binoculars->id, 'new_only' => true])->progress())
+        ->toMatchArray(['count' => 1, 'target' => 4]);
+
+    $this->get(route('observer.show', ['observer' => 'goal-setter']))
+        ->assertOk()
+        ->assertSee('With Old Binoculars')
+        ->assertSee('instrument=' . $binoculars->id, false);
+
+    // The goal of a deleted instrument does not become one for any instrument
+    Instrument::withoutEvents(fn () => $binoculars->delete());
+    expect($goal->fresh()->instrumentName())->toBeNull()->and($goal->fresh()->instrument_id)->toBe($binoculars->id);
+    Livewire::test(ObservingGoals::class, ['observer' => $this->observer])->assertSee('The instrument was deleted');
+});
+
+it('lets the observer choose one of their own instruments for a goal', function () {
+    $mine    = goalInstrument($this->observer, 'Old Binoculars');
+    $foreign = goalInstrument(User::factory()->create(), 'Foreign Scope');
+
+    $page = Livewire::actingAs($this->observer)
+        ->test(ObservingGoals::class, ['observer' => $this->observer])
+        ->call('create')
+        ->assertViewHas('instruments', fn ($options) => array_column($options, 'name') === ['Old Binoculars'])
+        ->set('source', 'catalog:tg')
+        ->set('instrumentId', $foreign->id)
+        ->call('save')
+        ->assertHasErrors(['instrumentId'])
+        ->set('instrumentId', $mine->id)
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertSee('With Old Binoculars');
+
+    $goal = ObservingGoal::sole();
+    expect($goal->instrument_id)->toBe($mine->id);
+
+    $page->call('edit', $goal->id)
+        ->assertSet('instrumentId', $mine->id)
+        ->set('instrumentId', '')
+        ->call('save')
+        ->assertHasNoErrors();
+    expect($goal->fresh()->instrument_id)->toBeNull();
+
+    // The beginner path counts the observations with every instrument
+    $goal->update(['beginner_path' => true]);
+    $page->call('edit', $goal->id)
+        ->assertViewHas('editsBeginnerPath', true)
+        ->set('instrumentId', $mine->id)
+        ->call('save')
+        ->assertHasNoErrors();
+    expect($goal->fresh()->instrument_id)->toBeNull();
 });

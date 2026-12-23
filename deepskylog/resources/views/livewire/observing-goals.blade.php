@@ -81,6 +81,21 @@
                             <button type="button" wire:click="period('twelve_months')" class="text-blue-400 hover:underline">{{ __("The coming twelve months") }}</button>
                         </div>
 
+                        @if ($instruments !== [] && !$editsBeginnerPath)
+                            <div>
+                                <x-select
+                                    label="{{ __('Instrument') }}"
+                                    placeholder="{{ __('Any instrument') }}"
+                                    wire:model="instrumentId"
+                                    :options="$instruments"
+                                    option-label="name"
+                                    option-value="id"
+                                    option-description="state"
+                                />
+                                <p class="mt-1 text-xs text-gray-400">{{ __("With an instrument, only the observations made with it count, also for the objects you had seen before the start.") }}</p>
+                            </div>
+                        @endif
+
                         <div class="flex flex-wrap gap-x-6 gap-y-2">
                             <label class="flex items-center gap-2">
                                 <input type="radio" wire:model="mode" value="observed" />

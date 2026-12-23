@@ -2,12 +2,14 @@
 
 namespace App\Livewire;
 
+use App\Models\Instrument;
 use App\Models\ObservingGoal;
 use App\Models\User;
 use App\Services\ChallengeStandings;
 use App\Services\ObjectSources;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use Livewire\Component;
 
@@ -31,6 +33,9 @@ class ObservingGoals extends Component
 
     /** The number of objects, empty for all objects of the source. */
     public string $target = '';
+
+    /** The instrument the objects have to be seen with, empty for any instrument. */
+    public $instrumentId = null;
 
     public string $mode = 'observed';
 
@@ -78,6 +83,7 @@ class ObservingGoals extends Component
         $this->name      = (string) $goal->name;
         $this->source    = $goal->source()['key'] ?? '';
         $this->target    = $goal->target_count === null ? '' : (string) $goal->target_count;
+        $this->instrumentId = $goal->instrument?->id; // null when it was deleted, as the form then shows
         $this->mode      = $goal->mode;
         $this->newOnly   = $goal->new_only;
         $this->startsOn  = $goal->starts_on->toDateString();
@@ -117,6 +123,10 @@ class ObservingGoals extends Component
             $source = $goal->source() + ['short_label' => $goal->source_label];
         }
 
+        // The beginner path is made for an instrument, but counts every observation
+        $instrumentId = blank($this->instrumentId) || $goal?->beginner_path ? null : $this->instrumentId;
+        $this->instrumentId = $instrumentId;
+
         $this->withValidator(function (Validator $validator) use ($user, $goal, $source) {
             $validator->after(function (Validator $validator) use ($user, $goal, $source) {
                 if ($source === null) {
@@ -130,6 +140,7 @@ class ObservingGoals extends Component
             'name' => ['nullable', 'string', 'max:120'],
             'source' => ['required', 'string'],
             'target' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'instrumentId' => ['nullable', 'integer', Rule::exists('instruments', 'id')->where('user_id', $user->id)],
             'mode' => ['required', 'in:observed,drawn'],
             'startsOn' => ['required', 'date_format:Y-m-d'],
             'endsOn' => ['required', 'date_format:Y-m-d', 'after_or_equal:startsOn', 'before_or_equal:' . Carbon::parse($this->startsOn ?: 'today')->addYears(ObservingGoal::MAX_YEARS)->toDateString()],
@@ -137,12 +148,14 @@ class ObservingGoals extends Component
             'startsOn' => __('Start'),
             'endsOn' => __('End'),
             'target' => __('Number of objects'),
+            'instrumentId' => __('Instrument'),
         ]);
 
         $attributes = [
             'name' => trim($this->name) !== '' ? trim($this->name) : null,
             'catalog' => $source['type'] === 'catalog' ? $source['catalog'] : null,
             'observing_list_id' => $source['type'] === 'list' ? $source['list_id'] : null,
+            'instrument_id' => $instrumentId === null ? null : (int) $instrumentId,
             'source_label' => (string) ($source['short_label'] ?? $source['label'] ?? ''),
             'target_count' => $this->target === '' ? null : (int) $this->target,
             'mode' => $this->mode,
@@ -176,7 +189,7 @@ class ObservingGoals extends Component
 
     private function resetForm(): void
     {
-        $this->reset(['showForm', 'editingId', 'name', 'source', 'target', 'mode', 'newOnly', 'startsOn', 'endsOn', 'public']);
+        $this->reset(['showForm', 'editingId', 'name', 'source', 'target', 'instrumentId', 'mode', 'newOnly', 'startsOn', 'endsOn', 'public']);
         $this->resetValidation();
     }
 
@@ -186,9 +199,11 @@ class ObservingGoals extends Component
         $viewer   = Auth::user();
         $isOwner  = $viewer !== null && $viewer->id === $observer->id;
 
-        $sources = collect();
+        $sources     = collect();
+        $instruments = collect();
         if ($isOwner && $this->showForm) {
             $sources = ObjectSources::options($viewer);
+            $instruments = Instrument::where('user_id', $viewer->id)->orderByDesc('active')->orderBy('name')->orderBy('id')->get();
             // The list of an edited goal the observer no longer subscribed to
             $goal = $this->editingId !== null ? ObservingGoal::where('user_id', $viewer->id)->find($this->editingId) : null;
             if ($goal !== null && $goal->source() !== null && ! $sources->contains('key', $goal->source()['key'])) {
@@ -206,6 +221,12 @@ class ObservingGoals extends Component
                 'label' => $option['label'],
                 'kind' => $option['type'] === 'list' ? __('Observing list') : __('Catalog'),
             ])->values()->all(),
+            'instruments' => $instruments->map(fn (Instrument $instrument) => [
+                'id' => $instrument->id,
+                'name' => html_entity_decode((string) $instrument->name, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                'state' => $instrument->active ? '' : __('Not active'),
+            ])->all(),
+            'editsBeginnerPath' => ($goal ?? null)?->beginner_path ?? false,
         ]);
     }
 }
