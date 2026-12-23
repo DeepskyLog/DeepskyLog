@@ -89,5 +89,5 @@ class DeepskyLogServer extends Server
     protected array $prompts = [];
 
     /** folders in resources/ with a SKILL.md: workflows over several tools, for the clients that load skills (Claude Code) */
-    protected array $skills = ['mcp/skills/plan-a-night'];
+    protected array $skills = ['mcp/skills/plan-a-night', 'mcp/skills/log-my-notes'];
 }

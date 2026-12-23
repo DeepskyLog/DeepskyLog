@@ -999,7 +999,7 @@ it('serves its skills to a client that loads them, naming only tools that exist'
 
     expect($call('server/discover')['capabilities']['extensions'])->toHaveKey('io.modelcontextprotocol/skills');
     $skills = $call('skills/list')['skills'];
-    expect(array_column(array_column($skills, 'frontmatter'), 'name'))->toBe(['plan-a-night']);
+    expect(array_column(array_column($skills, 'frontmatter'), 'name'))->toBe(['plan-a-night', 'log-my-notes']);
 
     $tools = array_column($call('tools/list')['tools'], 'name');
     foreach ($skills as $skill) {

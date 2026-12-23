@@ -306,12 +306,46 @@ Claude is most useful when it chains several tools together:
 
 ### Plan a whole night in one go
 
-In Claude Code (2.1.331 or later, also in VS Code) DeepskyLog brings a skill
-of its own, `plan-a-night`: the steps from the forecast and the best site to
+In Claude Code (2.1.331 or later, also in VS Code) DeepskyLog brings two skills
+of its own. The first is `plan-a-night`: the steps from the forecast and the best site to
 a list with times. Just ask "plan my observing night for Saturday", or type
 `/deepskylog:plan-a-night`. With a read token you get the plan in the chat;
 with a write token Claude can also save it as a list, after asking you.
 Claude's other apps don't load this skill, but can use the same tools.
+
+### Log the notes of a night
+
+The second skill, `log-my-notes`, turns your notes into observations (write
+token only). Paste them, or give a file, a photo of your logbook page or a voice recording, and
+ask "log my notes of last night", or type `/deepskylog:log-my-notes`. Rough
+notes are fine:
+
+> Friday, home, 12-inch, SQM 21.1. 22:40 M 65 + M 66 one field, 31 mm, 66
+> brighter. 23:15 NGC 3628 faint streak, averted. 0:20 M 101 nope
+
+Claude makes one observation per object, matches your telescope and
+eyepieces, and keeps your own words. It shows you all of them, with its
+questions, before it saves anything, and it tells you what you had already
+logged that night. Add drawings on the site afterwards.
+
+**Spoken notes.** Did you record your voice at the telescope? Give the
+recording (`.mp4`, `.m4a`, `.wav`, `.mp3`): "log the observations in
+~/night.mp4, I speak Dutch in it". Claude Code turns it into text on your own
+computer with the free program Whisper: the recording itself stays there, and
+Claude only reads the text. If you don't have Whisper, Claude offers to install it; the first
+time it also downloads a speech model of 0.5 to 1.6 GB. The times of your
+observations follow from when you say something in the recording.
+
+A few habits make it work much better:
+
+- Say the time when you start: "It is 22:35, Friday 10 April."
+- Say the catalog and the number slowly: "Messier 65", "NGC, 36, 28".
+- Name your telescope, eyepiece and filter when you change them.
+- Let the recording run, or say the time again after every pause.
+
+Numbers can be misheard, so check the table Claude shows you before you say
+yes. In Claude's other apps, paste the text your phone makes of the
+recording.
 
 ## 5. Good to know
 
