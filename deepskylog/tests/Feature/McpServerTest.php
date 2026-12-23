@@ -4,6 +4,7 @@ use App\Mcp\Servers\DeepskyLogServer;
 use App\Mcp\Tools\AddObjects;
 use App\Mcp\Tools\CreateObservation;
 use App\Mcp\Tools\CreateObservingList;
+use App\Mcp\Tools\CreateTripLists;
 use App\Mcp\Tools\EditObservingListObjects;
 use App\Mcp\Tools\FindBestSite;
 use App\Mcp\Tools\FindObjects;
@@ -27,6 +28,7 @@ use App\Mcp\Tools\ListMyObservingLists;
 use App\Mcp\Tools\ListObjectObservations;
 use App\Mcp\Tools\ListSkyEvents;
 use App\Mcp\Tools\PlanObservingList;
+use App\Mcp\Tools\PlanTrip;
 use App\Mcp\Tools\SaveObservingListTimes;
 use App\Mcp\Tools\SearchObjects;
 use App\Mcp\Tools\UpdateObservation;
@@ -1527,4 +1529,65 @@ it('checks objects before it adds them', function () {
 
     // a decimal right ascension may be hours or degrees
     DeepskyLogServer::tool(AddObjects::class, ['source' => 'x', 'objects' => [['name' => 'Tst 9', 'type' => 'GALXY', 'ra' => '10.68', 'dec' => '41']]])->assertHasErrors();
+});
+
+/** The trip to Namibia of three nights in June, and objects that are new there for an observer at 51° north. */
+function mcpTrip(): array
+{
+    DB::table('deepskytypes')->insertOrIgnore([['code' => 'GLOCL', 'name' => 'Globular cluster']]);
+    // never above 30° at home
+    mcpObject('Tst 1', 'GALXY', ['ra' => 16.0, 'decl' => -50.0, 'mag' => 9.0, 'diam1' => 300, 'diam2' => 300]);
+    mcpObject('Tst 2', 'GLOCL', ['ra' => 16.5, 'decl' => -55.0, 'mag' => 8.0, 'diam1' => 300, 'diam2' => 300]);
+    mcpObject('Tst 3', 'GALXY', ['ra' => 16.5, 'decl' => -52.0, 'mag' => 9.0, 'diam1' => 300, 'diam2' => 300]);
+    // seen from home too
+    mcpObject('Tst 4', 'GALXY', ['ra' => 16.0, 'decl' => 10.0, 'mag' => 8.0, 'diam1' => 300, 'diam2' => 300]);
+
+    return ['latitude' => -23.3, 'longitude' => 16.4, 'place' => 'Namibia', 'timezone' => 'Africa/Windhoek', 'sqm' => 21.8, 'from' => '2026-06-10', 'until' => '2026-06-12'];
+}
+
+it('plans a trip to a place that is not one of the observer\'s locations', function () {
+    $trip           = mcpTrip();
+    [$user, $small] = mcpEquippedObserver();
+    mcpObservation($user, 'Tst 3');
+    Sanctum::actingAs($user, ['read']);
+    DeepskyLogServer::tools()->assertRegistered(PlanTrip::class)->assertNotRegistered(CreateTripLists::class);
+
+    $plan = mcpContent(PlanTrip::class, $trip + ['times' => true]);
+    expect($plan)->toMatchArray(['place' => 'Namibia', 'home' => 'Backyard', 'total' => 2, 'timezone' => 'Africa/Windhoek'])
+        ->not->toHaveKey('sky_sqm_estimated')
+        ->and(array_column($plan['objects'], 'name'))->toEqualCanonicalizing(['Tst 1', 'Tst 2'])
+        ->and($plan['objects'][0]['new_because'])->toBe('too_low_at_home')
+        ->and($plan['nights'])->toHaveCount(3)
+        ->and($plan['nights'][0]['dark_hours'])->toHaveKeys(['from', 'until'])
+        ->and(collect($plan['schedule'])->flatten(1)->pluck('object')->all())->toEqualCanonicalizing(['Tst 1', 'Tst 2'])
+        ->and($plan['url'])->toContain('lat=-23.3');
+    expect(array_column(mcpContent(PlanTrip::class, $trip + ['types' => ['globular_clusters'], 'instrument_id' => $small->id])['objects'], 'name'))->toBe(['Tst 2'])
+        ->and(mcpContent(PlanTrip::class, $trip + ['reason' => 'too_faint_at_home'])['total'])->toBe(0)
+        ->and(mcpContent(PlanTrip::class, array_diff_key($trip, ['sqm' => 1])))->toMatchArray(['sky_sqm' => 21.5, 'sky_sqm_estimated' => true]);
+
+    $other = mcpObserver();
+    foreach ([['instrument_id' => $other->stdtelescope], ['home_location_id' => $other->stdlocation], ['until' => '2026-07-10'], ['night' => '2026-06-20'], ['latitude' => 95]] as $wrong) {
+        DeepskyLogServer::tool(PlanTrip::class, $wrong + $trip)->assertHasErrors();
+    }
+    DeepskyLogServer::tool(CreateTripLists::class, $trip)->assertHasErrors();
+    expect(ObservingList::where('owner_user_id', $user->id)->count())->toBe(0);
+});
+
+it('saves a trip as observing lists with times', function () {
+    $trip   = mcpTrip();
+    [$user] = mcpEquippedObserver();
+    Sanctum::actingAs($user, ['read', 'write']);
+
+    $made = mcpContent(CreateTripLists::class, $trip + ['objects' => ['tst 1', 'Tst 2', 'Tst 4'], 'name' => 'South']);
+    expect($made['not_in_this_trip'])->toBe(['Tst 4'])->and($made['public'])->toBeFalse()
+        ->and(array_sum(array_column($made['lists'], 'objects')))->toBe(2);
+    foreach ($made['lists'] as $row) {
+        $list = ObservingList::find($row['id']);
+        expect($list->planned_timezone)->toBe('Africa/Windhoek')->and($list->items()->whereNull('planned_at')->count())->toBe(0)
+            ->and($row['name'])->toStartWith('South')->and($row['night'])->toBeIn(['2026-06-10', '2026-06-11', '2026-06-12']);
+    }
+
+    $one = mcpContent(CreateTripLists::class, $trip + ['night' => '2026-06-11']);
+    expect($one['lists'])->toHaveCount(1)->and($one['lists'][0])->toMatchArray(['night' => '2026-06-11', 'objects' => 3]);
+    DeepskyLogServer::tool(CreateTripLists::class, $trip + ['objects' => ['Tst 4']])->assertHasErrors();
 });

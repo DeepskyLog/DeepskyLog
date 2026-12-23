@@ -8,6 +8,7 @@ use App\Services\EquipmentGain;
 use App\Services\NextForYou;
 use App\Services\RevisitObjects;
 use App\Services\SeasonalVisibility;
+use App\Services\TripPlanner;
 use App\Support\EphemerisDate;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -17,8 +18,9 @@ use Laravel\Mcp\ResponseFactory;
 
 /**
  * What the tools on a calculation of the queue share (GetNextForYou,
- * GetObjectsToRevisit, GetEquipmentGain, GetEyepieceGaps): the result of NextForYou,
- * RevisitObjects or EquipmentGain, which their pages poll for. A tool queues
+ * GetObjectsToRevisit, GetEquipmentGain, GetEyepieceGaps, and PlanTrip and
+ * CreateTripLists through McpTrip): the result of NextForYou,
+ * RevisitObjects, EquipmentGain or TripPlanner, which their pages poll for. A tool queues
  * a missing one, waits for it a moment, and else answers that it is still
  * calculating, so the assistant calls the tool again.
  */
@@ -39,7 +41,7 @@ class McpSuggestions
      *
      * @return array<string, mixed>|Response|ResponseFactory
      */
-    public static function result(NextForYou|RevisitObjects|EquipmentGain $calculation, User $user, float $wait = self::WAIT_SECONDS): array|Response|ResponseFactory
+    public static function result(NextForYou|RevisitObjects|EquipmentGain|TripPlanner $calculation, User $user, float $wait = self::WAIT_SECONDS): array|Response|ResponseFactory
     {
         $unavailable = $calculation->unavailable();
         if ($unavailable !== null) {

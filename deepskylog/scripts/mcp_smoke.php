@@ -74,6 +74,7 @@ $calls = [
     ['get-equipment-gain', ['planned_binoculars' => ['aperture_mm' => 80, 'magnification' => 20], 'well_placed_month' => 8]],
     ['get-equipment-gain', ['planned_eyepiece' => ['focal_length_mm' => 6, 'apparent_field_deg' => 100]]],
     ['get-eyepiece-gaps', []],
+    ['plan-trip', $trip = ['latitude' => -23.3, 'longitude' => 16.4, 'place' => 'mcp_smoke', 'from' => date('Y-m-d', strtotime('+20 days')), 'until' => date('Y-m-d', strtotime('+22 days')), 'times' => true]],
     ['get-night-forecast', []],
     ['find-best-site', []],
     ['list-sky-events', []],
@@ -92,6 +93,7 @@ $calls = [
     ['edit-observing-list-objects', fn () => ['id' => $smokeList(), 'add' => ['m33', 'NGC 891', 'M 42'], 'remove' => ['M 32'], 'changes' => [['object' => 'M 31', 'note' => 'Made by mcp_smoke']]]],
     ['plan-observing-list', fn () => ['id' => $smokeList()]],
     ['save-observing-list-times', fn () => ['id' => $smokeList()]],
+    ['create-trip-lists', ['night' => $trip['from'], 'types' => ['globular_clusters']] + array_diff_key($trip, ['times' => true])],
     // only checks; an error unless the observer works as administrator or database expert
     ['add-objects', ['source' => 'mcp_smoke', 'objects' => [['name' => 'Smoke 1', 'type' => 'OPNCL', 'ra' => '05h34m31.9s', 'dec' => '+22d00m52s']]]],
 ];

@@ -42,7 +42,7 @@ claude mcp add --transport http --scope user deepskylog \
 
 `--scope user` makes DeepskyLog available in every project. Leave it out to
 add it to the current project only. Check the connection with `/mcp` inside
-Claude Code: `deepskylog` should be listed as connected, with 24 tools, or 30
+Claude Code: `deepskylog` should be listed as connected, with 25 tools, or 32
 with a write token.
 
 ### Claude Desktop
@@ -91,16 +91,16 @@ for now.
 
 Claude reads the list of tools when it connects, and keeps the old list until
 it connects again. If Claude says it can't do something this guide describes,
-or you count fewer tools than the 24 (30 with a write token, 31 for administrators and database
-experts) above, reconnect
-and start a new conversation:
+or you count fewer tools than the 25 (32 with a write token, 33 for
+administrators and database experts) above, reconnect and start a new
+conversation:
 
 - **Claude Desktop:** quit it completely and start it again. Closing the
   window may leave it running in the background, so use **Quit** in its menu
   or tray icon.
 - **Claude Code:** type `/mcp`, choose `deepskylog` and reconnect.
 
-If you then have only the 24 tools that read, your token may not write: make
+If you then have only the 25 tools that read, your token may not write: make
 a new one with the "write" permission (step 1).
 
 ## 3. What you can ask
@@ -204,6 +204,22 @@ to a minute; Claude asks again by itself. You can start 30 new calculations an
 hour. The numbers for equipment only count objects that become visible: a
 larger telescope also shows more detail in what you already see. With a write
 token Claude can make an observing list of any of the results.
+
+### Planning a trip
+
+- "What could I see from La Palma in the first week of May with my 10-inch that
+  I can't see at home?" *(plan-trip)*
+- "Only globular clusters and nebulae, and only what never rises high enough at
+  home."
+- "Which night of that week has the least Moon?"
+- "Make a list with times for each night." *(create-trip-lists, write token
+  only)*
+
+The place does not have to be one of your locations, and a trip has at most 14
+nights. The sky brightness comes from what observers measured nearby, else
+Claude counts on a dark site (SQM 21.5): give the SQM if you know it. Check
+that Claude has the right place: the answer links to the trip planner page,
+which shows it on the map.
 
 ### The Moon, planets, comets and events
 
