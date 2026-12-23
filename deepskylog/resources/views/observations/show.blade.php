@@ -127,17 +127,22 @@
                     @endif
                 </div>
                 @php
-                    $currentSort = $sort ?? request()->query('sort', 'observed');
-                    $sortObservedUrl = url()->current() . '?' . http_build_query(array_merge($listingQuery, ['sort' => 'observed']));
-                    $sortIdUrl = url()->current() . '?' . http_build_query(array_merge($listingQuery, ['sort' => 'id']));
+                    // Only /observations and an observer's own listing have
+                    // another order (their controller passes $sort); the
+                    // default order is the URL without ?sort=
+                    $sortable = isset($sort);
+                    $currentSort = $sort ?? 'observed';
+                    $defaultSort = !empty($onlyNew) ? 'id' : 'observed';
+                    $sortObservedUrl = \App\Helpers\ListingPagination::sortUrl('observed', $defaultSort);
+                    $sortIdUrl = \App\Helpers\ListingPagination::sortUrl('id', $defaultSort);
 
                     // Cards or a compact list (App\Services\Observations\ObservationListView),
                     // for the listings of observations, not those of drawings
                     $listViewAvailable = !$isDrawingsPath && empty($drawingsOnly) && $mode !== 'comet';
                     $listView = $listViewAvailable
                         && \App\Services\Observations\ObservationListView::current(request(), auth()->user()) === \App\Services\Observations\ObservationListView::LIST;
-                    $viewCardsUrl = url()->current() . '?' . http_build_query(array_merge(\App\Helpers\ListingPagination::query(['view']), ['view' => 'cards']));
-                    $viewListUrl = url()->current() . '?' . http_build_query(array_merge(\App\Helpers\ListingPagination::query(['view']), ['view' => 'list']));
+                    $viewCardsUrl = \App\Helpers\ListingPagination::viewUrl('cards');
+                    $viewListUrl = \App\Helpers\ListingPagination::viewUrl('list');
                 @endphp
                 <div class="flex flex-wrap items-center gap-2">
                     @if ($listViewAvailable)
@@ -160,14 +165,16 @@
                             {{ __('Download as zip file') }}
                         </a>
                     @endif
-                    <a href="{{ $sortObservedUrl }}"
-                        class="inline-flex items-center px-3 py-2 rounded {{ $currentSort === 'observed' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-white hover:bg-gray-600' }}">
-                        {{ __('Sort: Observed') }}
-                    </a>
-                    <a href="{{ $sortIdUrl }}"
-                        class="inline-flex items-center px-3 py-2 rounded {{ $currentSort === 'id' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-white hover:bg-gray-600' }}">
-                        {{ __('Sort: ID') }}
-                    </a>
+                    @if ($sortable)
+                        <a href="{{ $sortObservedUrl }}"
+                            class="inline-flex items-center px-3 py-2 rounded {{ $currentSort === 'observed' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-white hover:bg-gray-600' }}">
+                            {{ __('Sort: Observed') }}
+                        </a>
+                        <a href="{{ $sortIdUrl }}"
+                            class="inline-flex items-center px-3 py-2 rounded {{ $currentSort === 'id' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-white hover:bg-gray-600' }}">
+                            {{ __('Sort: ID') }}
+                        </a>
+                    @endif
                 </div>
                 {{-- Images-only toggle (only for drawings listing paths) --}}
                 @if ($isDrawingsPath)

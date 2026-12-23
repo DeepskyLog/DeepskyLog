@@ -360,6 +360,11 @@ class ObservationsController extends Controller
         $onlyNew = request()->boolean('new');
         $sort = request()->query('sort', $onlyNew ? 'id' : 'observed');
 
+        // Parameters that change nothing on this listing go (ListingPagination)
+        if ($redirect = ListingPagination::canonicalRedirect(request(), $onlyNew ? 'id' : 'observed', true)) {
+            return $redirect;
+        }
+
         // ?following=1: only the observers and objects the logged-in user follows
         $following = request()->boolean('following');
         if (($following || $onlyNew) && !auth()->check()) {
@@ -571,6 +576,11 @@ class ObservationsController extends Controller
         // Try to resolve the slug as a user first (existing behaviour)
         $user = User::where('slug', $slug)->first();
         if ($user) {
+            // Parameters that change nothing on this listing go (ListingPagination)
+            if ($redirect = ListingPagination::canonicalRedirect(request(), 'observed', true)) {
+                return $redirect;
+            }
+
             // Show only unified observations for this observer (no legacy rows)
             $sort = request()->query('sort', 'observed');
 
@@ -648,6 +658,11 @@ class ObservationsController extends Controller
         }
 
         if ($objectName) {
+            // Parameters that change nothing on this listing go (ListingPagination)
+            if ($redirect = ListingPagination::canonicalRedirect(request(), null, true)) {
+                return $redirect;
+            }
+
             $deepsky = Observation::ofDeepskyObject($objectName)->orderBy('observed_on', 'desc')->paginate(20, ['*'], 'deepsky')->appends(ListingPagination::query());
 
             // Provide a lightweight user-like object so the view header can show a title
@@ -674,6 +689,11 @@ class ObservationsController extends Controller
      */
     public function cometIndex()
     {
+        // Parameters that change nothing on this listing go (ListingPagination)
+        if ($redirect = ListingPagination::canonicalRedirect(request(), null, false)) {
+            return $redirect;
+        }
+
         if (!ListingPagination::isValidPage(request(), 'comet')) {
             abort(404);
         }
@@ -698,6 +718,11 @@ class ObservationsController extends Controller
      */
     public function cometIndexByObject(string $slug)
     {
+        // Parameters that change nothing on this listing go (ListingPagination)
+        if ($redirect = ListingPagination::canonicalRedirect(request(), null, false)) {
+            return $redirect;
+        }
+
         // Try to resolve slug to a comet object id/name. Support both modern and legacy tables.
         $raw = (string) $slug;
         $lower = mb_strtolower($raw);
@@ -779,6 +804,11 @@ class ObservationsController extends Controller
      */
     public function cometShowObserverObject(string $observerSlug, string $objectSlug)
     {
+        // Parameters that change nothing on this listing go (ListingPagination)
+        if ($redirect = ListingPagination::canonicalRedirect(request(), null, false)) {
+            return $redirect;
+        }
+
         $user = User::where('slug', $observerSlug)->firstOrFail();
 
         // Resolve object slug to comet object id (reuse logic above)
@@ -847,6 +877,11 @@ class ObservationsController extends Controller
      */
     public function cometShow(string $slug)
     {
+        // Parameters that change nothing on this listing go (ListingPagination)
+        if ($redirect = ListingPagination::canonicalRedirect(request(), null, false)) {
+            return $redirect;
+        }
+
         $user = User::where('slug', $slug)->firstOrFail();
 
         $comet = Observation::comets()->where('observer_username', $user->username)->orderBy('observed_on', 'desc')->paginate(20, ['*'], 'comet')->appends(ListingPagination::query());
@@ -869,6 +904,11 @@ class ObservationsController extends Controller
      */
     public function showObjectDrawings(string $slug)
     {
+        // Parameters that change nothing on this listing go (ListingPagination)
+        if ($redirect = ListingPagination::canonicalRedirect(request(), null, false)) {
+            return $redirect;
+        }
+
         // If slug matches a user, reuse existing pattern but filter drawings only
         $user = User::where('slug', $slug)->first();
         if ($user) {
@@ -1034,6 +1074,11 @@ class ObservationsController extends Controller
      */
     public function showObserverObject(string $observerSlug, string $objectSlug)
     {
+        // Parameters that change nothing on this listing go (ListingPagination)
+        if ($redirect = ListingPagination::canonicalRedirect(request(), null, true)) {
+            return $redirect;
+        }
+
         $user = User::where('slug', $observerSlug)->firstOrFail();
 
         // Resolve object slug to canonical objectname
@@ -1152,6 +1197,11 @@ class ObservationsController extends Controller
      */
     public function showObserverObjectDrawings(string $observerSlug, string $objectSlug)
     {
+        // Parameters that change nothing on this listing go (ListingPagination)
+        if ($redirect = ListingPagination::canonicalRedirect(request(), null, false)) {
+            return $redirect;
+        }
+
         $user = User::where('slug', $observerSlug)->firstOrFail();
 
         // Resolve object slug to canonical objectname (reuse same logic)
@@ -1271,6 +1321,11 @@ class ObservationsController extends Controller
      */
     public function showObject(string $slug)
     {
+        // Parameters that change nothing on this listing go (ListingPagination)
+        if ($redirect = ListingPagination::canonicalRedirect(request(), null, true)) {
+            return $redirect;
+        }
+
         $raw = (string) $slug;
         $lower = mb_strtolower($raw);
         $candidates = [$lower];
