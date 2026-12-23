@@ -42,7 +42,7 @@ claude mcp add --transport http --scope user deepskylog \
 
 `--scope user` makes DeepskyLog available in every project. Leave it out to
 add it to the current project only. Check the connection with `/mcp` inside
-Claude Code: `deepskylog` should be listed as connected, with 18 tools, or 24
+Claude Code: `deepskylog` should be listed as connected, with 21 tools, or 27
 with a write token.
 
 ### Claude Desktop
@@ -148,6 +148,27 @@ Galaxy`, `Sigma 2816`, `NGC891`.
   planets the seeing. Only sites within 250 km of your standard location,
   unless you give another distance)*
 - "Which night this week is best for planets?" (uses the seeing forecast)
+
+### What to observe next, and new equipment
+
+- "What should I look at next, based on what I have seen so far?"
+  *(get-next-for-you: unseen objects that observers who saw the same objects
+  saw too, and that your standard telescope shows)*
+- "Which of those are well placed in February?"
+- "Which objects did I only see with my old 80 mm that are worth another look
+  with the 12-inch?" *(get-objects-to-revisit)*
+- "Which objects would look much better now that I never drew?"
+- "What would a 16-inch f/4.5 show me that my 10-inch doesn't?"
+  *(get-equipment-gain: how many objects become visible, of which types, and
+  the most observed ones you haven't seen)*
+- "Compare 10x50 and 20x80 binoculars for my dark site."
+- "Would a 6 mm 100° eyepiece add anything to my Dobsonian?"
+
+DeepskyLog calculates these the first time you ask, which takes a few seconds
+to a minute; Claude asks again by itself. You can start 30 new calculations an
+hour. The numbers for equipment only count objects that become visible: a
+larger telescope also shows more detail in what you already see. With a write
+token Claude can make an observing list of any of the results.
 
 ### The Moon, planets, comets and events
 

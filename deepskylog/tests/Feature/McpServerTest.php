@@ -7,9 +7,12 @@ use App\Mcp\Tools\EditObservingListObjects;
 use App\Mcp\Tools\FindBestSite;
 use App\Mcp\Tools\FindObjects;
 use App\Mcp\Tools\GetCatalogProgress;
+use App\Mcp\Tools\GetEquipmentGain;
 use App\Mcp\Tools\GetMyProfile;
 use App\Mcp\Tools\GetMyStatistics;
+use App\Mcp\Tools\GetNextForYou;
 use App\Mcp\Tools\GetObject;
+use App\Mcp\Tools\GetObjectsToRevisit;
 use App\Mcp\Tools\GetObservation;
 use App\Mcp\Tools\GetObservingList;
 use App\Mcp\Tools\GetSolarSystemObject;
@@ -29,6 +32,7 @@ use App\Models\ObjectFindingNote;
 use App\Models\Observation;
 use App\Models\ObservingList;
 use App\Models\User;
+use App\Services\AlsoSeenObjects;
 use Database\Factories\EyepieceFactory;
 use Database\Factories\InstrumentFactory;
 use Database\Factories\InstrumentSetFactory;
@@ -36,6 +40,8 @@ use Database\Factories\LensFactory;
 use Database\Factories\LocationFactory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Sanctum\Sanctum;
 
 function mcpObject(string $name, string $type = 'GALXY', array $attributes = []): void
@@ -1112,4 +1118,120 @@ it('lists the events seen from the location and calculates eclipses further ahea
     expect(array_column(mcpContent(ListSkyEvents::class, ['until' => '2028-12-31', 'kinds' => ['solar_eclipse']])['events'], 'date'))->not->toContain('2027-08-02');
 
     DeepskyLogServer::tool(ListSkyEvents::class, ['until' => '2036-01-01'])->assertHasErrors(['too long']);
+});
+
+/** An observer with a 80 mm refractor next to the 250 mm standard telescope, and two eyepieces. */
+function mcpEquippedObserver(): array
+{
+    $user  = mcpObserver();
+    $small = InstrumentFactory::new()->create(['user_id' => $user->id, 'observer' => $user->username, 'name' => 'Refractor', 'aperture_mm' => 80, 'focal_length_mm' => 480, 'active' => true]);
+    foreach ([32, 10] as $focalLength) {
+        EyepieceFactory::new()->create(['user_id' => $user->id, 'observer' => $user->username, 'name' => $focalLength . ' mm', 'focal_length_mm' => $focalLength, 'apparentFOV' => 60, 'active' => true]);
+    }
+
+    return [$user, $small];
+}
+
+it('suggests unseen objects from those the same observers saw', function () {
+    foreach (['Tst 1', 'Tst 2', 'Tst 3', 'Tst 4', 'Tst 5'] as $name) {
+        mcpObject($name);
+    }
+    foreach (range(1, 3) as $i) {
+        $other = User::factory()->create();
+        foreach (['Tst 1', 'Tst 2', 'Tst 3', 'Tst 4', 'Tst 5'] as $name) {
+            mcpObservation($other, $name);
+        }
+    }
+    $user = mcpObserver();
+    Sanctum::actingAs($user, ['read']);
+    DeepskyLogServer::tool(GetNextForYou::class)->assertHasErrors();
+
+    AlsoSeenObjects::rebuild();
+    foreach (['Tst 1', 'Tst 2', 'Tst 3'] as $name) {
+        mcpObservation($user, $name);
+    }
+    // the sync queue calculates the missing contrast reserves during the first call
+    mcpContent(GetNextForYou::class, []);
+    $next = mcpContent(GetNextForYou::class, ['limit' => 1]);
+    expect($next)->toMatchArray(['total' => 2, 'based_on_seen' => 3])
+        ->and($next['objects'])->toHaveCount(1)
+        ->and($next['objects'][0]['because'])->toEqualCanonicalizing(['Tst 1', 'Tst 2', 'Tst 3']);
+
+    // in Leo: March, not September
+    expect(mcpContent(GetNextForYou::class, ['well_placed_month' => 3])['total'])->toBe(2)
+        ->and(mcpContent(GetNextForYou::class, ['well_placed_month' => 9])['total'])->toBe(0);
+});
+
+it('finds the seen objects worth revisiting with a larger telescope', function () {
+    [$user, $small] = mcpEquippedObserver();
+    foreach (['Tst 1', 'Tst 2', 'Tst 3'] as $name) {
+        mcpObject($name, 'GALXY', ['mag' => 11.0, 'diam1' => 60, 'diam2' => 60]);
+    }
+    mcpObservation($user, 'Tst 1', ['instrument_id' => $small->id]);
+    mcpObservation($user, 'Tst 2', ['instrument_id' => $small->id, 'has_drawing' => true]);
+    mcpObservation($user, 'Tst 3', ['instrument_id' => $user->stdtelescope]);
+    Sanctum::actingAs($user, ['read']);
+
+    $all = mcpContent(GetObjectsToRevisit::class, []);
+    expect(array_column($all['objects'], 'name'))->toEqualCanonicalizing(['Tst 1', 'Tst 2'])
+        ->and($all['objects'][0]['gain'])->toBeGreaterThan(0)
+        ->and((float) $all['objects'][0]['largest_aperture_mm'])->toBe(80.0)
+        ->and(array_column(mcpContent(GetObjectsToRevisit::class, ['reason' => 'never_drawn'])['objects'], 'name'))->toBe(['Tst 1'])
+        ->and(mcpContent(GetObjectsToRevisit::class, ['well_placed_month' => 9])['total'])->toBe(0);
+
+    // equipment and locations of others are refused, not replaced by the standard ones
+    $other = mcpObserver();
+    DeepskyLogServer::tool(GetObjectsToRevisit::class, ['instrument_id' => $other->stdtelescope])->assertHasErrors();
+    DeepskyLogServer::tool(GetObjectsToRevisit::class, ['location_id' => $other->stdlocation])->assertHasErrors();
+});
+
+it('tells what equipment the observer has or thinks of buying would add', function () {
+    [$user, $small] = mcpEquippedObserver();
+    mcpObject('Tst 1', 'GALXY', ['mag' => 8.0, 'diam1' => 300, 'diam2' => 300]);
+    mcpObject('Tst 2', 'GALXY', ['mag' => 13.6, 'diam1' => 60, 'diam2' => 60]);
+    mcpObject('Tst 3', 'GALXY', ['mag' => 13.6, 'diam1' => 60, 'diam2' => 60]);
+    mcpObservation($user, 'Tst 3');
+    Sanctum::actingAs($user, ['read']);
+
+    $planned = ['planned_telescope' => ['aperture_mm' => 600, 'focal_length_mm' => 2400]];
+    $gain    = mcpContent(GetEquipmentGain::class, $planned);
+    expect($gain)->toMatchArray(['newly_visible' => 2, 'not_seen_yet' => 1, 'by_type' => ['Galaxy' => 1]])
+        ->and($gain['compared_with'])->toHaveCount(2)
+        ->and(array_column($gain['objects'], 'name'))->toBe(['Tst 2'])
+        ->and($gain['url'])->toContain('what-if?type=telescope&aperture=600&focal_length=2400');
+
+    // against nothing it is everything the telescope shows
+    expect(mcpContent(GetEquipmentGain::class, $planned + ['compare_instrument_ids' => []])['not_seen_yet'])->toBe(2);
+    expect(mcpContent(GetEquipmentGain::class, ['instrument_id' => $small->id])['newly_visible'])->toBe(0);
+    expect(mcpContent(GetEquipmentGain::class, ['planned_eyepiece' => ['focal_length_mm' => 6]]))->toHaveKeys(['used_with', 'newly_visible', 'url']);
+
+    $other = mcpObserver();
+    foreach ([
+        [],
+        $planned + ['instrument_id' => $small->id],
+        $planned + ['compare_instrument_ids' => [$other->stdtelescope]],
+        $planned + ['location_id' => $other->stdlocation],
+        ['instrument_id' => $other->stdtelescope],
+        ['planned_eyepiece' => ['focal_length_mm' => 6, 'instrument_id' => $other->stdtelescope]],
+        ['planned_eyepiece' => ['focal_length_mm' => 6], 'compare_instrument_ids' => [$small->id]],
+        ['planned_telescope' => ['focal_length_mm' => 2400]],
+    ] as $arguments) {
+        DeepskyLogServer::tool(GetEquipmentGain::class, $arguments)->assertHasErrors();
+    }
+});
+
+it('says when a result is still being calculated, and limits the calculations', function () {
+    [$user] = mcpEquippedObserver();
+    Sanctum::actingAs($user, ['read']);
+    Queue::fake();
+    // the wait for the worker is not worth its seconds here
+    $gain = App\Services\EquipmentGain::for($user, 'planned', 0, null, null, ['aperture' => 600]);
+    expect(App\Mcp\Support\McpSuggestions::result($gain, $user, 0.0))->toBeInstanceOf(Laravel\Mcp\ResponseFactory::class);
+    App\Mcp\Support\McpSuggestions::result($gain, $user, 0.0);
+    Queue::assertPushed(App\Jobs\ComputeEquipmentGain::class, 1);
+
+    foreach (range(1, App\Mcp\Support\McpSuggestions::MAX_PER_HOUR) as $i) {
+        RateLimiter::hit('mcp-calculations:' . $user->id, 3600);
+    }
+    DeepskyLogServer::tool(GetEquipmentGain::class, ['planned_telescope' => ['aperture_mm' => 500]])->assertHasErrors();
 });
