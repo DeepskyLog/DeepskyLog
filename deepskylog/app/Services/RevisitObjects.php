@@ -364,7 +364,7 @@ class RevisitObjects
             ->where('o.mag', '<', 99)
             ->whereBetween('o.decl', [$latitude - 90.0, $latitude + 90.0])
             ->get(['o.name', 'o.mag', 'o.diam1', 'o.diam2', 'o.decl']))
-            ->unique('name');
+            ->keyBy('name');
     }
 
     /**

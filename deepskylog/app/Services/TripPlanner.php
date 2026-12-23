@@ -630,7 +630,7 @@ class TripPlanner
             ->whereNotNull('o.ra')
             ->whereBetween('o.decl', [$latitude - (90.0 - self::MIN_ALTITUDE), $latitude + (90.0 - self::MIN_ALTITUDE)])
             ->get(['o.name', 'o.ra', 'o.decl', 'o.mag', 'o.diam1', 'o.diam2', 's.observations'])
-            ->unique('name')
+            ->keyBy('name')
             ->values();
     }
 
