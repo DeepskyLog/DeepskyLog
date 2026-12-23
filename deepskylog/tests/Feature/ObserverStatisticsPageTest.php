@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ObserverController;
+use App\Models\Instrument;
 use App\Models\ObservingList;
 use App\Models\Team;
 use App\Models\User;
@@ -324,4 +325,47 @@ it('creates an observing list with the catalog objects not seen or not drawn yet
 
     $drawn = ObservingList::where('owner_user_id', $viewer->id)->where('name', 'Tst - not drawn yet (2)')->sole();
     expect($drawn->items()->orderBy('sort_order')->pluck('object_name')->all())->toBe(['Tst 32', 'Tst 33']);
+});
+
+it('counts the catalog objects seen with one instrument', function () {
+    foreach (['31', '32', '33'] as $index) {
+        insertObserverStatsObject('Tst ' . $index, 'tst-' . $index);
+        insertObserverStatsObjectName('Tst ' . $index, 'Tst', $index, 'tst-' . $index);
+    }
+
+    Team::forceCreate(['user_id' => 1, 'name' => 'Observers', 'personal_team' => false]);
+    $viewer = User::factory()->withPersonalTeam()->create(['username' => 'two-scopes', 'slug' => 'two-scopes']);
+    $viewer->forceFill(['current_team_id' => Team::where('name', 'Observers')->value('id')])->save();
+    $other = User::factory()->create(['username' => 'other-scope', 'slug' => 'other-scope']);
+
+    $dobson = Instrument::forceCreate(['aperture_mm' => 100, 'make_id' => 1, 'instrument_type_id' => 1, 'mount_type_id' => 1, 'observer' => ''] + ['user_id' => $viewer->id, 'name' => 'Big Dobson']);
+    $binoculars = Instrument::forceCreate(['aperture_mm' => 100, 'make_id' => 1, 'instrument_type_id' => 1, 'mount_type_id' => 1, 'observer' => ''] + ['user_id' => $viewer->id, 'name' => 'Old Binoculars', 'active' => false]);
+    $unused = Instrument::forceCreate(['aperture_mm' => 100, 'make_id' => 1, 'instrument_type_id' => 1, 'mount_type_id' => 1, 'observer' => ''] + ['user_id' => $viewer->id, 'name' => 'Unused Refractor']);
+    $foreign = Instrument::forceCreate(['aperture_mm' => 100, 'make_id' => 1, 'instrument_type_id' => 1, 'mount_type_id' => 1, 'observer' => ''] + ['user_id' => $other->id, 'name' => 'Foreign Scope']);
+
+    foreach ([['31', $dobson], ['32', $dobson], ['31', $binoculars]] as [$index, $instrument]) {
+        $id = insertObserverStatsObservation($viewer->username, 'Tst ' . $index, 'tst-' . $index);
+        DB::table('observations')->where('id', $id)->update(['instrument_id' => $instrument->id]);
+    }
+
+    $url = fn(?int $instrument) => route('observer.catalog', array_filter(['observer' => $viewer->slug, 'source' => 'catalog:tst', 'instrument' => $instrument]));
+
+    $this->actingAs($viewer)->get($url(null))
+        ->assertOk()
+        ->assertViewHas('observedCount', 2)
+        ->assertViewHas('instrumentOptions', fn($options) => $options->pluck('name')->all() === ['Big Dobson', 'Old Binoculars'])
+        ->assertDontSee('With Big Dobson');
+    $this->get($url($dobson->id))->assertViewHas('observedCount', 2)->assertSee('With Big Dobson');
+    $this->get($url($binoculars->id))->assertViewHas('observedCount', 1)->assertSee('With Old Binoculars')
+        ->assertSee('<title>' . e($viewer->name) . ' - Observed Tst objects (Old Binoculars) · DeepskyLog</title>', false);
+
+    // An instrument that is not one of the observer's is ignored
+    $this->get($url($foreign->id))->assertViewHas('observedCount', 2)->assertViewHas('selectedInstrument', null);
+
+    $this->post(route('observer.catalog.list', ['observer' => $viewer->slug]), ['source' => 'catalog:tst', 'instrument' => $binoculars->id])
+        ->assertRedirect();
+
+    $list = ObservingList::where('owner_user_id', $viewer->id)->sole();
+    expect($list->name)->toBe('Tst - not seen yet (Old Binoculars)')
+        ->and($list->items()->orderBy('sort_order')->pluck('object_name')->all())->toBe(['Tst 32', 'Tst 33']);
 });

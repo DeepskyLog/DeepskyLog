@@ -4106,6 +4106,7 @@
     "with :aperture": "met :aperture",
     "With :filter: :value": "Met :filter: :value",
     " with a ": " met een ",
+    "With :instrument": "Met :instrument",
     "With a :instrument": "Met een :instrument",
     " with a magnification of ": " met een vergroting van ",
     "With an instrument, a faint object has to stand higher, where the atmosphere dims it less: it counts only from the altitude at which its contrast reserve with :instrument under the sky of the location is at least difficult.": "Met een instrument moet een zwak object hoger staan, waar de atmosfeer het minder verzwakt: het telt pas mee vanaf de hoogte waarop de contrastreserve met :instrument onder de hemel van de locatie minstens moeilijk is.",

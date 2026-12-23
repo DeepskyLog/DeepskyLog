@@ -627,6 +627,7 @@ class ObserverController extends Controller
             'source' => $grid['selectedSource']['key'],
             'include_subobjects' => $grid['includeSubobjects'] ? 1 : null,
             'mode' => $grid['mode'] === 'drawn' ? 'drawn' : null,
+            'instrument' => $grid['selectedInstrument']['id'] ?? null,
         ]);
 
         if ($objectNames->isEmpty()) {
@@ -643,9 +644,10 @@ class ObserverController extends Controller
 
     /**
      * The objects of the selected catalog or list with their status for the
-     * observer: seen, or drawn when the mode is "drawn".
+     * observer: seen, or drawn when the mode is "drawn", with any instrument
+     * or only with the chosen one.
      *
-     * @return array{selectedSource: array, sourceOptions: Collection, sourceObjects: Collection, includeSubobjects: bool, mode: string}
+     * @return array{selectedSource: array, sourceOptions: Collection, sourceObjects: Collection, includeSubobjects: bool, mode: string, instrumentOptions: Collection, selectedInstrument: ?array}
      */
     private function catalogGrid(Request $request, User $user): array
     {
@@ -653,8 +655,10 @@ class ObserverController extends Controller
         $selectedSource = ObjectSources::resolve((string) $request->input('source', ''), $request->user(), $sourceOptions);
         $includeSubobjects = $request->boolean('include_subobjects');
         $mode = $request->input('mode') === 'drawn' ? 'drawn' : 'observed';
+        $instrumentOptions = $this->catalogInstruments($user);
+        $selectedInstrument = $instrumentOptions->firstWhere('id', $request->integer('instrument'));
         $sourceObjects = ObjectSources::objects($selectedSource);
-        $observedLookup = $this->observedObjectLookup($user, $sourceObjects, $includeSubobjects, $mode === 'drawn');
+        $observedLookup = $this->observedObjectLookup($user, $sourceObjects, $includeSubobjects, $mode === 'drawn', $selectedInstrument['id'] ?? null);
 
         $sourceObjects = $sourceObjects->values()->map(function (array $object, int $index) use ($user, $observedLookup) {
             $slug = $object['slug'] ?: Str::slug((string) ($object['display_name'] ?: $object['object_name']), '-');
@@ -676,25 +680,51 @@ class ObserverController extends Controller
             'sourceObjects' => $sourceObjects,
             'includeSubobjects' => $includeSubobjects,
             'mode' => $mode,
+            'instrumentOptions' => $instrumentOptions,
+            'selectedInstrument' => $selectedInstrument,
         ];
+    }
+
+    /**
+     * The instruments the observer made deep-sky observations with, also the
+     * ones no longer active, the most used first.
+     *
+     * @return Collection<int, array{id: int, name: string}>
+     */
+    private function catalogInstruments(User $user): Collection
+    {
+        return DB::table('observations')
+            ->join('instruments', 'instruments.id', '=', 'observations.instrument_id')
+            ->where('observations.observer_username', $user->username)
+            ->where('observations.target_type', 'deepsky')
+            ->groupBy('instruments.id', 'instruments.name')
+            ->orderByRaw('COUNT(*) DESC')
+            ->orderBy('instruments.name')
+            ->get(['instruments.id', 'instruments.name'])
+            ->map(fn($row) => [
+                'id' => (int) $row->id,
+                'name' => html_entity_decode((string) $row->name, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+            ]);
     }
 
     private function catalogListName(array $grid, User $user, User $viewer): string
     {
-        $source = Str::limit((string) $grid['selectedSource']['short_label'], 150, '…');
+        $source = Str::limit((string) $grid['selectedSource']['short_label'], $grid['selectedInstrument'] ? 80 : 150, '…');
+        // "Caldwell - not seen yet (Vixen 20x80)"
+        $instrument = $grid['selectedInstrument'] ? ' (' . Str::limit($grid['selectedInstrument']['name'], 60, '…') . ')' : '';
         $drawn = $grid['mode'] === 'drawn';
 
         if ($user->is($viewer)) {
-            return $drawn
+            return ($drawn
                 ? __(':source - not drawn yet', ['source' => $source])
-                : __(':source - not seen yet', ['source' => $source]);
+                : __(':source - not seen yet', ['source' => $source])) . $instrument;
         }
 
         $observer = Str::limit(html_entity_decode((string) $user->name, ENT_QUOTES | ENT_HTML5, 'UTF-8'), 80, '…');
 
-        return $drawn
+        return ($drawn
             ? __(':source - not drawn yet by :observer', ['source' => $source, 'observer' => $observer])
-            : __(':source - not seen yet by :observer', ['source' => $source, 'observer' => $observer]);
+            : __(':source - not seen yet by :observer', ['source' => $source, 'observer' => $observer])) . $instrument;
     }
 
     /**
@@ -910,7 +940,7 @@ class ObserverController extends Controller
     }
 
 
-    private function observedObjectLookup(User $user, Collection $sourceObjects, bool $includeSubobjects, bool $drawingsOnly = false): array
+    private function observedObjectLookup(User $user, Collection $sourceObjects, bool $includeSubobjects, bool $drawingsOnly = false, ?int $instrumentId = null): array
     {
         $objectNames = $sourceObjects->pluck('object_name')->filter()->unique()->values();
 
@@ -927,6 +957,7 @@ class ObserverController extends Controller
                     ->orWhere('details.visibility', '!=', Observation::VISIBILITY_NOT_SEEN);
             })
             ->when($drawingsOnly, fn($query) => $query->where('observations.has_drawing', true))
+            ->when($instrumentId, fn($query) => $query->where('observations.instrument_id', $instrumentId))
             ->whereIn('observations.target_name', $names)
             ->pluck('observations.target_name')
             ->mapWithKeys(fn($name) => [(string) $name => true])

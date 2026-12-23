@@ -9,10 +9,14 @@
         'source' => $selectedSource['key'],
         'include_subobjects' => $includeSubobjects ? 1 : null,
         'mode' => $newMode === 'drawn' ? 'drawn' : null,
+        'instrument' => $selectedInstrument['id'] ?? null,
     ]));
 @endphp
 
 <x-app-layout>
+    {{-- Without it the tab would also show the texts of the form in the header --}}
+    <x-slot name="title">{{ $user->name }} - {{ $drawnMode ? __('Drawn :source objects', ['source' => $selectedSource['short_label']]) : __('Observed :source objects', ['source' => $selectedSource['short_label']]) }}{{ $selectedInstrument ? ' (' . $selectedInstrument['name'] . ')' : '' }}</x-slot>
+
     <x-slot name="header">
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
@@ -22,6 +26,9 @@
                         {{ __('Drawn :source objects: :observed / :total (:percentage%)', ['source' => $selectedSource['short_label'], 'observed' => $observedCount, 'total' => $totalCount, 'percentage' => $percentage]) }}
                     @else
                         {{ __('Observed :source objects: :observed / :total (:percentage%)', ['source' => $selectedSource['short_label'], 'observed' => $observedCount, 'total' => $totalCount, 'percentage' => $percentage]) }}
+                    @endif
+                    @if ($selectedInstrument)
+                        &middot; {{ __('With :instrument', ['instrument' => $selectedInstrument['name']]) }}
                     @endif
                 </p>
             </div>
@@ -112,6 +119,23 @@
                     </div>
                 </div>
 
+                @if ($instrumentOptions->isNotEmpty())
+                    <div class="flex items-center gap-3">
+                        <label for="observer-catalog-instrument" class="text-sm text-gray-300 whitespace-nowrap">{{ __('Instrument') }}</label>
+                        <select
+                            id="observer-catalog-instrument"
+                            name="instrument"
+                            onchange="this.form.submit()"
+                            class="w-full max-w-xs rounded-md border border-gray-600 bg-gray-800 py-2 pl-3 pr-8 text-sm text-gray-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                            <option value="">{{ __('Any instrument') }}</option>
+                            @foreach ($instrumentOptions as $instrument)
+                                <option value="{{ $instrument['id'] }}" @selected($instrument['id'] === ($selectedInstrument['id'] ?? null))>{{ $instrument['name'] }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                @endif
+
                 <label class="inline-flex items-center gap-2 text-sm text-gray-300">
                     <input
                         type="checkbox"
@@ -148,6 +172,9 @@
                                         {{ __('Observed objects: :observed / :total (:percentage%)', ['observed' => $observedCount, 'total' => $totalCount, 'percentage' => $percentage]) }}
                                     @endif
                                 </div>
+                                @if ($selectedInstrument)
+                                    <div class="text-sm text-gray-300">{{ __('With :instrument', ['instrument' => $selectedInstrument['name']]) }}</div>
+                                @endif
                             </div>
 
                             <div class="flex flex-wrap items-center gap-3">
@@ -176,8 +203,11 @@
                                                 @if ($drawnMode)
                                                     <input type="hidden" name="mode" value="drawn">
                                                 @endif
+                                                @if ($selectedInstrument)
+                                                    <input type="hidden" name="instrument" value="{{ $selectedInstrument['id'] }}">
+                                                @endif
                                                 <button type="submit" class="rounded-md border border-emerald-500/60 bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                                                    {{ $drawnMode ? __('Create observing list with the :count objects not drawn yet', ['count' => $openCount]) : __('Create observing list with the :count objects not seen yet', ['count' => $openCount]) }}
+                                                    {{ $drawnMode ? __('Create observing list with the :count objects not drawn yet', ['count' => $openCount]) : __('Create observing list with the :count objects not seen yet', ['count' => $openCount]) }}{{ $selectedInstrument ? ' (' . $selectedInstrument['name'] . ')' : '' }}
                                                 </button>
                                             </form>
                                         @endcan
