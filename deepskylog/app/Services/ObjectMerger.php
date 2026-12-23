@@ -65,6 +65,10 @@ class ObjectMerger
             $names = DB::table('objectnames')->where('objectname', $from->name)->pluck('altname');
             DB::table('objectnames')->where('objectname', $target->name)->whereIn('altname', $names)->delete();
             DB::table('objectnames')->where('objectname', $from->name)->update(['objectname' => $target->name]);
+            // the links to the duplicate have the slug of the object itself, which its row may lack ("ldn-100-1")
+            if ((string) $from->slug !== '' && ! DB::table('objectnames')->where('slug', $from->slug)->exists()) {
+                DB::table('objectnames')->where('objectname', $target->name)->where('altname', $from->name)->limit(1)->update(['slug' => $from->slug]);
+            }
 
             self::deleteRows($from->name);
         });

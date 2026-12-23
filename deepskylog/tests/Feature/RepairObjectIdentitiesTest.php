@@ -62,7 +62,7 @@ it('repairs the identities only with --apply, and deletes objects without observ
     identityObject('KAZ 50');
     identityList('KAZ 50');
 
-    $this->artisan('objects:repair-identities')->expectsOutputToContain('3 objects to repair.')->assertSuccessful();
+    $this->artisan('objects:repair-identities')->expectsOutputToContain('3 repairs.')->assertSuccessful();
     expect(DB::table('objects')->count())->toBe(4);
 
     $this->artisan('objects:repair-identities', ['--apply' => true])->assertSuccessful();
@@ -73,5 +73,24 @@ it('repairs the identities only with --apply, and deletes objects without observ
         ->and(DB::table('objectnames')->where('altname', 'KAZ 50')->exists())->toBeFalse()
         ->and(DB::table('observing_list_items')->count())->toBe(0);
 
-    $this->artisan('objects:repair-identities')->expectsOutputToContain('0 objects to repair.')->assertSuccessful();
+    $this->artisan('objects:repair-identities')->expectsOutputToContain('0 repairs.')->assertSuccessful();
+});
+
+it('merges the LDN dark nebulae that are a Barnard object and removes the wrong names', function () {
+    foreach (['B 59', 'B 62', 'B 67', 'B 33', 'LDN 100', 'LDN 1630', 'LDN 1773'] as $name) {
+        identityObject($name, 'DRKNB');
+    }
+    // the Barnard object has the name already, with the slug of the link to the LDN object
+    foreach ([['LDN 100', 'B 62'], ['LDN 1773', 'B 59']] as [$ldn, $barnard]) {
+        DB::table('objectnames')->where('altname', $ldn)->update(['slug' => Str::slug($ldn) . '-1']);
+        DB::table('objectnames')->insert(['objectname' => $barnard, 'catalog' => 'LDN', 'catindex' => substr($ldn, 4), 'altname' => $ldn, 'slug' => Str::slug($ldn), 'timestamp' => now()]);
+    }
+
+    $this->artisan('objects:repair-identities', ['--apply' => true])->expectsOutputToContain('3 repairs. Written.')->assertSuccessful();
+
+    expect(DB::table('objects')->orderBy('name')->pluck('name')->all())->toBe(['B 33', 'B 59', 'B 62', 'B 67', 'LDN 1630'])
+        ->and(DB::table('objectnames')->where('altname', 'LDN 100')->get(['objectname', 'slug'])->all())->toEqual([(object) ['objectname' => 'B 62', 'slug' => 'ldn-100']])
+        ->and(DB::table('objectnames')->where('altname', 'LDN 1773')->get(['objectname', 'slug'])->all())->toEqual([(object) ['objectname' => 'B 67', 'slug' => 'ldn-1773']])
+        ->and(app(App\Services\ObservingListItemNameResolver::class)->resolve('LDN 1773'))->toBe('B 67');
+    $this->artisan('objects:repair-identities')->expectsOutputToContain('0 repairs.')->assertSuccessful();
 });

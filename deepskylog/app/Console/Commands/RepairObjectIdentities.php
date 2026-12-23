@@ -14,7 +14,13 @@ use Illuminate\Support\Facades\DB;
  * their size and checked against SIMBAD and the PGC (VizieR VII/237):
  *
  * - MERGES: duplicates, merged into the object they are (ObjectMerger), so
- *   their names become its alternative names;
+ *   their names become its alternative names. database/ldn_barnard.csv has
+ *   the LDN dark nebulae that are a Barnard object DeepskyLog has too: Lynds
+ *   (VizieR VII/7A) names just that Barnard object, or DeepskyLog did and the
+ *   position agrees; at most 20' apart in the two catalogues (VII/220A), and
+ *   the cloud not four times larger, as it then only contains the Barnard
+ *   object (LDN 1630 and B 33);
+ * - NAMES: alternative names that belong to another object, removed;
  * - TYPES: objects of the wrong type;
  * - DELETES: objects that do not exist, deleted unless they have
  *   observations.
@@ -35,6 +41,16 @@ class RepairObjectIdentities extends Command
         'NGC 5906' => 'NGC 5907',
     ];
 
+    /** Object => the alternative name of another object it has. */
+    public const NAMES = [
+        // LDN 1773 is B 67 (4' apart); B 59 is LDN 1746
+        'B 59' => 'LDN 1773',
+        // LDN 112 in Lynds's catalogue; LDN 91 is 35' away
+        'B 75' => 'LDN 91',
+        // 7.5° apart
+        'B 152' => 'LDN 1152',
+    ];
+
     /** Object => its type. */
     public const TYPES = [
         // a galactic nebula in SIMBAD (1.4' × 1.2'), in the Milky Way in Serpens
@@ -50,7 +66,7 @@ class RepairObjectIdentities extends Command
     protected $signature = 'objects:repair-identities
         {--apply : Write the changes to the database}';
 
-    protected $description = 'Merge duplicate objects, correct wrong types and delete objects that do not exist';
+    protected $description = 'Merge duplicate objects, remove wrong names, correct wrong types and delete objects that do not exist';
 
     public function handle(): int
     {
@@ -62,7 +78,22 @@ class RepairObjectIdentities extends Command
         $exists = fn (string $name) => DB::table('objects')->where('name', $name)->exists();
         $rows   = [];
 
-        foreach (self::MERGES as $duplicate => $into) {
+        foreach (self::NAMES as $name => $wrong) {
+            $row = DB::table('objectnames')->where('objectname', $name)->where('altname', $wrong);
+            if (! $exists($name) || ! $row->exists()) {
+                continue;
+            }
+            $rows[] = ['Remove name', $name, $wrong, ''];
+            if ($apply) {
+                $slugs = $row->pluck('slug')->all();
+                $row->delete();
+                ObjectSearchIndex::syncObject($name);
+                // the name leads to its own object again
+                ObjectSearchIndex::syncObject($wrong, $slugs);
+            }
+        }
+
+        foreach (self::merges() as $duplicate => $into) {
             if (! $exists($duplicate)) {
                 continue;
             }
@@ -106,11 +137,28 @@ class RepairObjectIdentities extends Command
         }
 
         if ($rows !== []) {
-            $this->table(['Change', 'Object', 'Into / type', 'Observations, list items'], $rows);
+            $this->table(['Change', 'Object', 'Into / name / type', 'Observations, list items'], $rows);
         }
-        $this->info(count($rows).' objects to repair.'.($apply && $rows !== [] ? ' Written.' : ''));
+        $this->info(count($rows).' repairs.'.($apply && $rows !== [] ? ' Written.' : ''));
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Duplicate => the object it is: MERGES and the LDN dark nebulae that are
+     * a Barnard object.
+     *
+     * @return array<string, string>
+     */
+    public static function merges(): array
+    {
+        $merges = self::MERGES;
+        foreach (array_slice(file(database_path('ldn_barnard.csv'), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES), 1) as $line) {
+            [$ldn, $barnard]      = explode(',', $line);
+            $merges["LDN {$ldn}"] = "B {$barnard}";
+        }
+
+        return $merges;
     }
 
     private function references(string $name): string
