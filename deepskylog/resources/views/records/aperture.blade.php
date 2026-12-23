@@ -2,7 +2,7 @@
     @php
         $typeNames = \App\Models\DeepskyType::pluck("name", "code");
         $cards = \App\Services\Observations\ObservationCardData::instance();
-        $cards->preload($observations->values());
+        $cards->preloadDetailUrls($observations->values());
     @endphp
     <x-slot name="header">
         <div

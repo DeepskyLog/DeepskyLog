@@ -48,6 +48,9 @@ class ObservationCardData
     /** @var array<string, Collection<int, Observation>> keyed by "username|Y-m-d" */
     private array $sameDay = [];
 
+    /** @var array<string, array<int, string>> keyed by object name or slug */
+    private array $slugCandidates = [];
+
     /** @var Collection<int, Constellation>|null */
     private ?Collection $constellations = null;
 
@@ -245,6 +248,16 @@ class ObservationCardData
         }
 
         return $this->sameDay[$key];
+    }
+
+    /**
+     * Observation::slugCandidates() of a name, made once per request.
+     *
+     * @return array<int, string>
+     */
+    public function slugCandidates(string $name): array
+    {
+        return $this->slugCandidates[$name] ??= Observation::slugCandidates($name);
     }
 
     /** Drop the kept observations per day, after an observation changed. */

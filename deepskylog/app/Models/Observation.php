@@ -289,14 +289,29 @@ class Observation extends Model
             return 1;
         }
 
-        $objectSlug = Str::slug((string) $this->target_name, '-');
-        $position = ObservationCardData::instance()
-            ->sameDay((string) $this->observer_username, $this->observed_on->format('Y-m-d'))
-            ->filter(fn($candidate) => static::slugMatches($objectSlug, (string) $candidate->target_name))
-            ->values()
-            ->search(fn($candidate) => (int) $candidate->id === (int) $this->id);
+        $name = (string) $this->target_name;
+        $objectSlug = Str::slug($name, '-');
+        if ($objectSlug === '') {
+            return 1;
+        }
 
-        return $position === false ? 1 : $position + 1;
+        $cards = ObservationCardData::instance();
+        $routeCandidates = null;
+        $position = 0;
+        foreach ($cards->sameDay((string) $this->observer_username, $this->observed_on->format('Y-m-d')) as $candidate) {
+            $candidateName = (string) $candidate->target_name;
+            // The same as slugMatches($objectSlug, $candidateName), with the
+            // candidates of each name made once: a night can hold hundreds.
+            if ($candidateName === $name
+                || array_intersect($routeCandidates ??= $cards->slugCandidates($objectSlug), $cards->slugCandidates($candidateName)) !== []) {
+                $position++;
+                if ((int) $candidate->id === (int) $this->id) {
+                    return $position;
+                }
+            }
+        }
+
+        return 1;
     }
 
     /**

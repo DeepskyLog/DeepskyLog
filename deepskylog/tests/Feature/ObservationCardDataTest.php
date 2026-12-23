@@ -91,6 +91,18 @@ it('numbers the observations of an object on the same day in the detail url', fu
     expect($second->detailIndex())->toBe(3);
 });
 
+it('counts other spellings of an object, and no other object, in the detail url index', function () {
+    $owner = User::factory()->create();
+    cardTestObservation($owner, ['target_name' => 'm65', 'observed_time' => '20:00:00']);
+    cardTestObservation($owner, ['target_name' => 'M 66', 'observed_time' => '20:30:00']);
+    $third = cardTestObservation($owner, ['observed_time' => '21:00:00']);
+    $nameless = cardTestObservation($owner, ['target_name' => '★', 'observed_time' => '22:00:00']);
+
+    app()->forgetScopedInstances();
+    expect($third->detailIndex())->toBe(2)
+        ->and($nameless->detailIndex())->toBe(1);
+});
+
 it('finds the observer of a card whatever the case of the username', function () {
     $owner = User::factory()->create(['username' => 'CaseObserver']);
 
