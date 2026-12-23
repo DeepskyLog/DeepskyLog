@@ -13,6 +13,7 @@ use App\Mcp\Tools\GetMyProfile;
 use App\Mcp\Tools\GetMyStatistics;
 use App\Mcp\Tools\GetNextForYou;
 use App\Mcp\Tools\GetObject;
+use App\Mcp\Tools\GetObjectOfTheMonth;
 use App\Mcp\Tools\GetObjectsToRevisit;
 use App\Mcp\Tools\GetObservation;
 use App\Mcp\Tools\GetObservingList;
@@ -22,6 +23,7 @@ use App\Mcp\Tools\ListMyGoals;
 use App\Mcp\Tools\ListMyInstrumentSets;
 use App\Mcp\Tools\ListMyObservations;
 use App\Mcp\Tools\ListMyObservingLists;
+use App\Mcp\Tools\ListObjectObservations;
 use App\Mcp\Tools\ListSkyEvents;
 use App\Mcp\Tools\PlanObservingList;
 use App\Mcp\Tools\SaveObservingListTimes;
@@ -1289,4 +1291,116 @@ it('says when a result is still being calculated, and limits the calculations', 
         RateLimiter::hit('mcp-calculations:' . $user->id, 3600);
     }
     DeepskyLogServer::tool(GetEquipmentGain::class, ['planned_telescope' => ['aperture_mm' => 500]])->assertHasErrors();
+});
+
+it('reads how other observers saw an object', function () {
+    mcpObject('Tst 1');
+    $user  = mcpObserver();
+    $anna  = mcpObserver();
+    $bert  = mcpObserver();
+    $small = InstrumentFactory::new()->create(['user_id' => $bert->id, 'observer' => $bert->username, 'name' => 'Refractor', 'aperture_mm' => 80, 'focal_length_mm' => 480]);
+    DB::table('locations')->where('id', $anna->stdlocation)->update(['name' => 'Secret site', 'country' => 'Belgium', 'hidden' => false]);
+    DB::table('locations')->where('id', $bert->stdlocation)->update(['name' => 'Secret site', 'country' => 'Belgium', 'hidden' => true]);
+    $with = fn (User $observer, array $more = []) => $more + ['instrument_id' => $observer->stdtelescope, 'location_id' => $observer->stdlocation, 'language' => 'en'];
+
+    mcpObservation($user, 'Tst 1', $with($user));
+    mcpObservation($anna, 'Tst 1', $with($anna, ['observed_on' => '2025-01-01', 'description' => str_repeat('A long look at the arms. ', 100)]));
+    mcpObservation($anna, 'Tst 1', $with($anna, ['language' => 'nl', 'has_drawing' => true, 'description' => '<p>Bright core, &amp; a dust lane &lt; 1\', mail anna.b@example.org</p>']));
+    mcpObservation($bert, 'Tst 1', $with($bert, ['observed_on' => '2025-06-01', 'instrument_id' => $small->id]), 7);
+    mcpObservation($bert, 'Tst 1', $with($bert, ['observed_on' => '2026-06-01', 'description' => '']));
+    Sanctum::actingAs($user, ['read']);
+
+    // one per observer, the newest with a description, never the observer's own
+    $others = mcpContent(ListObjectObservations::class, ['object' => 'tst 1']);
+    expect($others)->toMatchArray(['object' => 'Tst 1', 'total_observations' => 4, 'observers' => 2, 'drawings' => 1, 'matching' => 2, 'by_language' => ['en' => 3, 'nl' => 1]])
+        ->and(array_column($others['by_aperture'], 'observations'))->toBe([1, 3])
+        ->and(array_column($others['observations'], 'date'))->toBe(['2026-03-01', '2025-06-01'])
+        ->and($others['observations'][0])->toMatchArray([
+            'observer' => $anna->name, 'country' => 'Belgium', 'drawing' => true, 'description' => 'Bright core, & a dust lane < 1\', mail [e-mail address]',
+        ])
+        ->and($others['observations'][0]['url'])->toContain($anna->slug)
+        ->and((float) $others['observations'][0]['aperture_mm'])->toBe(250.0)
+        ->and((float) $others['observations'][0]['magnification'])->toBe(120.0)
+        ->and((float) $others['observations'][0]['sqm'])->toBe(21.0)
+        // nothing of where a hidden location is, and of no location its name
+        ->and($others['observations'][1])->not->toHaveKey('country')
+        ->and(json_encode($others))->not->toContain('Secret site');
+
+    $matching = fn (array $arguments) => array_column(mcpContent(ListObjectObservations::class, ['object' => 'Tst 1'] + $arguments)['observations'], 'date');
+    expect($matching(['one_per_observer' => false]))->toBe(['2026-03-01', '2025-06-01', '2025-01-01'])
+        ->and($matching(['one_per_observer' => false, 'include_without_description' => true]))->toHaveCount(4)
+        ->and($matching(['one_per_observer' => false, 'limit' => 1, 'offset' => 1]))->toBe(['2025-06-01'])
+        ->and($matching(['sort' => 'longest_description']))->toBe(['2025-01-01', '2025-06-01'])
+        ->and($matching(['max_aperture_mm' => 100]))->toBe(['2025-06-01'])
+        ->and($matching(['min_aperture_mm' => 200, 'language' => 'nl']))->toBe(['2026-03-01'])
+        ->and($matching(['seen' => false]))->toBe(['2025-06-01'])
+        ->and($matching(['with_drawing' => true]))->toBe(['2026-03-01'])
+        ->and(mb_strlen(mcpContent(ListObjectObservations::class, ['object' => 'Tst 1', 'sort' => 'longest_description'])['observations'][0]['description']))->toBeLessThanOrEqual(1500);
+
+    DeepskyLogServer::tool(ListObjectObservations::class, ['object' => 'Nothing 1'])->assertHasErrors();
+    DeepskyLogServer::tool(ListObjectObservations::class, [])->assertHasErrors();
+});
+
+it('gives the object of the month', function () {
+    $this->travelTo('2026-10-31 12:00');
+    mcpObject('Tst 1');
+    mcpObject('Tst 2');
+    $user  = mcpObserver();
+    $other = mcpObserver();
+    Sanctum::actingAs($user, ['read']);
+    DeepskyLogServer::tool(GetObjectOfTheMonth::class)->assertHasErrors();
+
+    $thread = fn (int $id, string $month, string $object, array $more = []) => App\Models\ObjectOfTheMonth::create($more + [
+        'thread_id'  => $id, 'url' => 'https://www.astroforum.nl/threads/' . $id . '/', 'title' => 'Object van de Maand: ' . $object,
+        'starts_on'  => $month . '-01', 'ends_on' => Carbon\Carbon::parse($month . '-01')->endOfMonth()->toDateString(),
+        'candidates' => [], 'unresolved' => [], 'hidden' => false, 'confirmed_at' => now(),
+        'objects'    => [['name' => $object, 'table' => 'objects', 'slug' => Str::slug($object), 'type' => 'deepsky', 'key' => $object, 'object_type' => 'GALXY']],
+    ]);
+    $thread(1, '2026-08', 'Tst 2');
+    $thread(2, '2026-09', 'Tst 1');
+    // not confirmed, hidden and to come: none of them is shown
+    $thread(3, '2026-10', 'Tst 2', ['confirmed_at' => null]);
+    $thread(4, '2026-10', 'Tst 2', ['hidden' => true]);
+    $thread(5, '2026-11', 'Tst 2');
+    mcpObservation($user, 'Tst 1', ['observed_on' => '2026-09-10']);
+    mcpObservation($user, 'Tst 1', ['observed_on' => '2020-09-10']);
+    mcpObservation($other, 'Tst 1', ['observed_on' => '2026-09-12', 'has_drawing' => true]);
+
+    $latest = mcpContent(GetObjectOfTheMonth::class, []);
+    expect($latest['object_of_the_month'])->toMatchArray(['title' => 'Tst 1', 'period' => 'September 2026', 'observers' => 2, 'discussion' => 'https://www.astroforum.nl/threads/2/'])
+        ->and($latest['object_of_the_month']['objects'][0])->toMatchArray(['name' => 'Tst 1', 'observations' => 2, 'drawings' => 1, 'my_observations_in_time' => 1, 'my_observations_ever' => 2])
+        ->and($latest)->toHaveKey('note')->not->toHaveKey('previous')
+        ->and(mcpContent(GetObjectOfTheMonth::class, ['previous' => 5])['previous'])->toHaveCount(1)
+        // on the 31st, a month of 30 days
+        ->and(mcpContent(GetObjectOfTheMonth::class, ['month' => '2026-09'])['object_of_the_month']['title'])->toBe('Tst 1')
+        ->and(mcpContent(GetObjectOfTheMonth::class, ['month' => '2026-08'])['object_of_the_month']['title'])->toBe('Tst 2');
+    foreach (['2026-10', '2026-07', 'September'] as $month) {
+        DeepskyLogServer::tool(GetObjectOfTheMonth::class, ['month' => $month])->assertHasErrors();
+    }
+});
+
+it('makes a list with a time per object', function () {
+    foreach (['Tst 1', 'Tst 2', 'Tst 3'] as $name) {
+        mcpObject($name);
+    }
+    $user = mcpObserver();
+    Sanctum::actingAs($user, ['read', 'write']);
+    $list = ['name' => 'Tuesday', 'objects' => ['Tst 1', 'Tst 2', 'Tst 3'], 'night' => '2026-12-29'];
+
+    $made = mcpContent(CreateObservingList::class, $list + ['times' => [
+        ['object' => 'tst 1', 'time' => '22:15'], ['object' => 'Tst 2', 'time' => '01:30'], ['object' => 'Tst 9', 'time' => '02:00'],
+    ]]);
+    expect($made)->toMatchArray(['objects_added' => 3, 'objects_with_time' => 2, 'times_not_in_list' => ['Tst 9']])
+        ->and($made['at_the_eyepiece'])->toContain('/eyepiece');
+    $saved = App\Models\ObservingList::find($made['id']);
+    // Brussels, in winter: an hour ahead of UT; after midnight is the morning after
+    expect($saved->items()->orderBy('id')->get()->map(fn ($item) => $item->planned_at?->format('Y-m-d H:i'))->all())->toBe(['2026-12-29 21:15', '2026-12-30 00:30', null])
+        ->and($saved->planned_night->toDateString())->toBe('2026-12-29')
+        ->and((int) $saved->planned_location_id)->toBe((int) $user->stdlocation);
+
+    // times need their night, and a location of the observer
+    $times = ['times' => [['object' => 'Tst 1', 'time' => '22:15']]];
+    DeepskyLogServer::tool(CreateObservingList::class, array_diff_key($list, ['night' => 1]) + $times)->assertHasErrors();
+    DeepskyLogServer::tool(CreateObservingList::class, $list + $times + ['location_id' => mcpObserver()->stdlocation])->assertHasErrors();
+    expect($user->observingLists()->count())->toBe(1);
 });

@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[Description('DeepskyLog\'s "Tonight\'s best": the objects worth observing in a night with the observer\'s standard telescope from one of their locations, well placed in the dark hours and spread over them, mostly objects the observer has not seen yet, with the planets, bright comets and lunar features at the terminator. Each object has its best moment (local time), altitude and contrast reserve. The dark hours, Moon and seeing forecast of the night come with it. create-observing-list saves the result as a list.')]
+#[Description('DeepskyLog\'s "Tonight\'s best": the objects worth observing in a night with the observer\'s standard telescope from one of their locations, well placed in the dark hours and spread over them, mostly objects the observer has not seen yet, with the planets, bright comets and lunar features at the terminator. Each object has its best moment (local time), altitude and contrast reserve. The dark hours, Moon and seeing forecast of the night come with it. create-observing-list saves the result as a list, with the best moments as times.')]
 #[IsReadOnly]
 class GetTonightsBest extends Tool
 {

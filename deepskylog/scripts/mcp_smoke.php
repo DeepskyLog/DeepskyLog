@@ -57,11 +57,15 @@ $calls = [
     ['get-solar-system-object', ['name' => 'Copernicus']],
     ['list-my-observations', ['limit' => 25]],
     ['get-observation', ['id' => $observation]],
+    // the most observed object, and a comet
+    ['list-object-observations', ['object' => 'M 13']],
+    ['list-object-observations', ['object' => '17P/Holmes', 'one_per_observer' => false, 'limit' => 50]],
     ['get-my-statistics', []],
     ['get-my-statistics', ['year' => (int) date('Y') - 1]],
     ['get-tonights-best', []],
     ['get-next-for-you', []],
     ['get-next-for-you', ['well_placed_month' => 4]],
+    ['get-object-of-the-month', ['previous' => 12]],
     ['get-objects-to-revisit', []],
     ['get-equipment-gain', ['planned_telescope' => ['aperture_mm' => 508, 'focal_length_mm' => 2000]]],
     ['get-equipment-gain', ['planned_binoculars' => ['aperture_mm' => 80, 'magnification' => 20], 'well_placed_month' => 8]],
@@ -79,7 +83,7 @@ $calls = [
     ['create-observation', ['object' => 'M 31', 'night' => date('Y-m-d', strtotime('-1 day')), 'time' => '22:00', 'description' => 'Made by mcp_smoke', 'below_horizon_ok' => true]],
     // on the observation the call above made
     ['update-observation', fn () => ['id' => App\Models\Observation::where('observer_username', $user->username)->where('description', 'like', '%Made by mcp_smoke%')->value('id'), 'seeing' => 2, 'append_description' => 'Changed by mcp_smoke']],
-    ['create-observing-list', ['name' => 'mcp_smoke', 'objects' => ['M 31', 'M 32', 'Nothing 1']]],
+    ['create-observing-list', ['name' => 'mcp_smoke', 'objects' => ['M 31', 'M 32', 'Nothing 1'], 'night' => date('Y-m-d'), 'times' => [['object' => 'M 31', 'time' => '23:30']]]],
     // on the list the call above made
     ['update-observing-list', fn () => ['id' => $smokeList(), 'description' => 'Made by mcp_smoke', 'public' => true]],
     ['edit-observing-list-objects', fn () => ['id' => $smokeList(), 'add' => ['m33', 'NGC 891', 'M 42'], 'remove' => ['M 32'], 'changes' => [['object' => 'M 31', 'note' => 'Made by mcp_smoke']]]],

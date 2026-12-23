@@ -42,7 +42,7 @@ claude mcp add --transport http --scope user deepskylog \
 
 `--scope user` makes DeepskyLog available in every project. Leave it out to
 add it to the current project only. Check the connection with `/mcp` inside
-Claude Code: `deepskylog` should be listed as connected, with 22 tools, or 28
+Claude Code: `deepskylog` should be listed as connected, with 24 tools, or 30
 with a write token.
 
 ### Claude Desktop
@@ -127,6 +127,13 @@ uses your standard telescope.
   nebula, how much each of your nebula filters gains)*
 - "How do I find M 97? Any tips from other observers?" *(get-object: the
   finding notes on the object page)*
+- "How did other observers describe NGC 7331 with a 10-inch?"
+  *(list-object-observations: their public observations, with the
+  description, aperture, magnification and sky; Claude names the observers
+  and links to their pages)*
+- "Compare my last description of M 51 with those of others. What did I
+  miss?"
+- "Did anyone see the central star of M 57, and with what aperture?"
 - "In which months can I see NGC 7331 best from home?"
 - "What does Dreyer's description of NGC 891 mean in plain words?"
 - "Observers who saw Stephan's Quintet, what else did they see?"
@@ -155,6 +162,9 @@ Galaxy`, `Sigma 2816`, `NGC891`.
   *(get-next-for-you: unseen objects that observers who saw the same objects
   saw too, and that your standard telescope shows)*
 - "Which of those are well placed in February?"
+- "What is the object of the month, and can I see it from home?"
+  *(get-object-of-the-month: the objects of the month of Astroforum, how many
+  observed them and whether you did)*
 - "Which objects did I only see with my old 80 mm that are worth another look
   with the 12-inch?" *(get-objects-to-revisit)*
 - "Which objects would look much better now that I never drew?"
@@ -232,6 +242,8 @@ plan at the eyepiece. Saving replaces the times the list had.
 ### Creating an observing list (write token only)
 
 - "Make tonight's best into an observing list called 'Friday night'."
+- "Plan next Tuesday with my small refractor: wide-field objects and the
+  object of the month. Save it as a list with a time for each object."
 - "Put the first 20 Herschel 400 objects I still need into a private list."
 - "Create a list with M 81, M 82, NGC 3077 and NGC 2976, in that order."
 
