@@ -37,6 +37,9 @@ $object      = App\Models\Observation::where('observer_username', $user->usernam
 $observation = App\Models\Observation::where('observer_username', $user->username)->latest('observed_on')->value('id');
 $list        = App\Models\ObservingList::where('owner_user_id', $user->id)->latest('updated_at')->value('id');
 
+// the list create-observing-list made
+$smokeList = fn () => App\Models\ObservingList::where('owner_user_id', $user->id)->where('name', 'like', 'mcp_smoke%')->value('id');
+
 $calls = [
     ['get-my-profile', []],
     ['list-my-instrument-sets', []],
@@ -63,7 +66,10 @@ $calls = [
     ['update-observation', fn () => ['id' => App\Models\Observation::where('observer_username', $user->username)->where('description', 'like', '%Made by mcp_smoke%')->value('id'), 'seeing' => 2, 'append_description' => 'Changed by mcp_smoke']],
     ['create-observing-list', ['name' => 'mcp_smoke', 'objects' => ['M 31', 'M 32', 'Nothing 1']]],
     // on the list the call above made
-    ['update-observing-list', fn () => ['id' => App\Models\ObservingList::where('owner_user_id', $user->id)->where('name', 'like', 'mcp_smoke%')->value('id'), 'description' => 'Made by mcp_smoke', 'public' => true]],
+    ['update-observing-list', fn () => ['id' => $smokeList(), 'description' => 'Made by mcp_smoke', 'public' => true]],
+    ['edit-observing-list-objects', fn () => ['id' => $smokeList(), 'add' => ['m33', 'NGC 891', 'M 42'], 'remove' => ['M 32'], 'changes' => [['object' => 'M 31', 'note' => 'Made by mcp_smoke']]]],
+    ['plan-observing-list', fn () => ['id' => $smokeList()]],
+    ['save-observing-list-times', fn () => ['id' => $smokeList()]],
 ];
 foreach ($calls as [$tool, $arguments]) {
     $arguments            = is_callable($arguments) ? $arguments() : $arguments;

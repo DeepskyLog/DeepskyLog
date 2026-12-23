@@ -3,6 +3,7 @@
 use App\Mcp\Servers\DeepskyLogServer;
 use App\Mcp\Tools\CreateObservation;
 use App\Mcp\Tools\CreateObservingList;
+use App\Mcp\Tools\EditObservingListObjects;
 use App\Mcp\Tools\FindObjects;
 use App\Mcp\Tools\GetCatalogProgress;
 use App\Mcp\Tools\GetMyProfile;
@@ -10,10 +11,13 @@ use App\Mcp\Tools\GetMyStatistics;
 use App\Mcp\Tools\GetObject;
 use App\Mcp\Tools\GetObservation;
 use App\Mcp\Tools\GetObservingList;
+use App\Mcp\Tools\GetTonightsBest;
 use App\Mcp\Tools\ListMyGoals;
 use App\Mcp\Tools\ListMyInstrumentSets;
 use App\Mcp\Tools\ListMyObservations;
 use App\Mcp\Tools\ListMyObservingLists;
+use App\Mcp\Tools\PlanObservingList;
+use App\Mcp\Tools\SaveObservingListTimes;
 use App\Mcp\Tools\SearchObjects;
 use App\Mcp\Tools\UpdateObservation;
 use App\Mcp\Tools\UpdateObservingList;
@@ -135,7 +139,7 @@ it('lists all tools on one page and says which ones can overwrite something', fu
     $tools = collect($result['tools'])->keyBy('name');
 
     expect($result)->not->toHaveKey('nextCursor')
-        ->and($tools->keys()->all())->toContain('create-observing-list', 'update-observing-list')
+        ->and($tools->keys()->all())->toContain('create-observing-list', 'update-observing-list', 'save-observing-list-times')
         ->and($tools['create-observation']['annotations']['destructiveHint'])->toBeFalse()
         ->and($tools['create-observing-list']['annotations']['destructiveHint'])->toBeFalse()
         ->and($tools['update-observation']['annotations']['destructiveHint'])->toBeTrue()
@@ -786,3 +790,119 @@ it('finds the objects well placed in a month', function () {
     expect(mcpFound(['well_placed_month' => 3]))->toBe(['Tst 1'])
         ->and(mcpFound(['well_placed_month' => 9]))->toBe(['Tst 2']);
 });
+
+it('adds and removes objects of a list and sets notes and times', function () {
+    foreach (['Tst 1', 'Tst 2', 'Tst 3', 'Tst 4'] as $name) {
+        mcpObject($name);
+    }
+    $user = mcpObserver();
+    $list = ObservingList::createWithObjects($user, 'Leo', ['Tst 1', 'Tst 2', 'Tst 3'], details: ['Tst 1' => ['note' => 'Keep me']]);
+    // a name DeepskyLog no longer knows can still be removed
+    $list->items()->create(['object_name' => 'Gone 9', 'source_mode' => 'manual', 'added_by_user_id' => $user->id]);
+    Sanctum::actingAs($user, ['read', 'write']);
+
+    DeepskyLogServer::tool(EditObservingListObjects::class, [
+        'id'      => $list->id,
+        'add'     => ['tst4', 'Tst 1', 'Nothing 1'],
+        'remove'  => ['TST 2', 'gone 9', 'Tst 77'],
+        'changes' => [
+            ['object' => 'Tst 3', 'note' => 'Near <b>Regulus</b>', 'time' => '01:30'],
+            ['object' => 'Tst 1', 'note' => null, 'time' => null],
+        ],
+        'night' => '2026-03-14',
+    ])->assertOk()->assertStructuredContent(fn ($json) => $json->where('objects_in_list', 3)
+        ->where('added', ['Tst 4'])->where('already_in_list', ['Tst 1'])->where('unknown_names', ['Nothing 1'])
+        ->where('removed', ['Tst 2', 'Gone 9'])->where('not_in_list', ['Tst 77'])
+        ->where('changed.0', ['object' => 'Tst 3', 'note' => 'Near Regulus', 'time' => '2026-03-15 01:30'])->etc());
+
+    $list->refresh();
+    $items = $list->items()->orderBy('sort_order')->get()->keyBy('object_name');
+    expect($items->keys()->all())->toBe(['Tst 1', 'Tst 3', 'Tst 4'])
+        ->and($items['Tst 1']->item_description)->toBe('Keep me')
+        ->and($items['Tst 3']->planned_at->format('Y-m-d H:i'))->toBe('2026-03-15 00:30')
+        ->and($list->planned_night->toDateString())->toBe('2026-03-14');
+
+    // empty texts remove
+    DeepskyLogServer::tool(EditObservingListObjects::class, ['id' => $list->id, 'changes' => [['object' => 'Tst 3', 'note' => '', 'time' => '']]])->assertOk();
+    $item = $list->items()->where('object_name', 'Tst 3')->first();
+    expect($item->item_description)->toBeNull()->and($item->planned_at)->toBeNull();
+});
+
+it('edits and plans no list the observer may not change', function () {
+    mcpObject('Tst 1');
+    $owner   = mcpObserver();
+    $public  = ObservingList::createWithObjects($owner, 'Public', ['Tst 1'], public: true);
+    $private = ObservingList::createWithObjects($owner, 'Private', ['Tst 1']);
+    $user    = mcpObserver();
+    $own     = ObservingList::createWithObjects($user, 'Own', ['Tst 1']);
+
+    Sanctum::actingAs($user, ['read']);
+    DeepskyLogServer::tools()->assertRegistered(PlanObservingList::class)
+        ->assertNotRegistered(EditObservingListObjects::class)->assertNotRegistered(SaveObservingListTimes::class);
+    DeepskyLogServer::tool(EditObservingListObjects::class, ['id' => $own->id, 'remove' => ['Tst 1']])->assertHasErrors();
+    DeepskyLogServer::tool(SaveObservingListTimes::class, ['id' => $own->id, 'night' => '2026-03-14'])->assertHasErrors();
+    DeepskyLogServer::tool(PlanObservingList::class, ['id' => $private->id, 'night' => '2026-03-14'])->assertHasErrors();
+
+    Sanctum::actingAs($user, ['read', 'write']);
+    foreach ([$public, $private] as $list) {
+        DeepskyLogServer::tool(EditObservingListObjects::class, ['id' => $list->id, 'remove' => ['Tst 1']])->assertHasErrors();
+        DeepskyLogServer::tool(SaveObservingListTimes::class, ['id' => $list->id, 'night' => '2026-03-14'])->assertHasErrors();
+        DeepskyLogServer::tool(SaveObservingListTimes::class, ['id' => $list->id, 'clear' => true])->assertHasErrors();
+    }
+    DeepskyLogServer::tool(EditObservingListObjects::class, ['id' => $own->id])->assertHasErrors();
+    DeepskyLogServer::tool(PlanObservingList::class, ['id' => $own->id, 'location_id' => $owner->stdlocation])->assertHasErrors();
+    expect($public->items()->count())->toBe(1)->and($own->items()->count())->toBe(1)->and($own->hasPlannedTimes())->toBeFalse();
+
+    // the schedule of a public list of another observer as a list of one's own
+    DeepskyLogServer::tool(SaveObservingListTimes::class, ['id' => $public->id, 'night' => '2026-03-14', 'as_new_list' => true, 'new_list_name' => 'Mine now'])
+        ->assertOk()->assertStructuredContent(fn ($json) => $json->where('name', 'Mine now')->where('new_list', true)->etc());
+    $mine = ObservingList::where('owner_user_id', $user->id)->where('name', 'Mine now')->firstOrFail();
+    expect($mine->hasPlannedTimes())->toBeTrue()->and((bool) $mine->public)->toBeFalse()->and($public->hasPlannedTimes())->toBeFalse();
+});
+
+it('proposes the times of a list and saves the same ones', function () {
+    mcpObject('Tst 1');
+    mcpObject('Tst 2', attributes: ['ra' => 12.5]);
+    mcpObject('Tst 3', attributes: ['decl' => -80.0]);
+    mcpObject('Tst 4', attributes: ['ra' => 10.0]);
+    $user = mcpObserver();
+    mcpObservation($user, 'Tst 4');
+    $list = ObservingList::createWithObjects($user, 'Leo', ['Tst 3', 'Tst 2', 'Tst 1', 'Tst 4']);
+    Sanctum::actingAs($user, ['read', 'write']);
+    $answers = ['id' => $list->id, 'night' => '2026-03-14', 'from' => '22:00', 'until' => '01:00', 'skip_seen' => true];
+
+    $schedule = null;
+    DeepskyLogServer::tool(PlanObservingList::class, $answers)->assertOk()
+        ->assertStructuredContent(function ($json) use (&$schedule) {
+            $schedule = $json->toArray()['schedule'];
+            $json->where('saved', false)->where('from', '2026-03-14 22:00')->where('until', '2026-03-15 01:00')
+                ->where('objects_with_time', 2)
+                ->where('without_time', fn ($rows) => collect($rows)->mapWithKeys(fn ($row) => [$row['reason'] => $row['objects']])->all()
+                    === ['not high enough in these hours' => ['Tst 3'], 'already seen' => ['Tst 4']])->etc();
+        });
+    expect($list->hasPlannedTimes())->toBeFalse()->and(array_column($schedule, 'name'))->toEqualCanonicalizing(['Tst 1', 'Tst 2']);
+
+    DeepskyLogServer::tool(SaveObservingListTimes::class, $answers)->assertOk()
+        ->assertStructuredContent(fn ($json) => $json->where('saved', true)->where('schedule', fn ($saved) => collect($saved)->toArray() === $schedule)->etc());
+    $list->refresh();
+    $items = $list->items()->whereNotNull('planned_at')->orderBy('sort_order')->get();
+    expect($items->map(fn ($item) => [$item->planned_at->timezone('Europe/Brussels')->format('H:i'), $item->object_name])->all())
+        ->toBe(array_map(fn ($row) => [$row['time'], $row['name']], $schedule))
+        ->and($list->planned_night->toDateString())->toBe('2026-03-14')
+        ->and((int) $list->planned_location_id)->toBe((int) $user->stdlocation);
+
+    DeepskyLogServer::tool(SaveObservingListTimes::class, ['id' => $list->id, 'clear' => true])
+        ->assertStructuredContent(fn ($json) => $json->where('times_removed', 2)->etc());
+    expect($list->hasPlannedTimes())->toBeFalse();
+});
+
+it('takes the coming night as tonight in the morning, and the running one after midnight', function (string $now, string $night) {
+    mcpObject('Tst 1');
+    $user = mcpObserver();
+    $list = ObservingList::createWithObjects($user, 'Leo', ['Tst 1']);
+    Sanctum::actingAs($user, ['read']);
+    $this->travelTo(Carbon\Carbon::parse($now, 'Europe/Brussels'));
+
+    DeepskyLogServer::tool(PlanObservingList::class, ['id' => $list->id])->assertStructuredContent(fn ($json) => $json->where('night', $night)->etc());
+    DeepskyLogServer::tool(GetTonightsBest::class)->assertStructuredContent(fn ($json) => $json->where('night', $night)->etc());
+})->with([['2026-03-14 10:00', '2026-03-14'], ['2026-03-14 15:00', '2026-03-14'], ['2026-03-15 02:00', '2026-03-14']]);

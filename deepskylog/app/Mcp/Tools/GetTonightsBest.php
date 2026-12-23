@@ -37,7 +37,7 @@ class GetTonightsBest extends Tool
         }
 
         $options = array_filter([
-            'night'        => $validated['night']      ?? null,
+            'night'        => $validated['night']      ?? ($location->hasValidCoordinates() ? McpData::tonight($location) : null),
             'period'       => $validated['period']     ?? null,
             'count'        => $validated['count']      ?? null,
             'difficulty'   => $validated['difficulty'] ?? null,

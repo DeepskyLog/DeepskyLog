@@ -6,6 +6,8 @@ use App\Models\Instrument;
 use App\Models\Location;
 use App\Models\Observation;
 use App\Models\User;
+use App\Services\Weather\NightForecast;
+use App\Support\EphemerisDate;
 use Illuminate\Support\Facades\DB;
 use Laravel\Mcp\Request;
 
@@ -75,6 +77,16 @@ class McpData
         $id = $id ?: $user->stdtelescope;
 
         return $id ? Instrument::query()->where('user_id', $user->id)->find((int) $id) : null;
+    }
+
+    /**
+     * The evening (Y-m-d) of tonight at a location with coordinates: the
+     * night that is going on, else the coming one. Not
+     * EphemerisDate::today(), which is last night until noon.
+     */
+    public static function tonight(Location $location): string
+    {
+        return NightForecast::firstNight((float) $location->latitude, (float) $location->longitude, EphemerisDate::timezone($location));
     }
 
     /**

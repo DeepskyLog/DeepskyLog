@@ -14,8 +14,8 @@ yourself. It sees your own observations, equipment, locations, lists and
 goals, and everything DeepskyLog shows publicly. It never sees other
 observers' private data, and it cannot change or delete anything. The
 exceptions are logging a new observation, changing one of your own
-observations, creating an observing list and changing the name, description
-or publicity of one of your own lists, and only with a token that has the
+observations, creating an observing list and changing one of your own lists
+(its name, description, publicity, objects and times), and only with a token that has the
 `write` permission.
 
 ## 1. Make an access token
@@ -42,7 +42,7 @@ claude mcp add --transport http --scope user deepskylog \
 
 `--scope user` makes DeepskyLog available in every project. Leave it out to
 add it to the current project only. Check the connection with `/mcp` inside
-Claude Code: `deepskylog` should be listed as connected, with 14 tools, or 18
+Claude Code: `deepskylog` should be listed as connected, with 15 tools, or 21
 with a write token.
 
 ### Claude Desktop
@@ -164,6 +164,19 @@ Galaxy`, `Sigma 2816`, `NGC891`.
 - "How are my observing goals going? Will I make the Arp goal before the end
   of the year?" *(list-my-goals)*
 
+### Planning a list for a night
+
+- "Plan my list 'Autumn galaxies' for Saturday from the Ardennes site,
+  between 22:00 and 02:00, 15 minutes per object." *(plan-observing-list)*
+- "Which objects of that list don't fit in the night, and why?"
+- "Plan it again, but leave out what I have already seen."
+
+Claude shows the time and altitude of each object, in the order to observe
+them. With a write token it can save the schedule in your list, or as a new
+list *(save-observing-list-times)*. This also works for a public list of
+another observer, saved as a list of your own. A list with times opens as a
+plan at the eyepiece. Saving replaces the times the list had.
+
 ### Creating an observing list (write token only)
 
 - "Make tonight's best into an observing list called 'Friday night'."
@@ -183,10 +196,15 @@ it to the eyepiece or export it.
 - "Make my list 'Friday night' public."
 - "Rename my list 'Friday night' to 'Autumn galaxies'."
 - "Make all my public lists with fewer than five objects private."
+- "Add NGC 7331 and Stephan's Quintet to 'Autumn galaxies', and remove M 74."
+  *(edit-observing-list-objects)*
+- "Note with M 33 in that list: try the UHC filter on NGC 604."
+- "Move M 42 in tonight's list to 23:30."
+- "Remove all times from that list." *(save-observing-list-times)*
 
 Claude shows you what will change and asks before it changes a list
-*(update-observing-list)*. Only your own lists can be changed; an empty
-description removes it. A new name may not be that of another of your lists;
+*(update-observing-list)*. Only your own lists can be changed, and the objects
+of lists a club of yours edits together; an empty description removes it. A new name may not be that of another of your lists;
 the link to the list stays the same. Making a public list private ends the subscriptions
 of other observers to it.
 
