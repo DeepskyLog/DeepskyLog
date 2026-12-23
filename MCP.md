@@ -87,6 +87,21 @@ chat box.
 These need OAuth, which DeepskyLog does not offer yet, so they can't connect
 for now.
 
+### When DeepskyLog has new tools
+
+Claude reads the list of tools when it connects, and keeps the old list until
+it connects again. If Claude says it can't do something this guide describes,
+or you count fewer tools than the 24 (30 with a write token) above, reconnect
+and start a new conversation:
+
+- **Claude Desktop:** quit it completely and start it again. Closing the
+  window may leave it running in the background, so use **Quit** in its menu
+  or tray icon.
+- **Claude Code:** type `/mcp`, choose `deepskylog` and reconnect.
+
+If you then have only the 24 tools that read, your token may not write: make
+a new one with the "write" permission (step 1).
+
 ## 3. What you can ask
 
 You don't need to name the tools. Just ask, and Claude picks the tools and
