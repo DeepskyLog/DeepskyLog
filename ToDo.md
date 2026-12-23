@@ -6,9 +6,12 @@
   - [ ] Only needs PHP 8.4 -> Ubuntu 26.04 LTS.
   - [ ] With PHP 8.4: raise `config.platform.php` in `composer.json` and update openspout to 5.16.1 or later (security advisory GHSA-84qc-g7hh-cwgg, only in reading spreadsheets, which DeepskyLog does not do). Until then a full `composer update` needs `--no-security-blocking`, followed by `composer audit`.
 - [ ] On real server:
-  - [ ] MCP server fixes, the find-objects, find-best-site, get-solar-system-object and list-sky-events tools, get-next-for-you, get-objects-to-revisit, get-equipment-gain and get-eyepiece-gaps, the filters, months and finding notes of get-object, the tools that edit and plan lists and the plan-a-night and log-my-notes skills (23 December 2026): in `/mnt/bigdisk/var/www/test.deepskylog.org/deepskylog`: `git pull && umask 002 && php artisan optimize`.
-  - [ ] Faster observer and object pages (23 December 2026): in the same folder: `git pull && php artisan migrate && umask 002 && php artisan optimize && php artisan queue:restart`. The migration adds an index on `observations` (eyepiece_id, observed_on).
   - [ ] When the site moves to `www.deepskylog.org`: change the address in `MCP.md`.
+- [ ] OAuth for the MCP server, once the site is on `www.deepskylog.org` (the connections are tied to the address): observers then connect by logging in instead of with a token, also from claude.ai, the Claude phone app and ChatGPT.
+  - [ ] Install Laravel Passport next to Sanctum (both add token methods to the `User` model); the existing tokens have to keep working.
+  - [ ] A consent page with the choice between reading and writing, as for the tokens, and a page to withdraw the access of an app.
+  - [ ] Test with claude.ai and ChatGPT, and describe it in `MCP.md`.
+  - [ ] On the server: run the migrations and make the Passport keys.
 - [ ] Release new version of pyDeepskyLog
   - [ ] Ready to be released, make sure to check if everything still works with the PiFinder.
 
