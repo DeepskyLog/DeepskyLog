@@ -135,6 +135,15 @@ class Message extends Model
         Cache::forget('unread_mails:'.$username);
     }
 
+    /**
+     * Drop the cached unread counts of everybody, after a broadcast was sent
+     * or deleted.
+     */
+    public static function forgetAllUnreadCounts(): void
+    {
+        Cache::forever(self::UNREAD_VERSION_KEY, (string) hrtime(true));
+    }
+
     private static function countUnreadMails(string $username): int
     {
         // Broadcasts count for everybody except the administrator who sent them.
@@ -156,7 +165,7 @@ class Message extends Model
     {
         $changed = function (Message $message) {
             if (strtolower((string) $message->receiver) === 'all') {
-                Cache::forever(self::UNREAD_VERSION_KEY, (string) hrtime(true));
+                self::forgetAllUnreadCounts();
             } else {
                 self::forgetUnreadCount((string) $message->receiver);
             }

@@ -9,6 +9,7 @@ use App\Models\Observation;
 use App\Models\ObservationLike;
 use App\Models\Team;
 use App\Observers\ObservationObserver;
+use App\Services\ListAnnouncements;
 use App\Services\ObjectObservationStatistics;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,8 @@ use Laravel\Jetstream\Contracts\DeletesUsers;
  * observing lists, comments, likes, club memberships and settings. Used when observers delete
  * their own account on the profile page, by the administrators' "remove
  * user" page and by users:prune-inactive. Messages the observer sent stay in
- * the inbox of their receivers. A new table of the observer's own rows also
+ * the inbox of their receivers, but the broadcasts announcing their observing
+ * lists go with the lists. A new table of the observer's own rows also
  * belongs in AccountDataExport::tables(), which gives them a copy first.
  */
 class DeleteUser implements DeletesUsers
@@ -120,6 +122,9 @@ class DeleteUser implements DeletesUsers
         });
 
         $this->deleteFiles($files);
+
+        // The broadcasts that link to the lists that are gone now
+        ListAnnouncements::deleteOf((string) $user->username);
 
         // The observations went with a mass delete, without their model events
         Cache::forget('observer_stats:'.$user->id);
