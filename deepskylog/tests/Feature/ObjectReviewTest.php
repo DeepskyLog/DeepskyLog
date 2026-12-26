@@ -280,3 +280,23 @@ it('escapes an object name with HTML in the review table', function () {
         ->toContain('&lt;img src=x onerror=alert(1)&gt;')
         ->not->toContain('<img src=x');
 });
+
+it('marks the objects of every page as checked after select all', function () {
+    foreach (range(1, 60) as $i) {
+        insertReviewTestObject("Review {$i}", 'new');
+    }
+
+    $expert = \App\Models\User::factory()->create();
+    \Illuminate\Support\Facades\Gate::before(fn ($user, $ability) => $ability === 'review_objects' ? true : null);
+
+    Livewire::actingAs($expert)
+        ->withoutLazyLoading()
+        ->test(ObjectReviewTable::class, ['status' => 'new'])
+        ->call('selectAllRecords')
+        ->call('markSelectedChecked')
+        ->assertOk()
+        ->assertSet('selectedAllRecords', false);
+
+    expect(DeepskyObject::where('review_status', 'new')->count())->toBe(0)
+        ->and(DeepskyObject::where('review_status', 'checked')->count())->toBe(60);
+});

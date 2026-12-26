@@ -152,9 +152,9 @@ final class ObjectReviewTable extends PowerGridComponent
     #[On('markSelectedChecked')]
     public function markSelectedChecked(): void
     {
-        $this->markAsChecked($this->checkboxValues);
-        $this->checkboxValues = [];
-        $this->checkboxAll = false;
+        // Also those of the other pages after "Select all".
+        $this->markAsChecked($this->selectedKeys());
+        $this->clearSelection();
     }
 
     /**
@@ -169,11 +169,13 @@ final class ObjectReviewTable extends PowerGridComponent
             abort(403);
         }
 
-        DeepskyObject::whereIn('name', $names)
-            ->get()
-            ->each(function (DeepskyObject $object) {
-                $object->setReview(DeepskyObject::REVIEW_CHECKED, $object->review_note, Auth::id());
-                $object->save();
-            });
+        foreach (array_chunk($names, 500) as $chunk) {
+            DeepskyObject::whereIn('name', $chunk)
+                ->get()
+                ->each(function (DeepskyObject $object) {
+                    $object->setReview(DeepskyObject::REVIEW_CHECKED, $object->review_note, Auth::id());
+                    $object->save();
+                });
+        }
     }
 }

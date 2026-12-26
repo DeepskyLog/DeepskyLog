@@ -6,6 +6,7 @@
   - [ ] Only needs PHP 8.4 -> Ubuntu 26.04 LTS.
   - [ ] With PHP 8.4: raise `config.platform.php` in `composer.json` and update openspout to 5.16.1 or later (security advisory GHSA-84qc-g7hh-cwgg, only in reading spreadsheets, which DeepskyLog does not do). Until then a full `composer update` needs `--no-security-blocking`, followed by `composer audit`.
 - [ ] On real server:
+  - [ ] Package updates of 26 December 2026 (axios removed, security updates of Carbon and pki-framework, Laravel 12.78, PowerGrid 7.6.1), in `/mnt/bigdisk/var/www/test.deepskylog.org/deepskylog`: `git pull && composer install && npm ci && npm run build && umask 002 && php artisan view:clear && php artisan optimize && php artisan responsecache:clear && php artisan queue:restart`. No migrations.
   - [ ] `php artisan messages:delete-orphaned-list-announcements` (dry run, then with `--apply`): deletes the messages about the observing lists of accounts that were already deleted.
   - [ ] When the site moves to `www.deepskylog.org`: change the address in `MCP.md`.
 - [ ] OAuth for the MCP server, once the site is on `www.deepskylog.org` (the connections are tied to the address): observers then connect by logging in instead of with a token, also from claude.ai, the Claude phone app and ChatGPT.
