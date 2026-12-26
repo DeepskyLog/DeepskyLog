@@ -1,4 +1,3 @@
-import "./bootstrap";
 import "./share-buttons.js";
 import "./toggle-list-item.js";
 import "./wireui-multiselect-search.js";
