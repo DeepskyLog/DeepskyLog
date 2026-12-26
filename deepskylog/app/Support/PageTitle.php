@@ -5,7 +5,8 @@ namespace App\Support;
 /**
  * The title of the browser tab: the name of the page followed by the name of
  * the site. A page gives its name in the "title" slot of the app layout, else
- * it is the text of its header or its first heading.
+ * it is the heading in its header (which can also hold filters and buttons),
+ * the text of a header without a heading, or the first heading of the page.
  */
 class PageTitle
 {
@@ -16,7 +17,7 @@ class PageTitle
     {
         $site = config('app.name', 'DeepskyLog');
 
-        foreach ([$title, $header, self::heading($content)] as $candidate) {
+        foreach ([$title, self::heading($header) ?: $header, self::heading($content)] as $candidate) {
             $name = self::text($candidate);
             if ($name !== '') {
                 return $name === $site ? $site : mb_strimwidth($name, 0, self::MAX_LENGTH, '…').' · '.$site;
