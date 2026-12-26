@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\GroupsRows;
 use App\Livewire\Concerns\SortsStably;
 use App\Models\Country;
 use App\Models\Location;
@@ -21,6 +22,7 @@ use PowerComponents\LivewirePowerGrid\PowerGridFields;
 
 final class LocationTable extends PowerGridComponent
 {
+    use GroupsRows;
     use SortsStably;
 
     public bool $multiSort = false;
@@ -35,7 +37,8 @@ final class LocationTable extends PowerGridComponent
 
         return [
             PowerGrid::header()
-                ->showSearchInput()->showToggleColumns(),
+                ->showSearchInput()->showToggleColumns()
+                ->includeViewOnTop('partials.group-rows'),
 
             PowerGrid::footer()
                 ->showPerPage(25)
@@ -46,6 +49,13 @@ final class LocationTable extends PowerGridComponent
             PowerGrid::exportable()
                 ->striped()
                 ->type(Exportable::TYPE_XLS, Exportable::TYPE_CSV),
+        ];
+    }
+
+    public function groupColumns(): array
+    {
+        return [
+            'country' => __('Country'),
         ];
     }
 

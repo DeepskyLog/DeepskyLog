@@ -143,7 +143,7 @@ final class RemoveUserTable extends PowerGridComponent
             ]).'\n\n'.__('Type the username to confirm:').' '.$row->username;
             $button->attributes(['wire:confirm.prompt' => str_replace('|', '', $message).'|'.$row->username]);
         } else {
-            $button->confirm(__('Are you sure you want to remove the user account?'));
+            $button->confirm(__('Are you sure you want to remove the user account?'), danger: true);
         }
 
         return [

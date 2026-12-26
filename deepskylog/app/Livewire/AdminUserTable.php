@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\ExportsInTableOrder;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,7 +19,7 @@ use PowerComponents\LivewirePowerGrid\PowerGridFields;
 
 final class AdminUserTable extends PowerGridComponent
 {
-    use \App\Livewire\Concerns\ExportsInTableOrder;
+    use ExportsInTableOrder;
 
     public bool $multiSort = true;
 
@@ -195,7 +196,7 @@ final class AdminUserTable extends PowerGridComponent
         return [
             Button::add('destroy')
                 ->can(fn () => $this->canRemoveTeamMembers())
-                ->confirm(__('Are you sure you want to remove the user from the team?'))
+                ->confirm(__('Are you sure you want to remove the user from the team?'), danger: true)
                 ->slot(__('Remove'))
                 ->class('bg-red-600 cursor-pointer text-white px-3 py-2 m-1 rounded text-sm')
                 ->tooltip(__('Remove user from team'))

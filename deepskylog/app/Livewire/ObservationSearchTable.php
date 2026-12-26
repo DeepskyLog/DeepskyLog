@@ -172,7 +172,10 @@ final class ObservationSearchTable extends PowerGridComponent
 
             PowerGrid::footer()
                 ->showPerPage(25)
-                ->showRecordCount(),
+                ->showRecordCount()
+                // Every join of the datasource finds at most one row, so the
+                // total does not need those no filter uses (300 ms to 25 ms).
+                ->countWithoutUnusedJoins(),
 
             PowerGrid::exportable('export')
                 ->striped()
@@ -989,7 +992,9 @@ final class ObservationSearchTable extends PowerGridComponent
                 ? Column::make(__('Seen by me'), 'seen_indicator')->visibleInExport(false)
                 : null,
 
+            // Stays in view when a narrow screen scrolls the table sideways.
             Column::make(__('Object'), 'target_name_link', 'observations.target_name')
+                ->sticky()
                 ->sortable()
                 ->searchable(),
 

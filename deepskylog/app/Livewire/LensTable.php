@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\GroupsRows;
 use App\Livewire\Concerns\SortsEmptyLast;
 use App\Livewire\Concerns\SortsStably;
 use App\Models\Lens;
@@ -20,6 +21,7 @@ use PowerComponents\LivewirePowerGrid\PowerGridFields;
 #[Lazy]
 class LensTable extends PowerGridComponent
 {
+    use GroupsRows;
     use SortsEmptyLast;
     use SortsStably;
 
@@ -40,7 +42,8 @@ class LensTable extends PowerGridComponent
 
         return [
             PowerGrid::header()
-                ->showSearchInput()->showToggleColumns(),
+                ->showSearchInput()->showToggleColumns()
+                ->includeViewOnTop('partials.group-rows'),
 
             PowerGrid::footer()
                 ->showPerPage(25)
@@ -51,6 +54,13 @@ class LensTable extends PowerGridComponent
             PowerGrid::exportable('export')
                 ->striped()
                 ->type(Exportable::TYPE_XLS, Exportable::TYPE_CSV),
+        ];
+    }
+
+    public function groupColumns(): array
+    {
+        return [
+            'makestr' => __('Make'),
         ];
     }
 

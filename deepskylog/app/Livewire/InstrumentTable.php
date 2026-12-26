@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\GroupsRows;
 use App\Livewire\Concerns\SortsEmptyLast;
 use App\Livewire\Concerns\SortsStably;
 use App\Models\Instrument;
@@ -20,6 +21,7 @@ use PowerComponents\LivewirePowerGrid\PowerGridFields;
 #[Lazy]
 class InstrumentTable extends PowerGridComponent
 {
+    use GroupsRows;
     use SortsEmptyLast;
     use SortsStably;
 
@@ -43,7 +45,8 @@ class InstrumentTable extends PowerGridComponent
 
         return [
             PowerGrid::header()
-                ->showSearchInput()->showToggleColumns(),
+                ->showSearchInput()->showToggleColumns()
+                ->includeViewOnTop('partials.group-rows'),
 
             PowerGrid::footer()
                 ->showPerPage(25)
@@ -54,6 +57,14 @@ class InstrumentTable extends PowerGridComponent
             PowerGrid::exportable('export')
                 ->striped()
                 ->type(Exportable::TYPE_XLS, Exportable::TYPE_CSV),
+        ];
+    }
+
+    public function groupColumns(): array
+    {
+        return [
+            'instrument_type_name' => __('Type'),
+            'makestr' => __('Make'),
         ];
     }
 

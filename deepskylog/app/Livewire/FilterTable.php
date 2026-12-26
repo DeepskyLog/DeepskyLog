@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\GroupsRows;
 use App\Livewire\Concerns\SortsEmptyLast;
 use App\Livewire\Concerns\SortsStably;
 use App\Models\Filter as DSL_Filter;
@@ -18,6 +19,7 @@ use PowerComponents\LivewirePowerGrid\PowerGridFields;
 
 final class FilterTable extends PowerGridComponent
 {
+    use GroupsRows;
     use SortsEmptyLast;
     use SortsStably;
 
@@ -38,7 +40,8 @@ final class FilterTable extends PowerGridComponent
 
         return [
             PowerGrid::header()
-                ->showSearchInput()->showToggleColumns(),
+                ->showSearchInput()->showToggleColumns()
+                ->includeViewOnTop('partials.group-rows'),
 
             PowerGrid::footer()
                 ->showPerPage(25)
@@ -49,6 +52,14 @@ final class FilterTable extends PowerGridComponent
             PowerGrid::exportable('export')
                 ->striped()
                 ->type(Exportable::TYPE_XLS, Exportable::TYPE_CSV),
+        ];
+    }
+
+    public function groupColumns(): array
+    {
+        return [
+            'typestr' => __('Type'),
+            'makestr' => __('Make'),
         ];
     }
 
