@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\FiltersActive;
 use App\Livewire\Concerns\GroupsRows;
 use App\Livewire\Concerns\SortsEmptyLast;
 use App\Livewire\Concerns\SortsStably;
@@ -19,6 +20,7 @@ use PowerComponents\LivewirePowerGrid\PowerGridFields;
 
 final class EyepieceTable extends PowerGridComponent
 {
+    use FiltersActive;
     use GroupsRows;
     use SortsEmptyLast;
     use SortsStably;
@@ -41,7 +43,7 @@ final class EyepieceTable extends PowerGridComponent
         return [
             PowerGrid::header()
                 ->showSearchInput()->showToggleColumns()
-                ->includeViewOnTop('partials.group-rows'),
+                ->includeViewOnTop('partials.table-choices'),
 
             PowerGrid::footer()
                 ->showPerPage(25)
@@ -67,11 +69,11 @@ final class EyepieceTable extends PowerGridComponent
         // The make and type columns are searchable and sortable, so their tables
         // are joined here: PowerGrid qualifies a column with the table of the
         // query's base model unless the column carries its own table prefix.
-        return Eyepiece::query()
+        return $this->whereActive(Eyepiece::query()
             ->select('eyepieces.*')
             ->leftJoin('eyepiece_makes', 'eyepiece_makes.id', '=', 'eyepieces.make_id')
             ->leftJoin('eyepiece_types', 'eyepiece_types.id', '=', 'eyepieces.type_id')
-            ->where('eyepieces.user_id', Auth::id());
+            ->where('eyepieces.user_id', Auth::id()));
     }
 
     public function fields(): PowerGridFields

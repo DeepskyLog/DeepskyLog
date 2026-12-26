@@ -17,7 +17,7 @@
 
 ### Done
 
-- [X] The equipment and location tables ask before an item is deleted, and can be grouped by type, make or country (from five rows on, the choice is remembered). The observation search counts its results faster and keeps the object in view when the table is scrolled sideways.
+- [X] The equipment and location tables ask before an item is deleted, and can be grouped by type, make or country (from five rows on, the choice is remembered). "Show" above the same tables shows all, only the active or only the inactive ones, and is remembered as well. The observation search counts its results faster and keeps the object in view when the table is scrolled sideways.
 - [X] Deleting an account also deletes the messages to all observers that announced its public observing lists, as their links no longer work.
 - [X] Observing goals with one instrument: an observer chooses one of their instruments for a goal of their own ("every Messier with my binoculars"); only the observations made with it count, and the goal shows the instrument and links to the catalog page for it. Not for challenges and the beginner path.
 - [X] Progress per instrument: the catalog and list page of an observer (/observers/{observer}/catalog) has a choice of instrument (those they made deep-sky observations with, also the ones no longer active, the most used first): the count, the percentage, the green and red tiles and the "not seen yet" / "not drawn yet" observing list are then for the observations with that instrument.

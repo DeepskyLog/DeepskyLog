@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\FiltersActive;
 use App\Livewire\Concerns\GroupsRows;
 use App\Livewire\Concerns\SortsStably;
 use App\Models\Country;
@@ -22,6 +23,7 @@ use PowerComponents\LivewirePowerGrid\PowerGridFields;
 
 final class LocationTable extends PowerGridComponent
 {
+    use FiltersActive;
     use GroupsRows;
     use SortsStably;
 
@@ -38,7 +40,7 @@ final class LocationTable extends PowerGridComponent
         return [
             PowerGrid::header()
                 ->showSearchInput()->showToggleColumns()
-                ->includeViewOnTop('partials.group-rows'),
+                ->includeViewOnTop('partials.table-choices'),
 
             PowerGrid::footer()
                 ->showPerPage(25)
@@ -97,7 +99,7 @@ final class LocationTable extends PowerGridComponent
             END AS bortle")
             ->where('user_id', Auth::id());
 
-        return Location::query()->fromSub($locations, 'locations');
+        return $this->whereActive(Location::query()->fromSub($locations, 'locations'));
     }
 
     public function fields(): PowerGridFields

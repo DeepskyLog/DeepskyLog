@@ -51,7 +51,8 @@ trait GroupsRows
 
     public function offersGrouping(): bool
     {
-        return $this->datasource()->count() >= self::$minRowsToGroup;
+        // All the observer's rows, not only those FiltersActive shows, so the groups stay when few are active
+        return $this->datasource()->getModel()->newQuery()->where('user_id', Auth::id())->count() >= self::$minRowsToGroup;
     }
 
     /** The fields are escaped for the cells; the group header escapes its label itself. */

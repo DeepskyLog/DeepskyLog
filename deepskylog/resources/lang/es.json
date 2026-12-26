@@ -1642,6 +1642,7 @@
     "In case the registered user has not recorded any information in DeepskyLog within 24 months after registration, his account will be made obsolete and personal information deleted from the database.": "En caso de que el usuario registrado no haya registrado ninguna información en DeepskyLog en los 24 meses posteriores al registro, su cuenta se considerará obsoleta y la información personal se eliminará de la base de datos.",
     "In case users want to record observations and get access to a variety of useful tools, the user is asked to register and provide personal information including name, first name and email address.": "En caso de que los usuarios quieran registrar observaciones y acceder a una variedad de herramientas útiles, se les pide que se registren y proporcionen información personal, incluyendo nombre, apellido y dirección de correo electrónico.",
     "inch": "pulgada",
+    "Inactive": "Inactivo",
     "Include catalog(s)": "Incluir catálogo(s)",
     "Include catalogs": "Incluir catálogos",
     "Includes your own lists, subscribed lists, and all public lists.": "Incluye tus propias listas, listas suscritas y todas las listas públicas.",

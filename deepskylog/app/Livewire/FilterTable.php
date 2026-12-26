@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\FiltersActive;
 use App\Livewire\Concerns\GroupsRows;
 use App\Livewire\Concerns\SortsEmptyLast;
 use App\Livewire\Concerns\SortsStably;
@@ -19,6 +20,7 @@ use PowerComponents\LivewirePowerGrid\PowerGridFields;
 
 final class FilterTable extends PowerGridComponent
 {
+    use FiltersActive;
     use GroupsRows;
     use SortsEmptyLast;
     use SortsStably;
@@ -41,7 +43,7 @@ final class FilterTable extends PowerGridComponent
         return [
             PowerGrid::header()
                 ->showSearchInput()->showToggleColumns()
-                ->includeViewOnTop('partials.group-rows'),
+                ->includeViewOnTop('partials.table-choices'),
 
             PowerGrid::footer()
                 ->showPerPage(25)
@@ -68,12 +70,12 @@ final class FilterTable extends PowerGridComponent
         // The make, type and color columns are searchable, so their tables are
         // joined here: PowerGrid qualifies a searchable column with the table of
         // the query's base model unless the column carries its own table prefix.
-        return DSL_Filter::query()
+        return $this->whereActive(DSL_Filter::query()
             ->select('filters.*')
             ->leftJoin('filter_makes', 'filter_makes.id', '=', 'filters.make_id')
             ->leftJoin('filter_types', 'filter_types.id', '=', 'filters.type_id')
             ->leftJoin('filter_colors', 'filter_colors.id', '=', 'filters.color_id')
-            ->where('filters.user_id', Auth::id());
+            ->where('filters.user_id', Auth::id()));
     }
 
     public function fields(): PowerGridFields

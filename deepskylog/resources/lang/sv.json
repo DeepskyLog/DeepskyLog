@@ -1640,6 +1640,7 @@
     "In case the registered user has not recorded any information in DeepskyLog within 24 months after registration, his account will be made obsolete and personal information deleted from the database.": "Om den registrerade användaren inte har registrerat någon information i DeepskyLog inom 24 månader efter registrering, kommer hans konto att göras föråldrat och personlig information raderas från databasen.",
     "In case users want to record observations and get access to a variety of useful tools, the user is asked to register and provide personal information including name, first name and email address.": "Om användare vill registrera observationer och få tillgång till olika användbara verktyg, ombeds användaren att registrera sig och ange personlig information inklusive namn, förnamn och e-postadress.",
     "inch": "tum",
+    "Inactive": "Inaktiv",
     "Include catalog(s)": "Inkludera katalog(er)",
     "Include catalogs": "Inkludera kataloger",
     "Includes your own lists, subscribed lists, and all public lists.": "Omfattar dina egna listor, prenumererade listor och alla publika listor.",

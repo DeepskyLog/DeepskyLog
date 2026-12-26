@@ -1642,6 +1642,7 @@
     "In case the registered user has not recorded any information in DeepskyLog within 24 months after registration, his account will be made obsolete and personal information deleted from the database.": "Indien de geregistreerde gebruiker binnen 24 maanden na registratie geen informatie heeft geregistreerd in DeepskyLog, wordt zijn account verwijderd en worden persoonlijke gegevens uit de database verwijderd.",
     "In case users want to record observations and get access to a variety of useful tools, the user is asked to register and provide personal information including name, first name and email address.": "Indien gebruikers waarnemingen willen registreren en toegang willen krijgen tot een verscheidenheid aan nuttige tools, wordt de gebruiker gevraagd zich te registreren en persoonlijke informatie te verstrekken, waaronder naam, voornaam en e-mailadres.",
     "inch": "inch",
+    "Inactive": "Inactief",
     "Include catalog(s)": "Inclusief catalogi",
     "Include catalogs": "Catalogi opnemen",
     "Includes your own lists, subscribed lists, and all public lists.": "Inclusief je eigen lijsten, geabonneerde lijsten en alle openbare lijsten.",

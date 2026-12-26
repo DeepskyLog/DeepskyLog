@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\FiltersActive;
 use App\Livewire\Concerns\GroupsRows;
 use App\Livewire\Concerns\SortsEmptyLast;
 use App\Livewire\Concerns\SortsStably;
@@ -21,6 +22,7 @@ use PowerComponents\LivewirePowerGrid\PowerGridFields;
 #[Lazy]
 class LensTable extends PowerGridComponent
 {
+    use FiltersActive;
     use GroupsRows;
     use SortsEmptyLast;
     use SortsStably;
@@ -43,7 +45,7 @@ class LensTable extends PowerGridComponent
         return [
             PowerGrid::header()
                 ->showSearchInput()->showToggleColumns()
-                ->includeViewOnTop('partials.group-rows'),
+                ->includeViewOnTop('partials.table-choices'),
 
             PowerGrid::footer()
                 ->showPerPage(25)
@@ -69,10 +71,10 @@ class LensTable extends PowerGridComponent
         // The make column is searchable, so lens_makes is joined here: PowerGrid
         // qualifies a searchable column with the table of the query's base model
         // unless the column carries its own table prefix.
-        return Lens::query()
+        return $this->whereActive(Lens::query()
             ->select('lenses.*')
             ->leftJoin('lens_makes', 'lens_makes.id', '=', 'lenses.make_id')
-            ->where('lenses.user_id', Auth::id());
+            ->where('lenses.user_id', Auth::id()));
     }
 
     public function fields(): PowerGridFields

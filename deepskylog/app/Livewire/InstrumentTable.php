@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\FiltersActive;
 use App\Livewire\Concerns\GroupsRows;
 use App\Livewire\Concerns\SortsEmptyLast;
 use App\Livewire\Concerns\SortsStably;
@@ -21,6 +22,7 @@ use PowerComponents\LivewirePowerGrid\PowerGridFields;
 #[Lazy]
 class InstrumentTable extends PowerGridComponent
 {
+    use FiltersActive;
     use GroupsRows;
     use SortsEmptyLast;
     use SortsStably;
@@ -46,7 +48,7 @@ class InstrumentTable extends PowerGridComponent
         return [
             PowerGrid::header()
                 ->showSearchInput()->showToggleColumns()
-                ->includeViewOnTop('partials.group-rows'),
+                ->includeViewOnTop('partials.table-choices'),
 
             PowerGrid::footer()
                 ->showPerPage(25)
@@ -73,12 +75,12 @@ class InstrumentTable extends PowerGridComponent
         // The make, type and mount columns are searchable, so their tables are
         // joined here: PowerGrid qualifies a searchable column with the table of
         // the query's base model unless the column carries its own table prefix.
-        return Instrument::query()
+        return $this->whereActive(Instrument::query()
             ->select('instruments.*')
             ->leftJoin('instrument_makes', 'instrument_makes.id', '=', 'instruments.make_id')
             ->leftJoin('instrument_types', 'instrument_types.id', '=', 'instruments.instrument_type_id')
             ->leftJoin('mount_types', 'mount_types.id', '=', 'instruments.mount_type_id')
-            ->where('instruments.user_id', Auth::id());
+            ->where('instruments.user_id', Auth::id()));
     }
 
     public function fields(): PowerGridFields
