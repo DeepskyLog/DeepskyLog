@@ -35,6 +35,7 @@ use App\Services\ObjectErrorReportNotifier;
 use App\Services\ObjectGraphs;
 use App\Services\ObjectNameCatalogs;
 use App\Services\ObjectSearchIndex;
+use App\Services\Simbad;
 use App\Services\StarChartService;
 use App\Support\EphemerisDate;
 use Illuminate\Support\Facades\Cache;
@@ -3402,12 +3403,10 @@ class ObjectController extends Controller
 
         try {
             $objectName = $this->translateObjectNameForSimbad($object->name);
-            $simbadUrl = "https://simbad.cds.unistra.fr/simbad/sim-id?output.format=votable&Ident=" . urlencode($objectName);
+            $response = Simbad::votable($objectName);
 
-            $response = @file_get_contents($simbadUrl);
-
-            if ($response === false) {
-                return response()->json(['error' => 'Failed to fetch data from SIMBAD.'], 500);
+            if ($response === null) {
+                return response()->json(['error' => Simbad::unavailableMessage()], 503);
             }
 
             $xml = simplexml_load_string($response);
@@ -3956,10 +3955,9 @@ class ObjectController extends Controller
         $name = $request->input('name');
         $name = $this->translateObjectNameForSimbad($name);
 
-        $simbadUrl = "https://simbad.cds.unistra.fr/simbad/sim-id?output.format=votable&Ident=" . urlencode($name);
-        $response = @file_get_contents($simbadUrl);
-        if ($response === false) {
-            return response()->json(['error' => 'Failed to fetch data from SIMBAD.'], 500);
+        $response = Simbad::votable($name);
+        if ($response === null) {
+            return response()->json(['error' => Simbad::unavailableMessage()], 503);
         }
 
         $xml = simplexml_load_string($response);
@@ -4174,18 +4172,12 @@ class ObjectController extends Controller
         $this->authorize('update', $object);
 
         try {
-            // Query SIMBAD for object data
-            // Using SIMBAD TAP service or basic query
             $objectName = $this->translateObjectNameForSimbad($object->name);
 
-            // Build SIMBAD query URL (using votable format for easy parsing)
-            $simbadUrl = "https://simbad.cds.unistra.fr/simbad/sim-id?output.format=votable&Ident=" . urlencode($objectName);
+            $response = Simbad::votable($objectName);
 
-            // Fetch data from SIMBAD
-            $response = @file_get_contents($simbadUrl);
-
-            if ($response === false) {
-                return redirect()->back()->with('error', __('Failed to fetch data from SIMBAD.'));
+            if ($response === null) {
+                return redirect()->back()->with('error', Simbad::unavailableMessage());
             }
 
             // Parse VOTable response

@@ -95,6 +95,11 @@ return [
         'delay' => (int) env('ASTRAROME_DELAY_MS', 1000),
     ],
 
+    'simbad' => [
+        // SIMBAD at Strasbourg and its official mirrors, tried in this order (App\Services\Simbad), free without a key
+        'urls' => array_filter(array_map('trim', explode(',', env('SIMBAD_URLS', 'https://simbad.cds.unistra.fr/simbad,https://simbad.cfa.harvard.edu/simbad,https://simbad.idia.ac.za/simbad')))),
+    ],
+
     'aavso' => [
         // The variable star index and latest estimates of the AAVSO (App\Services\AavsoVariableStars), free without a key
         'url' => env('AAVSO_VSX_URL', 'https://vsx.aavso.org/index.php'),
