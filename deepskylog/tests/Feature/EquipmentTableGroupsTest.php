@@ -50,7 +50,7 @@ it('groups the instruments per type or make, and remembers the choice', function
     groupedTable(InstrumentTable::class, 'instrument_type_name')
         ->assertSet('groupBy', 'instrument_type_name')
         ->assertSeeInOrder(['data-pg-group', 'Reflector', 'C three', 'D one', 'E five', 'data-pg-group', 'Refractor', 'A two', 'B four'], false)
-        ->call('sortBy', 'name')->call('sortBy', 'name')
+        ->call('sortBy', 'name')
         ->assertSeeInOrder(['E five', 'D one', 'C three', 'B four', 'A two']);
 
     groupedTable(InstrumentTable::class, 'makestr')

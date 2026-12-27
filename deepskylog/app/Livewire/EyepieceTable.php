@@ -29,6 +29,8 @@ final class EyepieceTable extends PowerGridComponent
 
     public string $tableName = 'eyepiece-table';
 
+    public string $sortField = 'name';
+
     // The datasource joins the makes and types, which have an id as well.
     public string $primaryKey = 'eyepieces.id';
 

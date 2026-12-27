@@ -31,6 +31,8 @@ class InstrumentTable extends PowerGridComponent
 
     public string $tableName = 'instrument-table';
 
+    public string $sortField = 'name';
+
     // The datasource joins the makes and types, which have an id as well.
     public string $primaryKey = 'instruments.id';
 

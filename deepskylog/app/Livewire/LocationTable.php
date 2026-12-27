@@ -31,6 +31,8 @@ final class LocationTable extends PowerGridComponent
 
     public string $tableName = 'location-table';
 
+    public string $sortField = 'name';
+
     public function setUp(): array
     {
         $this->showCheckBox();

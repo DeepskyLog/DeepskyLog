@@ -31,6 +31,8 @@ class LensTable extends PowerGridComponent
 
     public string $tableName = 'lens-table';
 
+    public string $sortField = 'name';
+
     // The datasource joins the makes and types, which have an id as well.
     public string $primaryKey = 'lenses.id';
 

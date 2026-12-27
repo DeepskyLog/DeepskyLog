@@ -159,3 +159,24 @@ test('the equipment tables sort the rows with the same Active value on their nam
     'filters' => [FilterTable::class, FilterFactory::class],
     'locations' => [LocationTable::class, LocationFactory::class],
 ]);
+
+test('the equipment and location tables start sorted on the name', function (string $component, string $factory) {
+    foreach (['Mmm item', 'Zzz item', 'Aaa item'] as $name) {
+        $factory::new()->create([
+            'user_id' => $this->user->id,
+            'observer' => $this->user->username,
+            'name' => $name,
+        ]);
+    }
+
+    Livewire::test($component)
+        ->assertSeeInOrder(['Aaa item', 'Mmm item', 'Zzz item'])
+        ->call('sortBy', 'name')
+        ->assertSeeInOrder(['Zzz item', 'Mmm item', 'Aaa item']);
+})->with([
+    [InstrumentTable::class, InstrumentFactory::class],
+    [EyepieceTable::class, EyepieceFactory::class],
+    [LensTable::class, LensFactory::class],
+    [FilterTable::class, FilterFactory::class],
+    [LocationTable::class, LocationFactory::class],
+]);

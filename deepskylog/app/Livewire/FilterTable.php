@@ -29,6 +29,8 @@ final class FilterTable extends PowerGridComponent
 
     public string $tableName = 'filter-table';
 
+    public string $sortField = 'name';
+
     // The datasource joins the makes and types, which have an id as well.
     public string $primaryKey = 'filters.id';
 
