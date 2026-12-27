@@ -1,9 +1,15 @@
 <?php
 
 use App\Livewire\AdminEyepieceTable;
+use App\Livewire\AdminEyepieceTypeTable;
+use App\Livewire\AdminFilterTable;
 use App\Livewire\AdminInstrumentTable;
+use App\Livewire\AdminLensTable;
 use App\Models\EyepieceMake;
+use App\Models\EyepieceType;
+use App\Models\FilterMake;
 use App\Models\InstrumentMake;
+use App\Models\LensMake;
 use App\Models\User;
 use Database\Factories\EyepieceFactory;
 use Database\Factories\InstrumentFactory;
@@ -42,3 +48,34 @@ test('the eyepiece makes can be sorted on their number of eyepieces', function (
         ->call('sortBy', 'number_of_eyepieces')
         ->assertSeeInOrder(['Many Oculars', 'Few Oculars']);
 });
+
+test('the admin tables of makes and types show the creation date and sort on id', function (string $table, string $model) {
+    test()->actingAs(User::factory()->create());
+
+    $attributes = $model === EyepieceType::class
+        ? ['eyepiece_makes_id' => EyepieceMake::firstOrCreate(['name' => 'Some make'])->id]
+        : [];
+    test()->travelTo('2026-03-04 12:00:00');
+    $model::create(['name' => 'Zz Sorttest'] + $attributes);
+    test()->travelTo('2026-05-06 12:00:00');
+    $model::create(['name' => 'Aa Sorttest'] + $attributes);
+
+    $component = Livewire::test($table)
+        ->set('search', 'Sorttest')
+        ->assertSee('2026-03-04')
+        ->assertSee('2026-05-06')
+        ->set('sortField', 'name')
+        ->assertSeeInOrder(['Aa Sorttest', 'Zz Sorttest'])
+        ->call('sortBy', 'id')
+        ->assertOk();
+
+    expect($component->instance()->columns()[0]->sortable)->toBeTrue();
+    $component->set('sortDirection', 'asc')->assertSeeInOrder(['Zz Sorttest', 'Aa Sorttest'])
+        ->set('sortDirection', 'desc')->assertSeeInOrder(['Aa Sorttest', 'Zz Sorttest']);
+})->with([
+    [AdminInstrumentTable::class, InstrumentMake::class],
+    [AdminEyepieceTable::class, EyepieceMake::class],
+    [AdminEyepieceTypeTable::class, EyepieceType::class],
+    [AdminLensTable::class, LensMake::class],
+    [AdminFilterTable::class, FilterMake::class],
+]);

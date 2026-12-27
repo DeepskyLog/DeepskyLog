@@ -10,13 +10,11 @@ class InstrumentMake extends Model
 {
     use ClearsResponseCache;
 
-    public $timestamps = false;
-
     protected $fillable = [
         'name',
     ];
 
-    public function instruments(): hasMany
+    public function instruments(): HasMany
     {
         return $this->hasMany(Instrument::class, 'make_id');
     }

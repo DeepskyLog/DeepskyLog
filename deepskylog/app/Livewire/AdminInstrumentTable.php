@@ -53,13 +53,17 @@ final class AdminInstrumentTable extends PowerGridComponent
     public function columns(): array
     {
         return [
-            Column::make('Id', 'id'),
+            Column::make('Id', 'id')
+                ->sortable(),
             Column::make(__('Name'), 'name')
                 ->sortable()
                 ->searchable(),
             Column::make(__('Number of instruments'), 'number_of_instruments')
                 ->sortable()
                 ->sortUsing(fn ($query, string $direction) => $query->orderBy('instruments_count', $direction)),
+            Column::make(__('Created at'), 'created_at')
+                ->sortable()
+                ->searchable(),
 
             Column::action(__('Action')),
         ];
