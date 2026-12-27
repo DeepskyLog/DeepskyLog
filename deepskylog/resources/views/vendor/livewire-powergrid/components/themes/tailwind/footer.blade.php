@@ -1,4 +1,4 @@
-{{-- PowerGrid's footer (7.4.1) with a name for screen readers on the choice of the number of rows; compare it with the vendor's file after an update --}}
+{{-- PowerGrid's footer (7.7.0) with a name for screen readers on the choice of the number of rows; compare it with the vendor's file after an update --}}
 @props([
     '__partial' => null,
 ])
@@ -25,7 +25,7 @@
         @if (filled(data_get($setUp, 'footer.perPage')) &&
                 count(data_get($setUp, 'footer.perPageValues')) > 1 &&
                 blank(data_get($setUp, 'footer.pagination')))
-            <div class="flex flex-row justify-center md:justify-start mb-2 md:mb-0">
+            <div class="flex flex-row justify-center sm:justify-start mb-2 sm:mb-0">
                 <div class="relative">
                     <select
                         wire:model.live="setUp.footer.perPage"

@@ -4761,16 +4761,16 @@
         },
         {
             "name": "nette/utils",
-            "version": "v4.1.6",
+            "version": "v4.1.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/nette/utils.git",
-                "reference": "6bf24518accf32cf845bca305e0b92078700fd01"
+                "reference": "08d394957db169a7295fcd455f63af200721610d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nette/utils/zipball/6bf24518accf32cf845bca305e0b92078700fd01",
-                "reference": "6bf24518accf32cf845bca305e0b92078700fd01",
+                "url": "https://api.github.com/repos/nette/utils/zipball/08d394957db169a7295fcd455f63af200721610d",
+                "reference": "08d394957db169a7295fcd455f63af200721610d",
                 "shasum": ""
             },
             "require": {
@@ -4820,35 +4820,28 @@
                 {
                     "name": "David Grudl",
                     "homepage": "https://davidgrudl.com"
-                },
-                {
-                    "name": "Nette Community",
-                    "homepage": "https://nette.org/contributors"
                 }
             ],
-            "description": "🛠  Nette Utils: lightweight utilities for string & array manipulation, image handling, safe JSON encoding/decoding, validation, slug or strong password generating etc.",
-            "homepage": "https://nette.org",
+            "description": "🛠 Nette Utils: small, well-tested helpers you would otherwise write yourself. Strings and arrays with UTF-8 in mind, safe JSON, images, validators, the file system and more.",
+            "homepage": "https://doc.nette.org/utils",
             "keywords": [
-                "array",
-                "core",
-                "datetime",
+                "arrays",
+                "filesystem",
+                "helpers",
                 "images",
                 "json",
                 "nette",
-                "paginator",
-                "password",
-                "slugify",
-                "string",
-                "unicode",
+                "slug",
+                "strings",
                 "utf-8",
-                "utility",
+                "utilities",
                 "validation"
             ],
             "support": {
                 "issues": "https://github.com/nette/utils/issues",
-                "source": "https://github.com/nette/utils/tree/v4.1.6"
+                "source": "https://github.com/nette/utils/tree/v4.1.7"
             },
-            "time": "2026-10-20T17:07:56+00:00"
+            "time": "2026-12-26T19:58:23+00:00"
         },
         {
             "name": "nikic/php-parser",
@@ -5586,16 +5579,16 @@
         },
         {
             "name": "phpoffice/phpspreadsheet",
-            "version": "5.13.0",
+            "version": "5.14.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/PHPOffice/PhpSpreadsheet.git",
-                "reference": "5b1987f100a008392e774da82413fb08c9ff13dd"
+                "reference": "b1228021e744ac7c9815651642e6906ff4cf95cd"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/PHPOffice/PhpSpreadsheet/zipball/5b1987f100a008392e774da82413fb08c9ff13dd",
-                "reference": "5b1987f100a008392e774da82413fb08c9ff13dd",
+                "url": "https://api.github.com/repos/PHPOffice/PhpSpreadsheet/zipball/b1228021e744ac7c9815651642e6906ff4cf95cd",
+                "reference": "b1228021e744ac7c9815651642e6906ff4cf95cd",
                 "shasum": ""
             },
             "require": {
@@ -5694,9 +5687,9 @@
             ],
             "support": {
                 "issues": "https://github.com/PHPOffice/PhpSpreadsheet/issues",
-                "source": "https://github.com/PHPOffice/PhpSpreadsheet/tree/5.13.0"
+                "source": "https://github.com/PHPOffice/PhpSpreadsheet/tree/5.14.0"
             },
-            "time": "2026-12-14T06:20:14+00:00"
+            "time": "2026-12-27T10:31:30+00:00"
         },
         {
             "name": "phpoffice/wmf",
@@ -5991,16 +5984,16 @@
         },
         {
             "name": "power-components/livewire-powergrid",
-            "version": "v7.6.1",
+            "version": "v7.7.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Power-Components/livewire-powergrid.git",
-                "reference": "5f23f0c1d953419311dc8ec46775e5f02f72c911"
+                "reference": "fe7bcb5f7b99f6b622e8a5dfe60bb8a5026d6676"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Power-Components/livewire-powergrid/zipball/5f23f0c1d953419311dc8ec46775e5f02f72c911",
-                "reference": "5f23f0c1d953419311dc8ec46775e5f02f72c911",
+                "url": "https://api.github.com/repos/Power-Components/livewire-powergrid/zipball/fe7bcb5f7b99f6b622e8a5dfe60bb8a5026d6676",
+                "reference": "fe7bcb5f7b99f6b622e8a5dfe60bb8a5026d6676",
                 "shasum": ""
             },
             "require": {
@@ -6009,7 +6002,7 @@
                 "livewire/livewire": "^4.0",
                 "php": "^8.3",
                 "power-components/partials": "^0.2.1",
-                "power-components/turbine": "^0.18"
+                "power-components/turbine": "^0.19"
             },
             "conflict": {
                 "illuminate/support": "<12.0",
@@ -6064,7 +6057,7 @@
             "homepage": "https://github.com/power-components/livewire-powergrid",
             "support": {
                 "issues": "https://github.com/Power-Components/livewire-powergrid/issues",
-                "source": "https://github.com/Power-Components/livewire-powergrid/tree/v7.6.1"
+                "source": "https://github.com/Power-Components/livewire-powergrid/tree/v7.7.0"
             },
             "funding": [
                 {
@@ -6072,7 +6065,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-26T15:45:09+00:00"
+            "time": "2026-12-27T01:02:27+00:00"
         },
         {
             "name": "power-components/partials",
@@ -6136,16 +6129,16 @@
         },
         {
             "name": "power-components/turbine",
-            "version": "v0.18.0",
+            "version": "v0.19.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Power-Components/turbine.git",
-                "reference": "08e5f24f98337358b54768335af0b5d45f6c9c78"
+                "reference": "4893b9fa146bdee30d924033eddda19b869ad4ec"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Power-Components/turbine/zipball/08e5f24f98337358b54768335af0b5d45f6c9c78",
-                "reference": "08e5f24f98337358b54768335af0b5d45f6c9c78",
+                "url": "https://api.github.com/repos/Power-Components/turbine/zipball/4893b9fa146bdee30d924033eddda19b869ad4ec",
+                "reference": "4893b9fa146bdee30d924033eddda19b869ad4ec",
                 "shasum": ""
             },
             "require": {
@@ -6208,7 +6201,7 @@
             ],
             "support": {
                 "issues": "https://github.com/Power-Components/turbine/issues",
-                "source": "https://github.com/Power-Components/turbine/tree/v0.18.0"
+                "source": "https://github.com/Power-Components/turbine/tree/v0.19.0"
             },
             "funding": [
                 {
@@ -6216,7 +6209,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-26T15:15:33+00:00"
+            "time": "2026-12-27T00:45:50+00:00"
         },
         {
             "name": "pragmarx/google2fa",
@@ -11270,16 +11263,16 @@
         },
         {
             "name": "voku/portable-ascii",
-            "version": "2.1.1",
+            "version": "2.1.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/voku/portable-ascii.git",
-                "reference": "8e1051fe39379367aecf014f41744ce7539a856f"
+                "reference": "50c513ec5ab7a47b81b6fce04a61eba791f37f55"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/voku/portable-ascii/zipball/8e1051fe39379367aecf014f41744ce7539a856f",
-                "reference": "8e1051fe39379367aecf014f41744ce7539a856f",
+                "url": "https://api.github.com/repos/voku/portable-ascii/zipball/50c513ec5ab7a47b81b6fce04a61eba791f37f55",
+                "reference": "50c513ec5ab7a47b81b6fce04a61eba791f37f55",
                 "shasum": ""
             },
             "require": {
@@ -11316,7 +11309,7 @@
             ],
             "support": {
                 "issues": "https://github.com/voku/portable-ascii/issues",
-                "source": "https://github.com/voku/portable-ascii/tree/2.1.1"
+                "source": "https://github.com/voku/portable-ascii/tree/2.1.2"
             },
             "funding": [
                 {
@@ -11340,7 +11333,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-04-26T05:33:54+00:00"
+            "time": "2026-12-27T14:30:30+00:00"
         },
         {
             "name": "web-auth/cose-lib",
