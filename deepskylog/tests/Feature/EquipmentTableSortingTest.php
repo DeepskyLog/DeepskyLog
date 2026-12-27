@@ -160,7 +160,7 @@ test('the equipment tables sort the rows with the same Active value on their nam
     'locations' => [LocationTable::class, LocationFactory::class],
 ]);
 
-test('the equipment and location tables start sorted on the name', function (string $component, string $factory) {
+test('the equipment and location tables start sorted on the name and remember another order', function (string $component, string $factory) {
     foreach (['Mmm item', 'Zzz item', 'Aaa item'] as $name) {
         $factory::new()->create([
             'user_id' => $this->user->id,
@@ -172,6 +172,13 @@ test('the equipment and location tables start sorted on the name', function (str
     Livewire::test($component)
         ->assertSeeInOrder(['Aaa item', 'Mmm item', 'Zzz item'])
         ->call('sortBy', 'name')
+        ->assertSeeInOrder(['Zzz item', 'Mmm item', 'Aaa item']);
+
+    // The next page load keeps the order the observer chose
+    Livewire::withoutLazyLoading();
+    Livewire::test($component)
+        ->assertSet('sortField', 'name')
+        ->assertSet('sortDirection', 'desc')
         ->assertSeeInOrder(['Zzz item', 'Mmm item', 'Aaa item']);
 })->with([
     [InstrumentTable::class, InstrumentFactory::class],

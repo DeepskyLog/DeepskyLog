@@ -45,7 +45,7 @@ class InstrumentTable extends PowerGridComponent
     {
         $this->showCheckBox();
 
-        $this->persist(['columns', 'filters']);
+        $this->persist(['columns', 'filters', 'sorting']);
 
         return [
             PowerGrid::header()
