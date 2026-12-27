@@ -4,7 +4,7 @@
             class="max-w-screen mx-auto bg-gray-900 px-2 py-10 sm:px-6 lg:px-8"
         >
             <h1 class="text-xl font-semibold leading-tight">
-                {{ __("Instrument Makes") }}
+                {{ __("Instrument makes") }}
             </h1>
         </div>
     </div>

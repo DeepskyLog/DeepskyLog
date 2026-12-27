@@ -260,12 +260,12 @@
                             @foreach ([
                                     [
                                         $sketchOfTheWeek,
-                                        __("Sketch of the Week"),
+                                        __("Sketch of the week"),
                                         route("sketch-of-the-week")
                                     ],
                                     [
                                         $sketchOfTheMonth,
-                                        __("Sketch of the Month"),
+                                        __("Sketch of the month"),
                                         route("sketch-of-the-month")
                                     ]
                                 ]

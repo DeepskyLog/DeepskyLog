@@ -53,7 +53,7 @@ class NotifyQueuedPdfFinished implements ShouldQueue
         $locale = $this->locale;
         $label = trim((string) ($status['label'] ?? '')) ?: (string) ($status['filename'] ?? '');
         $name = $kind::kindLabel($locale) . ($label !== '' ? ' - ' . $label : '');
-        $overview = '<a href="' . e(route('downloads.mine')) . '">' . e(__('Your PDFs and zip files', [], $locale)) . '</a>';
+        $overview = '<a href="' . e(route('downloads.mine')) . '">' . e(__('My PDFs and zip files', [], $locale)) . '</a>';
 
         if ($this->ready) {
             $subject = __('Your file is ready: :name', ['name' => $name], $locale);

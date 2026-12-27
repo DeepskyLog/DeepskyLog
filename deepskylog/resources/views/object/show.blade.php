@@ -1283,7 +1283,7 @@ try {
 
                             @if ($objectSketches->isNotEmpty())
                                 <div class="mt-6">
-                                    <h2 class="text-xl font-semibold text-white">{{ __('Sketch of the Week') }}</h2>
+                                    <h2 class="text-xl font-semibold text-white">{{ __('Sketch of the week') }}</h2>
                                     <div class="mt-2">
                                         <x-card>
                                             <div class="flex flex-wrap px-5">

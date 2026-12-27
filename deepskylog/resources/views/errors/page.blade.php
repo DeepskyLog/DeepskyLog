@@ -14,10 +14,10 @@
 
         @if ($search ?? false)
             <form action="{{ url('/search') }}" method="GET" role="search" class="mx-auto mt-6 flex max-w-md flex-col gap-2 sm:flex-row">
-                <label for="error-search" class="sr-only">{{ __('Search object') }}</label>
+                <label for="error-search" class="sr-only">{{ __('Search objects') }}</label>
                 <input id="error-search" name="q" type="search" required placeholder="{{ __('Enter object name') }}"
                     class="min-w-0 flex-1 rounded border border-gray-600 bg-gray-800 px-3 py-2 text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                <button type="submit" class="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">{{ __('Search object') }}</button>
+                <button type="submit" class="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">{{ __('Search objects') }}</button>
             </form>
         @endif
 

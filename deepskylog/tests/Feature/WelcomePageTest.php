@@ -164,7 +164,7 @@ it('shows the sketches of the week and month together', function () {
 
     $this->get('/')
         ->assertOk()
-        ->assertSeeInOrder(['Featured sketches', 'Sketch of the Week', 'm27.jpg', 'Sketch of the Month', 'm57.jpg'], false)
+        ->assertSeeInOrder(['Featured sketches', 'Sketch of the week', 'm27.jpg', 'Sketch of the month', 'm57.jpg'], false)
         ->assertSee(route('sketch-of-the-week'))
         ->assertSee(route('sketch-of-the-month'));
 });

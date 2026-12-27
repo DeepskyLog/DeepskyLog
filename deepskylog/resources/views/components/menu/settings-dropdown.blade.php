@@ -98,14 +98,14 @@
             <x-menu.item icon="cog" href="{{ route('profile.show') }}">{{ __('Profile') }}</x-menu.item>
 
             @if (Laravel\Jetstream\Jetstream::hasApiFeatures())
-                <x-menu.item icon="key" href="{{ route('api-tokens.index') }}">{!! __('API Tokens') !!}</x-menu.item>
+                <x-menu.item icon="key" href="{{ route('api-tokens.index') }}">{!! __('API tokens') !!}</x-menu.item>
             @endif
 
             <!-- Authentication -->
             <form method="POST" action="{{ route("logout") }}" x-data>
                 @csrf
 
-                <x-menu.item separator icon="arrow-left-start-on-rectangle" href="{{ route('logout') }}" @click.prevent="$root.submit();">{{ __('Log Out') }}</x-menu.item>
+                <x-menu.item separator icon="arrow-left-start-on-rectangle" href="{{ route('logout') }}" @click.prevent="$root.submit();">{{ __('Log out') }}</x-menu.item>
             </form>
         </x-menu.dropdown>
     @endif

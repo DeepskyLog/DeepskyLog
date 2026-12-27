@@ -31,16 +31,16 @@
             </x-slot>
 
             <!-- Team Management -->
-            <x-menu.header label="{!! __('Manage Team') !!}">
+            <x-menu.header label="{!! __('Manage team') !!}">
                 <!-- Team Settings -->
                 <x-menu.item
-                    :label="__('Team Settings')"
+                    :label="__('Team settings')"
                     href="{{ route('teams.show', Auth::user()->currentTeam->slug) }}"
                 />
             </x-menu.header>
 
             <!-- Team Switcher -->
-            <x-menu.header label="{!! __('Switch Teams') !!}">
+            <x-menu.header label="{!! __('Switch teams') !!}">
                 @foreach (Auth::user()->allTeams() as $team)
                     <x-switchable-team :team="$team" component="link" />
                 @endforeach

@@ -20,7 +20,7 @@
             <p>
                 <a href="{{ route("api.openapi") }}">openapi.json</a>
                 @auth
-                    &middot; <a href="{{ url("/user/api-tokens") }}">{{ __("API Tokens") }}</a>
+                    &middot; <a href="{{ url("/user/api-tokens") }}">{{ __("API tokens") }}</a>
                 @endauth
             </p>
         </div>

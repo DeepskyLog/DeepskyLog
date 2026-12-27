@@ -22,25 +22,25 @@
                 <x-menu.item icon="calendar-days" href="{{ route('star-parties.create') }}">{{ __('Starparty') }}</x-menu.item>
 
                 <x-menu.item separator href="{{ route('instrument.create') }}">
-                    <x-slot:svg><x-outline.telescope-icon class="h-4 w-4" /></x-slot:svg>{{ __('Instruments') }}
+                    <x-slot:svg><x-outline.telescope-icon class="h-4 w-4" /></x-slot:svg>{{ __('Instrument') }}
                 </x-menu.item>
 
-                <x-menu.item icon="globe-europe-africa" href="{{ route('location.create') }}">{{ __('Locations') }}</x-menu.item>
+                <x-menu.item icon="globe-europe-africa" href="{{ route('location.create') }}">{{ __('Location') }}</x-menu.item>
 
                 <x-menu.item href="{{ route('eyepiece.create') }}">
-                    <x-slot:svg><x-outline.eyepiece-icon class="h-4 w-4" /></x-slot:svg>{{ __('Eyepieces') }}
+                    <x-slot:svg><x-outline.eyepiece-icon class="h-4 w-4" /></x-slot:svg>{{ __('Eyepiece') }}
                 </x-menu.item>
 
                 <x-menu.item href="/filter/create">
-                    <x-slot:svg><x-outline.filter-icon class="h-4 w-4" /></x-slot:svg>{{ __('Filters') }}
+                    <x-slot:svg><x-outline.filter-icon class="h-4 w-4" /></x-slot:svg>{{ __('Filter') }}
                 </x-menu.item>
 
                 <x-menu.item href="/lens/create">
-                    <x-slot:svg><x-outline.barlow-icon class="h-4 w-4" /></x-slot:svg>{{ __('Lenses') }}
+                    <x-slot:svg><x-outline.barlow-icon class="h-4 w-4" /></x-slot:svg>{{ __('Lens') }}
                 </x-menu.item>
 
                 <x-menu.item href="{{ route('instrumentset.create') }}">
-                    <x-slot:svg><x-outline.instrument-set-icon class="h-4 w-4" /></x-slot:svg>{{ __('Instrument sets') }}
+                    <x-slot:svg><x-outline.instrument-set-icon class="h-4 w-4" /></x-slot:svg>{{ __('Instrument set') }}
                 </x-menu.item>
 
                 <x-menu.item separator icon="plus-circle" href="{{ route('object.create') }}">{{ __('Object') }}</x-menu.item>

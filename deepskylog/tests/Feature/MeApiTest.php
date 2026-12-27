@@ -179,7 +179,7 @@ it('shows the page on which observers make their API tokens', function () {
     $this->actingAs(User::factory()->withPersonalTeam()->create())
         ->get(route('api-tokens.index'))
         ->assertOk()
-        ->assertSee(__('API Tokens'));
+        ->assertSee(__('API tokens'));
 });
 
 it('gives every token made on the page the read permission, without permission checkboxes', function () {

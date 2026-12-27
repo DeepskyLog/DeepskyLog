@@ -175,7 +175,7 @@
 
                             @if (Laravel\Jetstream\Jetstream::hasApiFeatures())
                                 <x-dropdown.item href="{{ route('api-tokens.index') }}"
-                                    label="{{ __('API Tokens') }}" />
+                                    label="{{ __('API tokens') }}" />
                             @endif
 
                             <!-- Authentication -->
@@ -183,7 +183,7 @@
                                 @csrf
 
                                 <x-dropdown.item icon="arrow-left-start-on-rectangle" href="{{ route('logout') }}"
-                                    @click.prevent="$root.submit();" label="{{ __('Log Out') }}" />
+                                    @click.prevent="$root.submit();" label="{{ __('Log out') }}" />
                             </form>
 
                             <!-- Team Management -->
@@ -191,18 +191,18 @@
                                 <div class="border-t border-gray-400"></div>
 
                                 <div class="block px-4 py-2 text-xs text-gray-400">
-                                    {!! __('Manage Team') !!}
+                                    {!! __('Manage team') !!}
                                 </div>
 
                                 <!-- Team Settings -->
                                 <x-dropdown.item href="{{ route('teams.show', Auth::user()->currentTeam->slug) }}"
-                                    :active="request()->routeIs('teams.show')" label="{{ __('Team Settings') }}" />
+                                    :active="request()->routeIs('teams.show')" label="{{ __('Team settings') }}" />
 
                                 <div class="border-t border-gray-400"></div>
 
                                 <!-- Team Switcher -->
                                 <div class="block px-4 py-2 text-xs text-gray-400">
-                                    {!! __('Switch Teams') !!}
+                                    {!! __('Switch teams') !!}
                                 </div>
 
                                 @foreach (Auth::user()->allTeams() as $team)

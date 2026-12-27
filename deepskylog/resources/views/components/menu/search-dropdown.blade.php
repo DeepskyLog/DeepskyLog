@@ -9,9 +9,9 @@
             </x-slot>
 
             {{-- preserve original items as plain links (icons handled inside original x-dropdown.item) --}}
-            <x-menu.item icon="magnifying-glass" href="{{ route('search.advanced') }}">{{ __('Search object') }}</x-menu.item>
+            <x-menu.item icon="magnifying-glass" href="{{ route('search.advanced') }}">{{ __('Search objects') }}</x-menu.item>
 
-            <x-menu.item icon="globe-europe-africa" href="{{ route('search.observations.advanced') }}">{{ __('Search Observations') }}</x-menu.item>
+            <x-menu.item icon="globe-europe-africa" href="{{ route('search.observations.advanced') }}">{{ __('Search observations') }}</x-menu.item>
 
         </x-menu.dropdown>
     </div>

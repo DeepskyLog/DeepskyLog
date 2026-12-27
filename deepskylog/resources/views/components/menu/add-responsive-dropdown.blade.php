@@ -42,33 +42,33 @@
 
                 <x-dropdown.item separator href="{{ route('instrument.create') }}">
                     <x-outline.telescope-icon class="h-4 w-4 mr-2 text-gray-300 inline-block align-middle" />
-                    {{ __('Instruments') }}
+                    {{ __('Instrument') }}
                 </x-dropdown.item>
 
                 <x-dropdown.item
                     icon="globe-europe-africa"
                     href="{{ route('location.create') }}"
-                    label="{{ __('Locations') }}"
+                    label="{{ __('Location') }}"
                 />
 
                 <x-dropdown.item href="{{ route('eyepiece.create') }}">
                     <x-outline.eyepiece-icon class="h-4 w-4 mr-2 text-gray-300 inline-block align-middle" />
-                    {{ __('Eyepieces') }}
+                    {{ __('Eyepiece') }}
                 </x-dropdown.item>
 
                 <x-dropdown.item href="/filter/create">
                     <x-outline.filter-icon class="h-4 w-4 mr-2 text-gray-300 inline-block align-middle" />
-                    {{ __('Filters') }}
+                    {{ __('Filter') }}
                 </x-dropdown.item>
 
                 <x-dropdown.item href="/lens/create">
                     <x-outline.barlow-icon class="h-4 w-4 mr-2 text-gray-300 inline-block align-middle" />
-                    {{ __('Lenses') }}
+                    {{ __('Lens') }}
                 </x-dropdown.item>
 
                 <x-dropdown.item href="{{ route('instrumentset.create') }}">
                     <x-outline.instrument-set-icon class="h-4 w-4 mr-2 text-gray-300 inline-block align-middle" />
-                    {{ __('Instrument sets') }}
+                    {{ __('Instrument set') }}
                 </x-dropdown.item>
 
                 <x-dropdown.item

@@ -15,7 +15,7 @@
                     @endif
 
                     @if (Auth::user()->isAdministrator() || Auth::user()->isDatabaseExpert())
-                        <x-menu.item separator icon="check-badge" href="{{ route('admin.objects.check') }}">{{ __('Check Objects') }}</x-menu.item>
+                        <x-menu.item separator icon="check-badge" href="{{ route('admin.objects.check') }}">{{ __('Check objects') }}</x-menu.item>
 
                         <x-menu.item icon="exclamation-triangle" href="{{ route('admin.suspect-observations') }}">{{ __('Suspect observations') }}</x-menu.item>
 
@@ -35,15 +35,15 @@
                     @endif
 
                     @if (Auth::user()->isAdministrator())
-                        <x-menu.item href="/admin/instrument">{{ __('Instrument Makes') }}</x-menu.item>
+                        <x-menu.item href="/admin/instrument">{{ __('Instrument makes') }}</x-menu.item>
 
-                        <x-menu.item href="/admin/eyepiece">{{ __('Eyepiece Makes') }}</x-menu.item>
+                        <x-menu.item href="/admin/eyepiece">{{ __('Eyepiece makes') }}</x-menu.item>
 
-                        <x-menu.item href="/admin/eyepiece-types">{{ __('Eyepiece Types') }}</x-menu.item>
+                        <x-menu.item href="/admin/eyepiece-types">{{ __('Eyepiece types') }}</x-menu.item>
 
-                        <x-menu.item href="/admin/filter">{{ __('Filter Makes') }}</x-menu.item>
+                        <x-menu.item href="/admin/filter">{{ __('Filter makes') }}</x-menu.item>
 
-                        <x-menu.item href="/admin/lens">{{ __('Lens Makes') }}</x-menu.item>
+                        <x-menu.item href="/admin/lens">{{ __('Lens makes') }}</x-menu.item>
                     @endif
                 </x-menu.dropdown>
             </div>

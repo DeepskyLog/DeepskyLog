@@ -46,7 +46,7 @@
                         type="submit"
                         class="ml-2 text-sm text-gray-200 underline hover:text-gray-400"
                     >
-                        {{ __("Log Out") }}
+                        {{ __("Log out") }}
                     </button>
                 </form>
             </div>

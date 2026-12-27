@@ -10,11 +10,11 @@
             </x-slot>
 
             {{-- Content slot: keep the same items (icons restored) --}}
-            <x-menu.item icon="sparkles" href="/sketch-of-the-week" data-first>{{ __('Sketch of the Week') }}</x-menu.item>
+            <x-menu.item icon="sparkles" href="/sketch-of-the-week" data-first>{{ __('Sketch of the week') }}</x-menu.item>
 
-            <x-menu.item icon="sparkles" href="/sketch-of-the-month">{{ __('Sketch of the Month') }}</x-menu.item>
+            <x-menu.item icon="sparkles" href="/sketch-of-the-month">{{ __('Sketch of the month') }}</x-menu.item>
 
-            <x-menu.item icon="star" href="{{ route('objects-of-the-month.index') }}">{{ __('Object of the Month') }}</x-menu.item>
+            <x-menu.item icon="star" href="{{ route('objects-of-the-month.index') }}">{{ __('Object of the month') }}</x-menu.item>
 
             <x-menu.item icon="trophy" href="{{ route('challenges.index') }}">{{ __('Observing challenges') }}</x-menu.item>
 

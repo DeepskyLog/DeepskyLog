@@ -12,13 +12,13 @@
             <x-dropdown.item
                 icon="magnifying-glass"
                 href="{{ route('search.advanced') }}"
-                label="{{ __('Search object') }}"
+                label="{{ __('Search objects') }}"
             />
 
             <x-dropdown.item
                 icon="globe-europe-africa"
                 href="{{ route('search.observations.advanced') }}"
-                label="{{ __('Search Observations') }}"
+                label="{{ __('Search observations') }}"
             />
         </div>
     </div>

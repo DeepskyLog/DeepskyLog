@@ -2,7 +2,7 @@
     <div>
         <div class="max-w-screen mx-auto bg-gray-900 px-2 py-10 sm:px-6 lg:px-8">
             <h1 class="text-xl font-semibold leading-tight">
-                {{ __('Check Objects') }}
+                {{ __('Check objects') }}
             </h1>
             <p class="mt-2 text-sm text-gray-300">
                 {{ __('Checks object constellations, incomplete objects, orphan object names, and observations that still reference unknown objects.') }}

@@ -31,7 +31,7 @@
                             icon="check-badge"
                             separator
                             href="{{ route('admin.objects.check') }}"
-                            label="{{ __('Check Objects') }}"
+                            label="{{ __('Check objects') }}"
                         />
 
                         <x-dropdown.item
@@ -87,27 +87,27 @@
                     @if (Auth::user()->isAdministrator())
                         <x-dropdown.item
                             href="/admin/instrument"
-                            label="{{ __('Instrument Makes') }}"
+                            label="{{ __('Instrument makes') }}"
                         />
 
                         <x-dropdown.item
                             href="/admin/eyepiece"
-                            label="{{ __('Eyepiece Makes') }}"
+                            label="{{ __('Eyepiece makes') }}"
                         />
 
                         <x-dropdown.item
                             href="/admin/eyepiece-types"
-                            label="{{ __('Eyepiece Types') }}"
+                            label="{{ __('Eyepiece types') }}"
                         />
 
                         <x-dropdown.item
                             href="/admin/filter"
-                            label="{{ __('Filter Makes') }}"
+                            label="{{ __('Filter makes') }}"
                         />
 
                         <x-dropdown.item
                             href="/admin/lens"
-                            label="{{ __('Lens Makes') }}"
+                            label="{{ __('Lens makes') }}"
                         />
                     @endif
                 </div>

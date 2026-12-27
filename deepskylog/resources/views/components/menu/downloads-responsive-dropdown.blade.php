@@ -34,7 +34,7 @@
                 <x-dropdown.item
                     icon="document-arrow-down"
                     href="{{ route('downloads.mine') }}"
-                    label="{{ __('Your PDFs and zip files') }}"
+                    label="{{ __('My PDFs and zip files') }}"
                 />
             @endauth
         </div>

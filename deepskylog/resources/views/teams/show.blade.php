@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="bg-gray-900 text-xl font-semibold leading-tight">
-            {!! __("Team Settings") !!}
+            {!! __("Team settings") !!}
         </h2>
     </x-slot>
 

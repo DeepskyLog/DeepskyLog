@@ -64,7 +64,7 @@ test('administrator can view the local check objects page', function () {
     $this->actingAs($user)
         ->get(route('admin.objects.check'))
         ->assertOk()
-        ->assertSee('Check Objects')
+        ->assertSee('Check objects')
         ->assertSee('Objects constellation')
         ->assertSee('Objects and object names');
 });
@@ -75,7 +75,7 @@ test('database expert can view the local check objects page', function () {
     $this->actingAs($user)
         ->get(route('admin.objects.check'))
         ->assertOk()
-        ->assertSee('Check Objects');
+        ->assertSee('Check objects');
 });
 
 test('administrator can delete orphan object names', function () {

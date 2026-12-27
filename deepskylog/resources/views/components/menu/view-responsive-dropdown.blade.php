@@ -16,19 +16,19 @@
             <x-dropdown.item
                 icon="sparkles"
                 href="/sketch-of-the-week"
-                label="{{ __('Sketch of the Week') }}"
+                label="{{ __('Sketch of the week') }}"
             />
 
             <x-dropdown.item
                 icon="sparkles"
                 href="/sketch-of-the-month"
-                label="{{ __('Sketch of the Month') }}"
+                label="{{ __('Sketch of the month') }}"
             />
 
             <x-dropdown.item
                 icon="star"
                 href="{{ route('objects-of-the-month.index') }}"
-                label="{{ __('Object of the Month') }}"
+                label="{{ __('Object of the month') }}"
             />
 
             <x-dropdown.item
@@ -54,6 +54,13 @@
                 href="{{ route('mars-venus.show') }}"
                 label="{{ __('Mars and Venus tonight') }}"
             />
+
+            @if (!Auth::guest() && Auth::user()->isObserver())
+                <x-dropdown.item href="{{ route('session.all') }}">
+                    <x-outline.session-icon class="h-4 w-4 mr-2 ml-0 text-gray-300" />
+                    {{ __('All sessions') }}
+                </x-dropdown.item>
+            @endif
 
             <x-dropdown.item
                 icon="bars-3-center-left"
@@ -118,6 +125,12 @@
 
             <x-dropdown.item
                 separator
+                icon="list-bullet"
+                href="{{ route('observing-lists.discover') }}"
+                label="{{ __('Observing lists') }}"
+            />
+
+            <x-dropdown.item
                 icon="pencil-square"
                 href="{{ url('/catalogs') }}"
                 label="{{ __('Catalogs') }}"
