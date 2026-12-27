@@ -202,6 +202,9 @@ Route::get('/observers/{observer}/blog', [App\Http\Controllers\ObserverBlogContr
 // The year in review of an observer: what they observed in a finished year
 Route::get('/observers/{observer}/year/{year}', [App\Http\Controllers\ObserverYearController::class, 'show'])
     ->whereNumber('year')->name('observer.year');
+// The picture social media show for a link to it
+Route::get('/observers/{observer}/year/{year}/share-image.jpg', [App\Http\Controllers\ObserverYearController::class, 'shareImage'])
+    ->whereNumber('year')->name('observer.year.share-image')->middleware('doNotCacheResponse');
 Route::post('/observers/{observer}/follow', [App\Http\Controllers\FollowController::class, 'follow'])
     ->name('observer.follow')->middleware(['auth', 'verified', 'doNotCacheResponse']);
 Route::post('/observers/{observer}/unfollow', [App\Http\Controllers\FollowController::class, 'unfollow'])

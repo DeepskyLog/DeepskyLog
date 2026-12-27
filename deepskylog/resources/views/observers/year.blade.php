@@ -23,7 +23,6 @@
                 "year" => $year,
             ]),
         );
-        $shareImage = $drawings->first()?->drawingUrl();
         $date = fn(string $date) => \Carbon\Carbon::parse($date)
             ->locale($locale)
             ->isoFormat("LL");
@@ -47,39 +46,26 @@
     @endphp
 
     @push ("head")
-        @php
-            // WhatsApp skips large images: the drawing is shared as a preview of at most 300 KB.
-            $ogPreview = $shareImage
-                ? \App\Services\SharePreviewImage::for($shareImage)
-                : null;
-            $ogImage = $ogPreview["url"] ?? url("/images/logo2.png");
-        @endphp
-
         <meta property="og:type" content="article" />
         <meta property="og:title" content="{{ $title }}" />
         <meta property="og:description" content="{{ $shareDesc }}" />
         <meta property="og:url" content="{{ $shareUrl }}" />
-        <meta property="og:image" content="{{ $ogImage }}" />
-        @if (!empty($ogPreview["width"]) && !empty($ogPreview["height"]))
-            <meta
-                property="og:image:width"
-                content="{{ $ogPreview["width"] }}"
-            />
-            <meta
-                property="og:image:height"
-                content="{{ $ogPreview["height"] }}"
-            />
-        @endif
+        <meta property="og:image" content="{{ $shareImage }}" />
+        <meta
+            property="og:image:width"
+            content="{{ \App\Services\ObserverYearShareImage::WIDTH }}"
+        />
+        <meta
+            property="og:image:height"
+            content="{{ \App\Services\ObserverYearShareImage::HEIGHT }}"
+        />
 
         <meta property="og:site_name" content="DeepskyLog" />
         <meta name="description" content="{{ $shareDesc }}" />
-        <meta
-            name="twitter:card"
-            content="{{ $shareImage ? "summary_large_image" : "summary" }}"
-        />
+        <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="{{ $title }}" />
         <meta name="twitter:description" content="{{ $shareDesc }}" />
-        <meta name="twitter:image" content="{{ $ogImage }}" />
+        <meta name="twitter:image" content="{{ $shareImage }}" />
     @endpush
 
     <div class="mx-auto max-w-screen-lg bg-gray-900 px-4 py-6 sm:px-6 lg:px-8">
@@ -120,6 +106,10 @@
                     >
                 @endforeach
             </nav>
+        @endif
+
+        @if ($cards !== null)
+            @include("observers.partials.year-cards", ["shareText" => __("My year :year under the stars, on DeepskyLog", ["year" => $year]) . "\n\n" . $shareUrl . "\n\n#astronomy #deepsky #deepskylog"])
         @endif
 
         {{-- The totals, compared with the year before --}}
@@ -581,7 +571,7 @@
             <div
                 id="social-buttons"
                 data-share
-                data-share-image="{{ $shareImage ?? "" }}"
+                data-share-image="{{ $shareImage }}"
                 data-share-title="{{ $title }}"
                 data-share-text="{{ $shareDesc . "\n\n" . $shareTags }}"
                 data-share-url="{{ $shareUrl }}"

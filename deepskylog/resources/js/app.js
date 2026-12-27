@@ -33,3 +33,9 @@ L.Icon.Default.mergeOptions({
 	iconUrl: markerIcon,
 	shadowUrl: markerShadow,
 });
+
+// "Share your year" on the year in review: only loaded on that page
+const yearCardsRoot = document.getElementById('year-cards');
+if (yearCardsRoot) {
+	import('./year-cards/index.js').then((module) => module.default(yearCardsRoot));
+}

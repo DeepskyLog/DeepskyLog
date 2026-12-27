@@ -7,8 +7,11 @@ use App\Models\ObservingGoal;
 use App\Models\User;
 use App\Services\ObserverBlog;
 use App\Services\ObserverYear;
+use App\Services\ObserverYearCards;
+use App\Services\ObserverYearShareImage;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 function yearObservation(User $observer, string $object, string $date, array $attributes = []): Observation
 {
@@ -164,4 +167,58 @@ it('sends the year in review once as a DeepskyLog message', function () {
 
     // The current year has not ended.
     $this->artisan('observers:send-year-review --year=2026')->assertFailed();
+});
+
+it('offers the cards to share only to the observer', function () {
+    yearObservation($this->observer, 'M 1', '2025-02-10');
+    $url = route('observer.year', ['observer' => 'year-watcher', 'year' => 2025]);
+
+    $this->get($url)->assertOk()->assertDontSee('id="year-cards"', false);
+    $this->actingAs(User::factory()->create())->get($url)->assertOk()->assertDontSee('id="year-cards"', false);
+    $this->actingAs($this->observer)->get($url)
+        ->assertOk()
+        ->assertSee('id="year-cards"', false)
+        ->assertViewHas('cards', fn (array $data) => $data['year'] === 2025 && $data['name'] === 'Year Watcher');
+});
+
+it('makes cards of what there is to show, without the location', function () {
+    $this->location->update(['name' => 'My own garden']);
+    yearObservation($this->observer, 'M 1', '2025-02-10', ['location_id' => $this->location->id]);
+    yearObservation($this->observer, 'M 2', '2025-02-10', ['location_id' => $this->location->id]);
+    yearObservation($this->observer, 'M 3', '2025-05-10');
+
+    $summary = (new ObserverYear($this->observer, 2025))->summary();
+    $data    = (new ObserverYearCards($this->observer, 2025, $summary, collect()))->data();
+    $cards   = collect($data['cards'])->keyBy('kind');
+
+    // No drawings, instruments or catalogs: no cards for them.
+    expect($summary['best_night']['location'])->toBe('My own garden')
+        ->and(json_encode($data))->not->toContain('My own garden')
+        ->and($cards->keys()->all())->not->toContain('drawings', 'instruments', 'catalogs')
+        ->and($cards->keys()->first())->toBe('cover')
+        ->and($cards->keys()->last())->toBe('closing')
+        ->and($cards['totals']['hero']['value'])->toBe(3)
+        ->and($cards['totals']['note'])->toBeNull()
+        ->and($cards['months']['heading'])->toBe('February')
+        ->and($cards['months']['busiest'])->toBe(1)
+        ->and($cards['night']['value'])->toBe(2)
+        ->and($cards['night']['label'])->toBe('different objects')
+        ->and($cards['discoveries']['names'])->toBe(['M 1', 'M 2', 'M 3'])
+        ->and($cards['closing']['title'])->toBe('Clear skies in 2026!');
+});
+
+it('draws the picture social media show for a shared link', function () {
+    Storage::fake('local');
+    yearObservation($this->observer, 'M 1', '2025-02-10');
+
+    $page = $this->get(route('observer.year', ['observer' => 'year-watcher', 'year' => 2025]))->assertOk();
+    $page->assertSee('<meta property="og:image" content="' . e($page->viewData('shareImage')) . '"', false);
+
+    $response = $this->get($page->viewData('shareImage'))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+    $file     = $response->baseResponse->getFile()->getPathname();
+    expect(array_slice(getimagesize($file), 0, 2))->toBe([ObserverYearShareImage::WIDTH, ObserverYearShareImage::HEIGHT])
+        // WhatsApp shows no larger picture.
+        ->and(filesize($file))->toBeLessThan(300 * 1024);
+
+    $this->get(route('observer.year.share-image', ['observer' => 'year-watcher', 'year' => 2024]))->assertNotFound();
 });

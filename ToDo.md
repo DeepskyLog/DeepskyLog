@@ -6,6 +6,7 @@
   - [ ] Only needs PHP 8.4 -> Ubuntu 26.04 LTS.
   - [ ] With PHP 8.4: raise `config.platform.php` in `composer.json` and update openspout to 5.16.1 or later (security advisory GHSA-84qc-g7hh-cwgg, only in reading spreadsheets, which DeepskyLog does not do). Until then a full `composer update` needs `--no-security-blocking`, followed by `composer audit`.
 - [ ] On real server:
+  - [ ] Year in review cards: run `npm install` before `npm run build` (new package `mediabunny`).
   - [ ] When the site moves to `www.deepskylog.org`: change the address in `MCP.md`.
 - [ ] OAuth for the MCP server, once the site is on `www.deepskylog.org` (the connections are tied to the address): observers then connect by logging in instead of with a token, also from claude.ai, the Claude phone app and ChatGPT.
   - [ ] Install Laravel Passport next to Sanctum (both add token methods to the `User` model); the existing tokens have to keep working.
@@ -17,6 +18,7 @@
 
 ### Done
 
+- [X] Share your year: on their own year in review, an observer shares cards (the year in numbers, busiest month, best night, new objects, faintest and rarest object, catalog progress, drawings, most used instrument) as pictures for a story (9:16) or a post (4:5), one or all, or as a reel (an MP4 of about half a minute, made in the browser): with the share sheet of the phone, by downloading, or copied to paste into a post on Facebook or X. A shared link to a year in review shows a picture with the year, the totals and a drawing.
 - [X] The equipment and location tables ask before an item is deleted, and can be grouped by type, make or country (from five rows on, the choice is remembered). "Show" above the same tables shows all, only the active or only the inactive ones, and is remembered as well. The observation search counts its results faster and keeps the object in view when the table is scrolled sideways.
 - [X] Deleting an account also deletes the messages to all observers that announced its public observing lists, as their links no longer work.
 - [X] Observing goals with one instrument: an observer chooses one of their instruments for a goal of their own ("every Messier with my binoculars"); only the observations made with it count, and the goal shows the instrument and links to the catalog page for it. Not for challenges and the beginner path.
