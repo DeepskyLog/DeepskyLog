@@ -1273,16 +1273,16 @@
         },
         {
             "name": "egulias/email-validator",
-            "version": "4.0.5",
+            "version": "4.0.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/egulias/EmailValidator.git",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102"
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/9bef884e12278a7b89b64adbfb9379c021d3c102",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102",
+                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
                 "shasum": ""
             },
             "require": {
@@ -1328,7 +1328,7 @@
             ],
             "support": {
                 "issues": "https://github.com/egulias/EmailValidator/issues",
-                "source": "https://github.com/egulias/EmailValidator/tree/4.0.5"
+                "source": "https://github.com/egulias/EmailValidator/tree/4.0.7"
             },
             "funding": [
                 {
@@ -1336,7 +1336,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-22T16:52:20+00:00"
+            "time": "2026-12-28T15:37:14+00:00"
         },
         {
             "name": "ezyang/htmlpurifier",
@@ -3111,16 +3111,16 @@
         },
         {
             "name": "league/commonmark",
-            "version": "2.11.5",
+            "version": "2.12.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/commonmark.git",
-                "reference": "e2a3df68b1ab87afda1929016432f63f9c429809"
+                "reference": "10aa7e58cf977bd51c3207d9b2535681b1d3d0c6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/e2a3df68b1ab87afda1929016432f63f9c429809",
-                "reference": "e2a3df68b1ab87afda1929016432f63f9c429809",
+                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/10aa7e58cf977bd51c3207d9b2535681b1d3d0c6",
+                "reference": "10aa7e58cf977bd51c3207d9b2535681b1d3d0c6",
                 "shasum": ""
             },
             "require": {
@@ -3157,7 +3157,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "2.12-dev"
+                    "dev-main": "2.13-dev"
                 }
             },
             "autoload": {
@@ -3210,7 +3210,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-25T14:33:09+00:00"
+            "time": "2026-12-28T10:47:56+00:00"
         },
         {
             "name": "league/config",
@@ -4216,16 +4216,16 @@
         },
         {
             "name": "masterminds/html5",
-            "version": "2.13.0",
+            "version": "2.14.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Masterminds/html5-php.git",
-                "reference": "a0d4fa584963d60c6abef6606e1f11ad91df07fd"
+                "reference": "c5f3b76a93ceee2344b916078e0eda8e2f1118ff"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Masterminds/html5-php/zipball/a0d4fa584963d60c6abef6606e1f11ad91df07fd",
-                "reference": "a0d4fa584963d60c6abef6606e1f11ad91df07fd",
+                "url": "https://api.github.com/repos/Masterminds/html5-php/zipball/c5f3b76a93ceee2344b916078e0eda8e2f1118ff",
+                "reference": "c5f3b76a93ceee2344b916078e0eda8e2f1118ff",
                 "shasum": ""
             },
             "require": {
@@ -4278,9 +4278,9 @@
             ],
             "support": {
                 "issues": "https://github.com/Masterminds/html5-php/issues",
-                "source": "https://github.com/Masterminds/html5-php/tree/2.13.0"
+                "source": "https://github.com/Masterminds/html5-php/tree/2.14.0"
             },
-            "time": "2026-12-08T21:56:46+00:00"
+            "time": "2026-12-28T16:04:39+00:00"
         },
         {
             "name": "minishlink/web-push",
@@ -5984,16 +5984,16 @@
         },
         {
             "name": "power-components/livewire-powergrid",
-            "version": "v7.7.0",
+            "version": "v7.7.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Power-Components/livewire-powergrid.git",
-                "reference": "fe7bcb5f7b99f6b622e8a5dfe60bb8a5026d6676"
+                "reference": "d25c477d6c290f8f4d11399903a31fd3c700062f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Power-Components/livewire-powergrid/zipball/fe7bcb5f7b99f6b622e8a5dfe60bb8a5026d6676",
-                "reference": "fe7bcb5f7b99f6b622e8a5dfe60bb8a5026d6676",
+                "url": "https://api.github.com/repos/Power-Components/livewire-powergrid/zipball/d25c477d6c290f8f4d11399903a31fd3c700062f",
+                "reference": "d25c477d6c290f8f4d11399903a31fd3c700062f",
                 "shasum": ""
             },
             "require": {
@@ -6057,7 +6057,7 @@
             "homepage": "https://github.com/power-components/livewire-powergrid",
             "support": {
                 "issues": "https://github.com/Power-Components/livewire-powergrid/issues",
-                "source": "https://github.com/Power-Components/livewire-powergrid/tree/v7.7.0"
+                "source": "https://github.com/Power-Components/livewire-powergrid/tree/v7.7.1"
             },
             "funding": [
                 {
@@ -6065,7 +6065,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-27T01:02:27+00:00"
+            "time": "2026-12-27T19:37:35+00:00"
         },
         {
             "name": "power-components/partials",
@@ -6129,16 +6129,16 @@
         },
         {
             "name": "power-components/turbine",
-            "version": "v0.19.0",
+            "version": "v0.19.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Power-Components/turbine.git",
-                "reference": "4893b9fa146bdee30d924033eddda19b869ad4ec"
+                "reference": "09c1727a500a3b31e401b616a1e9b411ecd4afde"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Power-Components/turbine/zipball/4893b9fa146bdee30d924033eddda19b869ad4ec",
-                "reference": "4893b9fa146bdee30d924033eddda19b869ad4ec",
+                "url": "https://api.github.com/repos/Power-Components/turbine/zipball/09c1727a500a3b31e401b616a1e9b411ecd4afde",
+                "reference": "09c1727a500a3b31e401b616a1e9b411ecd4afde",
                 "shasum": ""
             },
             "require": {
@@ -6201,7 +6201,7 @@
             ],
             "support": {
                 "issues": "https://github.com/Power-Components/turbine/issues",
-                "source": "https://github.com/Power-Components/turbine/tree/v0.19.0"
+                "source": "https://github.com/Power-Components/turbine/tree/v0.19.1"
             },
             "funding": [
                 {
@@ -6209,7 +6209,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-27T00:45:50+00:00"
+            "time": "2026-12-28T01:27:32+00:00"
         },
         {
             "name": "pragmarx/google2fa",

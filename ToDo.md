@@ -9,6 +9,7 @@
   - [ ] Past eclipses and transits on /eclipses-and-transits, and create-location and update-location and the dates of the Sun in the MCP server: `git pull && umask 002 && php artisan optimize && php artisan responsecache:clear`.
   - [ ] Solar activity (Wolf, Beck and other numbers of the Sun): `git pull && php artisan migrate --force && umask 002 && php artisan optimize && php artisan responsecache:clear && php artisan queue:restart`.
   - [ ] MCP server, several observations at once: `git pull && umask 002 && php artisan optimize`.
+  - [ ] Composer packages with security fixes (e-mail validator, HTML5 parser, CommonMark) and PowerGrid 7.7.1, whose JavaScript changed: `git pull && composer install && npm run build && umask 002 && php artisan view:clear && php artisan optimize && php artisan responsecache:clear && php artisan queue:restart`.
   - [ ] When the site moves to `www.deepskylog.org`: change the address in `MCP.md`.
 - [ ] OAuth for the MCP server, once the site is on `www.deepskylog.org` (the connections are tied to the address): observers then connect by logging in instead of with a token, also from claude.ai, the Claude phone app and ChatGPT.
   - [ ] Install Laravel Passport next to Sanctum (both add token methods to the `User` model); the existing tokens have to keep working.
