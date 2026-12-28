@@ -63,6 +63,7 @@ use Laravel\Mcp\Server\Attributes\Version;
 #[Instructions(<<<'MARKDOWN'
 DeepskyLog is a logbook and planning site for visual amateur astronomers (deep-sky objects, comets, planets, the Moon, double stars, and atmospheric phenomena such as halos, rainbows and aurora). These tools act for one observer, the owner of the access token: their observations, equipment, locations, observing lists and goals, and DeepskyLog's calculations for them.
 
+- DeepskyLog holds visual observations only: what the observer saw with their own eyes, with the naked eye or through an instrument, and their sketches and drawings. Photographs, and objects only seen on a photo or a camera's screen, do not belong in it, also of the Sun and of atmospheric phenomena: do not log them or suggest adding a photo; point to AstroBin (https://www.astrobin.com) for those.
 - Start with get-my-profile to learn the observer's standard telescope and location and the ids of their equipment and locations; the other tools default to the standard ones.
 - Object names use DeepskyLog's spelling with a space ("M 31", "NGC 7331", "Hickson 92"); search-objects and get-object also accept other spellings and common names.
 - For a list of objects from a document or message, pass all names in one call: create-observing-list resolves them itself, search-objects takes up to 200 as names. One call per object runs into the rate limit (60 calls a minute).

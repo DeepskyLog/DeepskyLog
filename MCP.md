@@ -387,6 +387,11 @@ same object at the same moment with the same telescope is reported instead
 of saved twice. Add a drawing on the site: the answer has the link to the
 observation.
 
+DeepskyLog is for visual observations: what you saw with your own eyes, and
+your sketches and drawings. Claude is told not to log objects you only
+photographed or saw on a camera's screen. Photographs are welcome on
+[AstroBin](https://www.astrobin.com/).
+
 ### Changing an observation (write token only)
 
 - "In my observation of M 51 of last night, the time was 23:10, not 23:40."
@@ -479,7 +484,8 @@ notes are fine:
 Claude makes one observation per object, matches your telescope and
 eyepieces, and keeps your own words. It shows you all of them, with its
 questions, before it saves anything, and it tells you what you had already
-logged that night. Add drawings on the site afterwards.
+logged that night. Objects you only
+photographed are left out. Add drawings on the site afterwards.
 
 **Spoken notes.** Did you record your voice at the telescope? Give the
 recording (`.mp4`, `.m4a`, `.wav`, `.mp3`): "log the observations in

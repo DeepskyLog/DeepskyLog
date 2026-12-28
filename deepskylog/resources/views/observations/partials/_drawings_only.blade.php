@@ -1,0 +1,2 @@
+{{-- Next to every upload of a drawing: photographs do not belong in DeepskyLog --}}
+<p class="mt-1 text-xs text-gray-400">{!! __('Only sketches and drawings, no photographs of the object: DeepskyLog is for visual observations. A scan or photo of your drawing is fine. Photographs are welcome on :astrobin.', ['astrobin' => '<a href="https://www.astrobin.com/" target="_blank" rel="noopener noreferrer" class="text-blue-400 hover:underline">AstroBin</a>']) !!}</p>

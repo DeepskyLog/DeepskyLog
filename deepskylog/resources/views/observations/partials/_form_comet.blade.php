@@ -218,6 +218,7 @@
 
     <div class="mt-4">
         <label class="block text-xs text-gray-400 mb-1">{{ __('Drawing') }}</label>
+        <div class="mb-2">@include('observations.partials._drawings_only')</div>
         <div>
             <input type="file" name="sketch" accept="image/*" class="text-xs text-gray-300" />
         </div>

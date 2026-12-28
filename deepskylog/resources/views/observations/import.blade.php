@@ -111,6 +111,7 @@
                         <p class="mt-1 text-xs text-gray-500">
                             {{ __('Optional. An observation in an OAL file names its drawing in its image element, a row of a CSV file in a 16th column. JPEG, PNG, GIF or WebP, at most 20 MB each and :max files: put more drawings in a zip file with the CSV or OAL file. An observation that already has a drawing keeps it.', ['max' => \App\Http\Controllers\ObservationImportController::MAX_LOOSE_DRAWINGS]) }}
                         </p>
+                        @include('observations.partials._drawings_only')
                     </div>
 
                     {{-- Objects below the horizon --}}
