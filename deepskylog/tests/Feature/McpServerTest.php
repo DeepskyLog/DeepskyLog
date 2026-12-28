@@ -4,6 +4,7 @@ use App\Mcp\Servers\DeepskyLogServer;
 use App\Mcp\Tools\AddNamesAndParts;
 use App\Mcp\Tools\AddObjects;
 use App\Mcp\Tools\CorrectObject;
+use App\Mcp\Tools\CreateLocation;
 use App\Mcp\Tools\CreateObservation;
 use App\Mcp\Tools\CreateObservingList;
 use App\Mcp\Tools\CreateSession;
@@ -35,9 +36,11 @@ use App\Mcp\Tools\PlanObservingList;
 use App\Mcp\Tools\PlanTrip;
 use App\Mcp\Tools\SaveObservingListTimes;
 use App\Mcp\Tools\SearchObjects;
+use App\Mcp\Tools\UpdateLocation;
 use App\Mcp\Tools\UpdateObservation;
 use App\Mcp\Tools\UpdateObservingList;
 use App\Mcp\Tools\UpdateSession;
+use App\Models\Location;
 use App\Models\NewsItem;
 use App\Models\ObjectFindingNote;
 use App\Models\Observation;
@@ -1820,4 +1823,92 @@ it('logs, changes and lists the event of an observation, and refuses one the obj
     DeepskyLogServer::tool(UpdateObservation::class, ['id' => $observation->id, 'event' => 'moon_transit'])->assertHasErrors();
     DeepskyLogServer::tool(UpdateObservation::class, ['id' => $observation->id, 'clear' => ['event']])->assertOk();
     expect($observation->fresh()->observed_event)->toBeNull();
+});
+
+function mcpPlaceLookups(): void
+{
+    Http::fake([
+        'api.opentopodata.org/*'  => Http::response(['results' => [['elevation' => 2390.4]]]),
+        'api.bigdatacloud.net/*'  => Http::response(['countryName' => 'Spain']),
+        'api-bdc.net/*'           => Http::response(['ianaTimeId' => 'Atlantic/Canary']),
+    ]);
+}
+
+it('adds a location and looks up what is not given', function () {
+    mcpPlaceLookups();
+    $user  = mcpObserver();
+    $place = ['name' => 'Teide', 'latitude' => 28.3, 'longitude' => -16.51];
+
+    Sanctum::actingAs($user, ['read']);
+    DeepskyLogServer::tools()->assertNotRegistered(CreateLocation::class)->assertNotRegistered(UpdateLocation::class);
+    DeepskyLogServer::tool(CreateLocation::class, $place)->assertHasErrors();
+    expect(Location::count())->toBe(1);
+
+    Sanctum::actingAs($user, ['read', 'write']);
+    $user->forceFill(['fstOffset' => 0.3])->save();
+    $row = mcpContent(CreateLocation::class, $place + ['sqm' => 21.5, 'hidden' => true, 'standard' => true, 'description' => "Above the clouds.\n\n<b>Cold</b>"]);
+    $new = Location::where('name', 'Teide')->sole();
+    expect($row)->toMatchArray(['id' => $new->id, 'elevation' => 2390, 'country' => 'Spain', 'timezone' => 'Atlantic/Canary', 'sqm' => 21.5, 'standard' => true, 'hidden' => true])
+        ->and($row)->not->toHaveKey('warnings')
+        ->and($new->user_id)->toBe($user->id)
+        ->and($new->observer)->toBe($user->username)
+        ->and((float) $new->limitingMagnitude)->toEqualWithDelta($row['nelm'] + 0.3, 0.01)
+        ->and($new->description)->not->toContain('<b>')
+        ->and($user->fresh()->stdlocation)->toBe($new->id);
+
+    // The same name or place again only after asking
+    DeepskyLogServer::tool(CreateLocation::class, ['name' => 'teide', 'latitude' => 10, 'longitude' => 10])->assertHasErrors();
+    DeepskyLogServer::tool(CreateLocation::class, ['name' => 'Izana', 'latitude' => 28.303, 'longitude' => -16.51])->assertHasErrors();
+    DeepskyLogServer::tool(CreateLocation::class, ['name' => 'Izana', 'latitude' => 28.303, 'longitude' => -16.51, 'another_ok' => true])->assertOk();
+
+    foreach ([['latitude' => 91], ['sqm' => 25], ['timezone' => 'Mars/Base'], ['country' => 'Atlantis'], ['sqm' => 21, 'bortle' => 3], ['name' => '<br>']] as $wrong) {
+        DeepskyLogServer::tool(CreateLocation::class, $wrong + ['name' => 'Wrong', 'latitude' => 1, 'longitude' => 1])->assertHasErrors();
+    }
+    expect(Location::where('user_id', $user->id)->count())->toBe(3);
+});
+
+it('adds a location with a warning when nothing can be looked up', function () {
+    Http::fake(fn () => Http::response('down', 503));
+    Sanctum::actingAs(mcpObserver(), ['read', 'write']);
+
+    $row = mcpContent(CreateLocation::class, ['name' => 'Far', 'latitude' => -23.0, 'longitude' => 135.0]);
+    expect($row)->toMatchArray(['elevation' => 0, 'country' => 'Unknown', 'timezone' => 'Etc/GMT-9', 'sqm' => null, 'nelm' => null])
+        ->and($row['warnings'])->toHaveCount(4);
+
+    // What is given is not looked up
+    $row = mcpContent(CreateLocation::class, ['name' => 'Given', 'latitude' => -24.0, 'longitude' => 133.0, 'elevation' => 500, 'country' => 'AU', 'timezone' => 'Australia/Darwin', 'bortle' => 1]);
+    expect($row)->toMatchArray(['elevation' => 500, 'country' => 'Australia', 'timezone' => 'Australia/Darwin', 'bortle' => 1])->not->toHaveKey('warnings');
+});
+
+it('changes only the fields given of an own location', function () {
+    mcpPlaceLookups();
+    $user  = mcpObserver();
+    $home  = Location::where('user_id', $user->id)->sole();
+    $other = LocationFactory::new()->create(['user_id' => User::factory()->create()->id, 'observer' => 'someone', 'name' => 'Theirs']);
+    Sanctum::actingAs($user, ['read']);
+    DeepskyLogServer::tool(UpdateLocation::class, ['id' => $home->id, 'sqm' => 20])->assertHasErrors();
+
+    Sanctum::actingAs($user, ['read', 'write']);
+    DeepskyLogServer::tool(UpdateLocation::class, ['id' => $other->id, 'name' => 'Mine'])->assertHasErrors();
+    DeepskyLogServer::tool(UpdateLocation::class, ['id' => $home->id])->assertHasErrors();
+    DeepskyLogServer::tool(UpdateLocation::class, ['id' => $home->id, 'latitude' => 52])->assertHasErrors();
+
+    $row = mcpContent(UpdateLocation::class, ['id' => $home->id, 'sqm' => 20.25]);
+    expect($row['sqm'])->toBe(20.25)
+        ->and($row['previous']['sqm'])->toEqual(21)
+        ->and($home->fresh()->only(['name', 'timezone', 'country', 'elevation', 'latitude']))->toBe($home->only(['name', 'timezone', 'country', 'elevation', 'latitude']));
+    Http::assertNothingSent();
+
+    // A location with observations moves far only when asked for
+    mcpObject('M 65');
+    mcpObservation($user, 'M 65', ['location_id' => $home->id]);
+    $far = ['id' => $home->id, 'latitude' => 28.3, 'longitude' => -16.51];
+    DeepskyLogServer::tool(UpdateLocation::class, $far)->assertHasErrors()->assertSee('1 observation');
+    expect((float) $home->fresh()->latitude)->toBe(51.0);
+    $row = mcpContent(UpdateLocation::class, $far + ['move_ok' => true]);
+    expect($row)->toMatchArray(['country' => 'Spain', 'timezone' => 'Atlantic/Canary', 'elevation' => 2390, 'name' => 'Backyard']);
+
+    $row = mcpContent(UpdateLocation::class, ['id' => $home->id, 'clear' => ['sky'], 'active' => false, 'hidden' => true]);
+    expect($row)->toMatchArray(['sqm' => null, 'nelm' => null, 'active' => false, 'hidden' => true])
+        ->and($other->fresh()->name)->toBe('Theirs');
 });

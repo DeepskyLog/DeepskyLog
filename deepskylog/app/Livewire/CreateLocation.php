@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Models\Country;
 use App\Models\Location;
+use App\Services\LocationLookup;
 use App\Support\UploadedPhoto;
 use deepskylog\AstronomyLibrary\Magnitude;
 use GuzzleHttp\Client;
@@ -250,18 +251,7 @@ class CreateLocation extends Component
      */
     public function updateElevation($latitude, $longitude): void
     {
-        $client = new Client;
-        try {
-            $response = $client->get('https://api.opentopodata.org/v1/mapzen', [
-                'query' => [
-                    'locations' => "$latitude,$longitude",
-                ],
-            ]);
-            $data = json_decode($response->getBody(), true);
-            $this->elevation = $data['results'][0]['elevation'] ?? $this->elevation ?? 0;
-        } catch (GuzzleException) {
-            $this->elevation ??= 0;
-        }
+        $this->elevation = LocationLookup::elevation((float) $latitude, (float) $longitude) ?? $this->elevation ?? 0;
     }
 
     /**
@@ -271,37 +261,8 @@ class CreateLocation extends Component
      */
     public function updateCountry($latitude, $longitude): void
     {
-        $client = new Client;
-        try {
-            $response = $client->get('https://api.bigdatacloud.net/data/reverse-geocode-client', [
-                'query' => [
-                    'latitude' => $latitude,
-                    'longitude' => $longitude,
-                    'localityLanguage' => 'en',
-                    'key' => config('services.bigdatacloud.key'),
-                ],
-            ]);
-            $data = json_decode($response->getBody(), true);
-            $this->country = ($data['countryName'] ?? '') ?: ($this->country ?: 'Unknown');
-        } catch (GuzzleException $e) {
-            $this->country = $this->country ?: 'Unknown';
-        }
-
-        $client2 = new Client;
-        try {
-            $response = $client2->get('https://api-bdc.net/data/timezone-by-location', [
-                'query' => [
-                    'latitude' => $latitude,
-                    'longitude' => $longitude,
-                    'key' => config('services.bigdatacloud.key'),
-                ],
-            ]);
-            $data = json_decode($response->getBody(), true);
-            $timezone = $data['ianaTimeId'] ?? null;
-            $this->timezone = self::isValidTimezone($timezone) ? $timezone : ($this->timezone ?: 'UTC');
-        } catch (GuzzleException $e) {
-            $this->timezone = $this->timezone ?: 'UTC';
-        }
+        $this->country  = LocationLookup::country((float) $latitude, (float) $longitude) ?? ($this->country ?: 'Unknown');
+        $this->timezone = LocationLookup::timezone((float) $latitude, (float) $longitude) ?? ($this->timezone ?: 'UTC');
     }
 
     public function render(): \Illuminate\Contracts\View\View|Application|Factory|View

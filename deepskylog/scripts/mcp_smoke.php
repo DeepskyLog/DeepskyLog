@@ -12,8 +12,8 @@ $kernel->bootstrap();
 $args    = array_values(array_filter(array_slice($argv, 1), fn ($arg) => $arg !== '-v'));
 $verbose = in_array('-v', $argv, true);
 $user    = App\Models\User::where('username', $args[0] ?? 'wim')->firstOrFail();
-// A temporary token that may write, deleted again at the end (with the list
-// and the observation it makes).
+// A temporary token that may write, deleted again at the end (with the list,
+// the observation, the session and the location it makes).
 $token = $user->createToken('mcp_smoke', ['read', 'write']);
 
 $id   = 0;
@@ -91,6 +91,9 @@ $calls = [
     ['update-observation', fn () => ['id' => App\Models\Observation::where('observer_username', $user->username)->where('description', 'like', '%Made by mcp_smoke%')->value('id'), 'seeing' => 2, 'append_description' => 'Changed by mcp_smoke']],
     ['create-session', ['name' => 'mcp_smoke', 'night' => date('Y-m-d', strtotime('-1 day')), 'comments' => 'Made by mcp_smoke', 'another_ok' => true]],
     ['update-session', fn () => ['id' => App\Models\ObservationSession::where('observerid', $user->username)->where('name', 'mcp_smoke')->value('id'), 'append_comments' => 'Changed by mcp_smoke']],
+    // looks the elevation, country and time zone up online
+    ['create-location', ['name' => 'mcp_smoke', 'latitude' => 47.0714, 'longitude' => 12.6936, 'sqm' => 21.4, 'hidden' => true, 'another_ok' => true]],
+    ['update-location', fn () => ['id' => App\Models\Location::where('user_id', $user->id)->where('name', 'mcp_smoke')->value('id'), 'bortle' => 3]],
     ['create-observing-list', ['name' => 'mcp_smoke', 'objects' => ['M 31', 'M 32', 'Nothing 1'], 'night' => date('Y-m-d'), 'times' => [['object' => 'M 31', 'time' => '23:30']]]],
     // on the list the call above made
     ['update-observing-list', fn () => ['id' => $smokeList(), 'description' => 'Made by mcp_smoke', 'public' => true]],
@@ -121,4 +124,5 @@ App\Models\ObservationSession::where('observerid', $user->username)->where('name
     DB::table('sessionObservations')->where('sessionid', $session->id)->delete();
     $session->delete();
 });
+App\Models\Location::where('user_id', $user->id)->where('name', 'mcp_smoke')->each(fn ($location) => $location->delete());
 $token->accessToken->delete();

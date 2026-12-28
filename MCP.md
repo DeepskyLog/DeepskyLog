@@ -14,7 +14,8 @@ yourself. It sees your own observations, equipment, locations, lists and
 goals, and everything DeepskyLog shows publicly. It never sees other
 observers' private data, and it cannot change or delete anything. The
 exceptions are logging a new observation, changing one of your own
-observations, writing and changing your sessions, creating an observing list and changing one of your own lists
+observations, writing and changing your sessions, adding and changing your
+locations, creating an observing list and changing one of your own lists
 (its name, description, publicity, objects and times), and only with a token that has the
 `write` permission. Administrators and database experts can also add objects.
 
@@ -24,7 +25,8 @@ observations, writing and changing your sessions, creating an observing list and
    (`/user/api-tokens`).
 2. Give the token a name, for instance `Claude`.
 3. Leave **read** ticked. Also tick **write** if Claude may log and change
-   observations, create observing lists and change your lists for you.
+   observations, add locations, create observing lists and change your lists
+   for you.
 4. Copy the token right away. DeepskyLog shows it only once.
 
 Treat the token like a password. If it leaks, delete it on the same page and
@@ -91,7 +93,7 @@ for now.
 
 Claude reads the list of tools when it connects, and keeps the old list until
 it connects again. If Claude says it can't do something this guide describes,
-or you count fewer tools than the 26 (35 with a write token, 38 for
+or you count fewer tools than the 26 (37 with a write token, 40 for
 administrators and database experts) above, reconnect and start a new
 conversation:
 
@@ -416,6 +418,22 @@ that night. Claude warns you when you already have a session that night. Add
 other observers and a picture on the page of the session: DeepskyLog sends
 those observers an invitation, so Claude can't do that.
 
+### Locations (write token only)
+
+- "Add a location Teide at 28.30° N, 16.51° W, SQM 21.6." *(create-location)*
+- "Add my garden as a location, but hide it from others."
+- "I measured 20.8 at home last night: change the SQM of that location."
+  *(update-location)*
+- "Make the Ardennes site my standard location."
+
+Give the coordinates, or let Claude look them up and check them. DeepskyLog
+looks up the elevation, country and time zone. The sky is an SQM value, a
+limiting magnitude or a Bortle class; the others follow from it. Other
+observers can see where a location is unless you hide it. Claude warns you
+when you already have a location with that name or within a kilometre, and
+before it moves a location with observations more than 5 km. Delete a
+location, or draw its local horizon, on the site.
+
 ## 4. Questions that combine tools
 
 Claude is most useful when it chains several tools together:
@@ -486,11 +504,11 @@ recording.
   easy, and above 1 very easy. Claude knows this scale and explains it.
 - Answers contain links to the DeepskyLog pages. Ask Claude for the link when
   you want to read more or edit something.
-- Apart from logging and changing observations and sessions, and creating and
-  changing your observing lists (with a write token), Claude can't change your data.
+- Apart from logging and changing observations and sessions, adding and
+  changing locations, and creating and changing your observing lists (with a write token), Claude can't change your data.
   Only administrators and database experts can also let it add objects,
   add names and parts, and correct objects.
-  Delete observations, add drawings and change equipment and locations on
+  Delete observations and locations, add drawings and change equipment on
   the site.
 - There is a limit of 60 requests a minute and 600 an hour. A long question
   can use a dozen requests.
