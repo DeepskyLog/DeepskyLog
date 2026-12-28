@@ -55,6 +55,7 @@ class McpObservations
             'time'               => ['nullable', 'date_format:H:i'],
             'description'        => ['nullable', 'string', 'max:' . self::MAX_DESCRIPTION],
             'location_id'        => ['nullable', 'integer'],
+            'date'               => ['nullable', 'date_format:Y-m-d'],
             'instrument_id'      => ['nullable', 'integer'],
             'eyepiece_id'        => ['nullable', 'integer'],
             'lens_id'            => ['nullable', 'integer'],
@@ -85,8 +86,9 @@ class McpObservations
     {
         return [
             'object'             => $schema->string()->description('The object, as search-objects names it ("M 51", "Jupiter", "Moon", "Copernicus", "C/2023 A3").'),
-            'night'              => $schema->string()->format('date')->description('The night of the observation: the date of its evening (Y-m-d).'),
-            'time'               => $schema->string()->description('The local time at the location (H:i, 24 h); a time before 12:00 is the morning after the evening of night.'),
+            'night'              => $schema->string()->format('date')->description('The night of the observation: the date of its evening (Y-m-d). For the Sun the day itself. Or give date.'),
+            'date'               => $schema->string()->format('date')->description('Instead of night: the calendar date at the location at the moment itself (Y-m-d), whatever the time. For something seen by day, such as Venus at 10:00, or when the observer gives the date of the morning.'),
+            'time'               => $schema->string()->description('The local time at the location (H:i, 24 h); a time before 12:00 is the morning after the evening of night, but not for the Sun or with date.'),
             'description'        => $schema->string()->description('What the observer saw, in their own words (plain text; blank lines separate paragraphs).'),
             'location_id'        => $schema->integer()->description('One of the observer\'s locations (get-my-profile).'),
             'instrument_id'      => $schema->integer()->description('One of the observer\'s instruments (get-my-profile).'),
@@ -167,20 +169,21 @@ class McpObservations
 
     /**
      * The moment of a night (its evening date) and a local time at the
-     * location, a time before noon the morning after: the local date and the
-     * UT date and time that are stored, or the error of a moment to come.
+     * location, a time before noon the morning after ($byDay: of a calendar
+     * day): the local date and the UT date and time that are stored, or the
+     * error of a moment to come.
      *
      * @return array{local_date: string, time: ?string, observed_on: string, observed_time: ?string}|string
      */
-    public static function moment(string $night, ?string $time, ?Location $location): array|string
+    public static function moment(string $night, ?string $time, ?Location $location, bool $byDay = false): array|string
     {
         $localDate = $night;
-        if ($time !== null && $time < '12:00') {
+        if (! $byDay && $time !== null && $time < '12:00') {
             $localDate = Carbon::parse($localDate)->addDay()->toDateString();
         }
         $timezone = in_array($location?->timezone, \DateTimeZone::listIdentifiers(), true) ? $location->timezone : 'UTC';
         if (Carbon::parse($localDate . ' ' . ($time ?? '00:00'), $timezone)->isAfter(now()->addHour())) {
-            return 'That moment is in the future. Give the night (the evening date) and the local time of the observation.';
+            return 'That moment is in the future. Give the night (the evening date; for the Sun the day) and the local time of the observation.';
         }
         [$observedOn, $observedTime] = Observation::utcFromLocal($localDate, $time, $location?->timezone);
 
@@ -189,19 +192,21 @@ class McpObservations
 
     /**
      * The night (evening date) and local time (H:i, null when unknown) of a
-     * stored observation at its location.
+     * stored observation at its location; of the Sun, or with $byDay, its
+     * local date.
      *
      * @return array{night: ?string, time: ?string}
      */
-    public static function nightOf(Observation $observation, ?Location $location): array
+    public static function nightOf(Observation $observation, ?Location $location, ?bool $byDay = null): array
     {
+        $byDay ??= $observation->isOfTheSun();
         $local = $observation->localObservedAt($location);
         if ($local === null) {
             return ['night' => $observation->localDate($location), 'time' => null];
         }
         $time = $local->format('H:i');
 
-        return ['night' => ($time < '12:00' ? $local->copy()->subDay() : $local)->format('Y-m-d'), 'time' => $time];
+        return ['night' => (! $byDay && $time < '12:00' ? $local->copy()->subDay() : $local)->format('Y-m-d'), 'time' => $time];
     }
 
     /**

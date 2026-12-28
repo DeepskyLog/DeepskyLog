@@ -362,8 +362,9 @@ back.
 Claude writes down your own words, shows you what it will save and asks
 before it logs the observation *(create-observation)*. Give the night as the
 evening date and the local time at the location: a time before noon is the
-morning after that evening. Without a location or telescope, your standard
-ones are used; name an eyepiece, lens or filter to add it. For a deep-sky
+morning after that evening. The Sun has the day itself, and for anything else
+seen by day ("Venus on 3 May at 10:00") Claude can give the calendar date
+instead. Without a location or telescope, your standard ones are used; name an eyepiece, lens or filter to add it. For a deep-sky
 object Claude can also save the visibility (from "very simple, prominent
 object" to "definitely not seen") and whether it looked stellar, extended,
 resolved or mottled. A double star has the scale of the observation form
@@ -498,7 +499,8 @@ recording.
 ## 5. Good to know
 
 - **Dates** are the evening of the night (`2026-11-21` is the night from
-  Saturday to Sunday). **Times** are local at the location.
+  Saturday to Sunday), for observations of the Sun the day itself. **Times**
+  are local at the location.
 - **Contrast reserve**: below −0.2 the object is not visible, −0.2 to 0.1 is
   questionable, 0.1 to 0.35 difficult, 0.35 to 0.5 quite difficult, 0.5 to 1
   easy, and above 1 very easy. Claude knows this scale and explains it.

@@ -74,7 +74,7 @@ DeepskyLog is a logbook and planning site for visual amateur astronomers (deep-s
 - The observer's sites are their locations (get-my-profile); create-location adds one from its coordinates and update-location changes one, for instance its sky brightness.
 - The contrast reserve says how well an object stands out against the sky with a telescope: below -0.2 not visible, -0.2 to 0.1 questionable, 0.1 to 0.35 difficult, 0.35 to 0.5 quite difficult, 0.5 to 1 easy, above 1 very easy.
 - To plan a night: choose the objects, save them with create-observing-list, then plan-observing-list works out a time for each object and save-observing-list-times saves the times in the list. create-observing-list and edit-observing-list-objects also take a time per object.
-- Dates are the evening of the night (Y-m-d); times are local at the location.
+- Dates are the evening of the night (Y-m-d); times are local at the location. Observations of the Sun have the day itself, and create-observation and update-observation also take a calendar date.
 - Link to the pages in the "url" fields when the observer wants to read more.
 MARKDOWN)]
 class DeepskyLogServer extends Server

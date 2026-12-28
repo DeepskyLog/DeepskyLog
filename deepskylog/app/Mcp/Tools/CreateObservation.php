@@ -27,7 +27,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
  * that is already there: that is reported with its id (update-observation
  * changes it).
  */
-#[Description('Log a new observation for the observer: an object (deep-sky object, planet, the Moon or a lunar feature, a planet\'s moon, asteroid or comet), the night and local time, the location and equipment (default the standard telescope and location; ids from get-my-profile) and the description of what they saw. Write down the observer\'s own words, do not invent or embellish a description. Show the observer what will be saved and ask before saving. An object below the horizon at that moment is refused unless below_horizon_ok is true (check the date, time and location with the observer first); an observation of the same object, moment and instrument that is already there is reported, not changed (update-observation changes it). Drawings are added on the site.')]
+#[Description('Log a new observation for the observer: an object (deep-sky object, planet, the Moon or a lunar feature, a planet\'s moon, asteroid or comet), the night (or the calendar date) and local time, the location and equipment (default the standard telescope and location; ids from get-my-profile) and the description of what they saw. Write down the observer\'s own words, do not invent or embellish a description. Show the observer what will be saved and ask before saving. An object below the horizon at that moment is refused unless below_horizon_ok is true (check the date, time and location with the observer first); an observation of the same object, moment and instrument that is already there is reported, not changed (update-observation changes it). Drawings are added on the site.')]
 #[IsDestructive(false)]
 class CreateObservation extends Tool
 {
@@ -44,7 +44,7 @@ class CreateObservation extends Tool
         $validated = $request->validate([
             ...McpObservations::rules(),
             'object'      => ['required', 'string', 'max:100'],
-            'night'       => ['required', 'date_format:Y-m-d'],
+            'night'       => ['nullable', 'date_format:Y-m-d', 'required_without:date', 'prohibits:date'],
             'description' => ['required', 'string', 'max:' . McpObservations::MAX_DESCRIPTION],
         ]);
         $user = $request->user();
@@ -84,7 +84,9 @@ class CreateObservation extends Tool
         if (($error = McpObservations::eventError($validated['event'] ?? null, $target)) !== null) {
             return Response::error($error);
         }
-        $moment = McpObservations::moment($validated['night'], $validated['time'] ?? null, $location);
+        // The Sun is observed by day: its night is the day itself
+        $byDay  = isset($validated['date']) || Observation::isSun($target['table'], $target['key']);
+        $moment = McpObservations::moment($validated['date'] ?? $validated['night'], $validated['time'] ?? null, $location, $byDay);
         if (is_string($moment)) {
             return Response::error($moment);
         }
@@ -151,7 +153,8 @@ class CreateObservation extends Tool
             'url'           => $observation->detailUrl($user->slug),
             'object'        => $target['name'],
             'kind'          => $target['type'],
-            'night'         => $validated['night'],
+            'night'         => McpObservations::nightOf($observation, $location)['night'],
+            'local_date'    => $moment['local_date'],
             'local_time'    => $moment['time'],
             'date_ut'       => $moment['observed_on'],
             'time_ut'       => $moment['observed_time'],
@@ -167,9 +170,8 @@ class CreateObservation extends Tool
     {
         $fields = McpObservations::schema($schema);
         $fields['object']->required();
-        $fields['night']->required();
         $fields['description']->required();
-        $fields['time']->description('The local time at the location (H:i, 24 h); a time before 12:00 is the morning after the evening of night. Leave out when the observer does not know it.');
+        $fields['time']->description('The local time at the location (H:i, 24 h); a time before 12:00 is the morning after the evening of night, but not for the Sun or with date. Leave out when the observer does not know it.');
         $fields['location_id']->description('One of the observer\'s locations (default the standard location; get-my-profile).');
         $fields['instrument_id']->description('One of the observer\'s instruments (default the standard telescope; get-my-profile).');
         $fields['lens_id']->description('One of the observer\'s lenses (Barlow, reducer; default the lens always used with the instrument).');

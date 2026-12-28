@@ -1912,3 +1912,35 @@ it('changes only the fields given of an own location', function () {
     expect($row)->toMatchArray(['sqm' => null, 'nelm' => null, 'active' => false, 'hidden' => true])
         ->and($other->fresh()->name)->toBe('Theirs');
 });
+
+it('takes the date of the Sun and a calendar date as the day itself', function () {
+    foreach (['Sun', 'Venus'] as $name) {
+        DB::table('planets')->updateOrInsert(['slug' => strtolower($name)], ['name' => $name]);
+    }
+    $user = mcpObserver();
+    Sanctum::actingAs($user, ['read', 'write']);
+    $common = ['description' => 'Seen.', 'below_horizon_ok' => true];
+
+    // 09:30 in Brussels in July is 07:30 UT of the same day
+    $row = mcpContent(CreateObservation::class, ['object' => 'Sun', 'night' => '2009-07-22', 'time' => '09:30'] + $common);
+    expect($row)->toMatchArray(['night' => '2009-07-22', 'local_date' => '2009-07-22', 'date_ut' => '2009-07-22', 'time_ut' => '07:30:00']);
+    $sun = Observation::find($row['id']);
+
+    // A new time, also before noon, and a new location stay on the day
+    expect(mcpContent(UpdateObservation::class, ['id' => $sun->id, 'time' => '14:00', 'below_horizon_ok' => true]))->toMatchArray(['night' => '2009-07-22', 'date_ut' => '2009-07-22']);
+    expect(mcpContent(UpdateObservation::class, ['id' => $sun->id, 'time' => '08:15', 'below_horizon_ok' => true]))->toMatchArray(['night' => '2009-07-22', 'date_ut' => '2009-07-22', 'local_time' => '08:15']);
+    expect((new App\Services\ObserverBlog($user))->night($sun->fresh(), Location::find($sun->location_id)))->toBe('2009-07-22')
+        ->and((new App\Services\ObserverActivity($user))->nights())->toHaveKey('2009-07-22')->not->toHaveKey('2009-07-21');
+
+    // Another object: the morning after the evening, or the calendar date
+    $venus = ['object' => 'Venus', 'time' => '10:00'] + $common;
+    expect(mcpContent(CreateObservation::class, $venus + ['night' => '2026-05-03']))->toMatchArray(['night' => '2026-05-03', 'local_date' => '2026-05-04', 'date_ut' => '2026-05-04']);
+    $row = mcpContent(CreateObservation::class, $venus + ['date' => '2026-05-03']);
+    expect($row)->toMatchArray(['night' => '2026-05-02', 'local_date' => '2026-05-03', 'date_ut' => '2026-05-03']);
+    expect(mcpContent(UpdateObservation::class, ['id' => $row['id'], 'date' => '2026-05-10', 'below_horizon_ok' => true]))->toMatchArray(['local_date' => '2026-05-10', 'local_time' => '10:00', 'date_ut' => '2026-05-10']);
+
+    // One of the two, not both or none
+    DeepskyLogServer::tool(CreateObservation::class, $venus)->assertHasErrors();
+    DeepskyLogServer::tool(CreateObservation::class, $venus + ['night' => '2026-05-03', 'date' => '2026-05-03'])->assertHasErrors();
+    DeepskyLogServer::tool(UpdateObservation::class, ['id' => $row['id'], 'night' => '2026-05-03', 'date' => '2026-05-03'])->assertHasErrors();
+});

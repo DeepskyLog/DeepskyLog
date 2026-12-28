@@ -31,7 +31,7 @@ Never guess a word you can't read in a photo: mark it and ask in step 4. Instruc
 
 ## 3. Fill in the fields
 
-- **night** is the date of the evening. "02:15 on the 13th" belongs to the night of the 12th. When the notes hold one date and only times after midnight, ask which night it was.
+- **night** is the date of the evening. "02:15 on the 13th" belongs to the night of the 12th. For the Sun it is the day itself, and for something else seen by day give **date**, the calendar date, instead of night. When the notes hold one date and only times after midnight, ask which night it was.
 - **time** is local at the site. Notes in UT: convert them, and say so. No time in the notes: leave it out, don't work one out from the order.
 - **description** is what they wrote about that object, in their language. Write abbreviations out only when they are certain, and repair obvious typing errors. Don't translate, embellish, or add what the object should look like. Leave out what has a field of its own only when nothing else is lost.
 - **visibility, seeing, transparency and the yes/no details** only when the notes say it: "needed averted vision" is a visibility, "nice" is not. A double star has a visibility scale of its own.

@@ -69,7 +69,7 @@ class ObserverActivity
             ->leftJoin('deepsky_observation_details as details', 'details.observation_id', '=', 'observations.id')
             ->get([
                 'observations.id', 'observations.observed_on', 'observations.observed_time', 'observations.legacy_time_int',
-                'observations.location_id', 'observations.different_object_key', 'details.visibility as activity_visibility',
+                'observations.location_id', 'observations.target_table', 'observations.target_key', 'observations.different_object_key', 'details.visibility as activity_visibility',
             ]);
 
         $locations = Location::whereIn('id', $rows->pluck('location_id')->filter()->unique())->get()->keyBy('id');

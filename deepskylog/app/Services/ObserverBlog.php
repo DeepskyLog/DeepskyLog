@@ -295,7 +295,7 @@ class ObserverBlog
 
     /**
      * The night (date of its evening) of an observation: its local date, the
-     * day before for an observation in the morning. Without a time, the date
+     * day before for an observation in the morning (but not of the Sun). Without a time, the date
      * it was stored with.
      */
     public function night(Observation $observation, ?Location $location): string
@@ -305,7 +305,7 @@ class ObserverBlog
             return $observation->observed_on->toDateString();
         }
 
-        return ($local->hour < self::MORNING_ENDS ? $local->copy()->subDay() : $local)->toDateString();
+        return ($local->hour < self::MORNING_ENDS && ! $observation->isOfTheSun() ? $local->copy()->subDay() : $local)->toDateString();
     }
 
     /**

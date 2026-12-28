@@ -32,7 +32,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
  * columns of a migrated observation). The kind of target never changes, the
  * drawing is not touched.
  */
-#[Description('Change one of the observer\'s own observations (ids from list-my-observations; get-observation shows it in full). Only the fields given change; clear empties fields. The night and local time work as in create-observation; a time given alone stays in the same night, and changing only the location keeps the local time. description replaces the whole description (formatting such as bold or lists of the old one is lost), append_description adds a paragraph at its end. The object can only be changed to one of the same kind (a deep-sky object for another deep-sky object). The horizon check applies when the object, moment or location changes. Show the observer what will change and ask before changing it; write down their own words.')]
+#[Description('Change one of the observer\'s own observations (ids from list-my-observations; get-observation shows it in full). Only the fields given change; clear empties fields. The night and local time work as in create-observation; a time given alone stays in the same night (of the Sun the same day), and changing only the location keeps the local time. description replaces the whole description (formatting such as bold or lists of the old one is lost), append_description adds a paragraph at its end. The object can only be changed to one of the same kind (a deep-sky object for another deep-sky object). The horizon check applies when the object, moment or location changes. Show the observer what will change and ask before changing it; write down their own words.')]
 #[IsDestructive]
 class UpdateObservation extends Tool
 {
@@ -52,6 +52,7 @@ class UpdateObservation extends Tool
         $validated = $request->validate([
             ...McpObservations::rules(),
             'id'                 => ['required', 'integer'],
+            'night'              => ['nullable', 'date_format:Y-m-d', 'prohibits:date'],
             'append_description' => ['nullable', 'string', 'max:' . McpObservations::MAX_DESCRIPTION],
             'clear'              => ['nullable', 'array'],
             'clear.*'            => ['string', 'in:' . implode(',', self::CLEARABLE)],
@@ -134,17 +135,19 @@ class UpdateObservation extends Tool
         }
 
         // The moment: the parts not given keep their local values
-        $momentChanged = isset($given['night']) || isset($given['time']) || in_array('time', $clear, true)
+        $momentChanged = isset($given['night']) || isset($given['date']) || isset($given['time']) || in_array('time', $clear, true)
             || (int) $location?->id !== (int) $oldLocation?->id;
         $moment = null;
         if ($momentChanged) {
-            $current = McpObservations::nightOf($observation, $oldLocation);
-            $night   = $given['night'] ?? $current['night'];
+            // By day: a calendar date, and always for the Sun
+            $byDay   = isset($given['date']) || Observation::isSun($target['table'], $target['key']);
+            $current = McpObservations::nightOf($observation, $oldLocation, $byDay);
+            $night   = $given['date'] ?? $given['night'] ?? $current['night'];
             if ($night === null) {
                 return Response::error('The observation has no date: give the night.');
             }
             $time   = in_array('time', $clear, true) ? null : ($given['time'] ?? $current['time']);
-            $moment = McpObservations::moment($night, $time, $location);
+            $moment = McpObservations::moment($night, $time, $location, $byDay);
             if (is_string($moment)) {
                 return Response::error($moment);
             }
@@ -275,6 +278,7 @@ class UpdateObservation extends Tool
             'object'     => $fresh->target_name,
             'kind'       => $fresh->target_type,
             'night'      => $now['night'],
+            'local_date' => $fresh->localDate($location),
             'local_time' => $now['time'],
             'date_ut'    => Carbon::parse($fresh->observed_on)->toDateString(),
             'time_ut'    => $fresh->time !== null ? $fresh->observed_time : null,
@@ -307,8 +311,8 @@ class UpdateObservation extends Tool
     {
         $fields = McpObservations::schema($schema);
         $fields['object']->description('Another object of the same kind, as search-objects names it.');
-        $fields['night']->description('The night of the observation: the date of its evening (Y-m-d). Left out: the night it has.');
-        $fields['time']->description('The local time at the location (H:i, 24 h); a time before 12:00 is the morning after the evening of the night. Left out: the time it has.');
+        $fields['night']->description('The night of the observation: the date of its evening (Y-m-d), for the Sun the day itself. Or give date. Left out: the night it has.');
+        $fields['time']->description('The local time at the location (H:i, 24 h); a time before 12:00 is the morning after the evening of the night, but not for the Sun or with date. Left out: the time it has.');
         $fields['description']->description('The new description, replacing the whole old one: the observer\'s own words (plain text; blank lines separate paragraphs).');
 
         return [

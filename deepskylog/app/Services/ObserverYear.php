@@ -189,7 +189,7 @@ class ObserverYear
             ->leftJoin('deepsky_observation_details as details', 'details.observation_id', '=', 'observations.id')
             ->get([
                 'observations.id', 'observations.observed_on', 'observations.observed_time', 'observations.legacy_time_int', 'observations.location_id',
-                'observations.instrument_id', 'observations.has_drawing', 'observations.target_name',
+                'observations.instrument_id', 'observations.has_drawing', 'observations.target_name', 'observations.target_table', 'observations.target_key',
                 'observations.different_object_key', 'details.visibility as year_visibility',
             ]);
 

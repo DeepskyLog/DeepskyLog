@@ -551,6 +551,20 @@ class Observation extends Model
     }
 
     /**
+     * Whether the observation is of the Sun: made by day, so a time before
+     * noon is not the morning after the evening of a night, as for the others.
+     */
+    public function isOfTheSun(): bool
+    {
+        return self::isSun($this->target_table, $this->target_key);
+    }
+
+    public static function isSun(?string $table, ?string $key): bool
+    {
+        return $table === 'planets' && mb_strtolower((string) $key) === 'sun';
+    }
+
+    /**
      * Moment of the observation in the time zone of the location, or null when
      * the time is unknown.
      */
