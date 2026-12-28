@@ -86,6 +86,7 @@ $calls = [
     ['get-observing-list', ['id' => $list]],
     ['get-catalog-progress', ['catalog' => 'H400', 'limit' => 20]],
     ['list-my-goals', []],
+    ['create-observations', ['shared' => ['night' => date('Y-m-d', strtotime('-2 days'))], 'observations' => [['object' => 'M 31', 'description' => 'Made by mcp_smoke']]]],
     ['create-observation', ['object' => 'M 31', 'night' => date('Y-m-d', strtotime('-1 day')), 'time' => '22:00', 'description' => 'Made by mcp_smoke', 'below_horizon_ok' => true]],
     // on the observation the call above made
     ['update-observation', fn () => ['id' => App\Models\Observation::where('observer_username', $user->username)->where('description', 'like', '%Made by mcp_smoke%')->value('id'), 'seeing' => 2, 'append_description' => 'Changed by mcp_smoke']],

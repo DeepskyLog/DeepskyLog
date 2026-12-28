@@ -8,6 +8,7 @@
 - [ ] On real server:
   - [ ] Past eclipses and transits on /eclipses-and-transits, and create-location and update-location and the dates of the Sun in the MCP server: `git pull && umask 002 && php artisan optimize && php artisan responsecache:clear`.
   - [ ] Solar activity (Wolf, Beck and other numbers of the Sun): `git pull && php artisan migrate --force && umask 002 && php artisan optimize && php artisan responsecache:clear && php artisan queue:restart`.
+  - [ ] MCP server, several observations at once: `git pull && umask 002 && php artisan optimize`.
   - [ ] When the site moves to `www.deepskylog.org`: change the address in `MCP.md`.
 - [ ] OAuth for the MCP server, once the site is on `www.deepskylog.org` (the connections are tied to the address): observers then connect by logging in instead of with a token, also from claude.ai, the Claude phone app and ChatGPT.
   - [ ] Install Laravel Passport next to Sanctum (both add token methods to the `User` model); the existing tokens have to keep working.
@@ -19,6 +20,7 @@
 
 ### Done
 
+- [X] MCP server: Claude logs up to 50 observations in one call (create-observations), and for a whole logbook or spreadsheet it makes a CSV file for the import page instead of logging hundreds of observations one by one.
 - [X] Solar activity: an observation of the Sun can have the number of sunspot groups and sunspots (from which the Wolf number is calculated) and a Wolf, Beck, CV, SN or IS number. The observation page, the cards and lists show them, and the CSV import and export (19th to 25th columns), the API and the MCP server have them. Classifying groups and the counts of the working group stay on wgzon.vvs.be, linked from the form.
 - [X] Atmospheric phenomena: observers record halos, sun dogs, the Parry arc and the other arcs, rainbows, coronas and glories, twilight colours and mirages, aurora, noctilucent clouds and more (56 in all, with a description and their names in all site languages). /atmospheric-phenomena (View menu) lists them per kind, and each has a page with everybody's observations and drawings. The form needs no instrument and can record several phenomena seen at the same time. The quick search, the object and observation searches, the lists of observations and drawings, the statistics, the CSV and OAL files, the API and the MCP server know them.
 - [X] MCP server: an observation of the Sun has the day itself as its date (a time before noon was the morning after), also in the blog and activity calendar; other observations by day take a calendar date (`date`).

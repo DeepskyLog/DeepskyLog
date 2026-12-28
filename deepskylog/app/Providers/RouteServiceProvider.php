@@ -96,7 +96,7 @@ class RouteServiceProvider extends ServiceProvider
 
             // the assistant reads this text, so it says what to do instead
             $refuse = fn (Request $request, array $headers) => response()->json([
-                'message' => 'Too many calls to DeepskyLog. Wait ' . ($headers['Retry-After'] ?? 60) . ' seconds before the next one. For many objects use one call: create-observing-list and edit-observing-list-objects take all names at once, search-objects takes a list as names, find-objects searches by criteria.',
+                'message' => 'Too many calls to DeepskyLog. Wait ' . ($headers['Retry-After'] ?? 60) . ' seconds before the next one. For many objects use one call: create-observing-list and edit-observing-list-objects take all names at once, search-objects takes a list as names, create-observations logs up to 50 observations, find-objects searches by criteria.',
             ], 429, $headers);
 
             return [Limit::perMinute(60)->by('minute:' . $key)->response($refuse), Limit::perHour(600)->by('hour:' . $key)->response($refuse)];

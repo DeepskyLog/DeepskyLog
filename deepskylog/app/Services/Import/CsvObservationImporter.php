@@ -42,6 +42,13 @@ use Illuminate\Support\Facades\Validator;
  * 17  Class (optional, #321): A, B or C, the observer's own grade of the
  *     observation. Only read when it is one of these, for the same reason;
  *     without it an imported observation keeps the class it has.
+ * 18  Event (optional): one of ObservedEvents::TYPES the object can have.
+ * 19–25  For the Sun (optional, SolarActivity::FIELDS): sunspot groups,
+ *     sunspots, Wolf, Beck, CV, SN and IS number. Without any of them an
+ *     imported observation keeps those it has.
+ *
+ * The format is also described on the import page (the short line and the
+ * table) and in McpObservations::CSV_FORMAT.
  */
 class CsvObservationImporter
 {

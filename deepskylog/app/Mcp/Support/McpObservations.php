@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * What the tools that log and edit observations (CreateObservation,
- * UpdateObservation) share: the fields, the observer's own equipment, the
+ * CreateObservations, UpdateObservation) share: the fields, the observer's own equipment, the
  * object, the moment from the night and the local time, the horizon check,
  * the description and the detail rows, as the observation form has them.
  */
@@ -27,6 +27,12 @@ class McpObservations
 {
     /** as the CSV import and the eyepiece's Quick note */
     public const MAX_DESCRIPTION = 10000;
+
+    /** from about this many on, a CSV file for the import page is better than a tool */
+    public const CSV_FROM = 100;
+
+    /** the file /observation/import reads, for an assistant that makes one */
+    public const CSV_FORMAT = 'one observation per line without a header line, UTF-8, separated by ; with 25 columns: 1 object, 2 observer (ignored), 3 date DD-MM-YYYY and 4 time HH:MM, both in UT (convert local times, with summer time; empty when unknown), 5 location, 6 instrument, 7 eyepiece, 8 filter, 9 lens (exactly the names they have in DeepskyLog; the instrument is required, except for an atmospheric phenomenon), 10 seeing 1-5, 11 limiting magnitude, 12 SQM, 13 visibility 1-7 (deep-sky only), 14 language (two letters), 15 description (required, on one line, with <br> for a new line, between double quotes when it holds a ; or a quote, and a quote in it doubled), 16 file name of a drawing, 17 class A/B/C, 18 event, and for the Sun 19 sunspot groups, 20 sunspots, 21 Wolf, 22 Beck, 23 CV, 24 SN and 25 IS number. It has no column for the magnification. A line with the same object, date, UT time and instrument as an observation already there replaces the values of that one, so leave those out';
 
     /** the yes/no details of a deep-sky observation */
     public const DETAIL_FLAGS = ['stellar', 'extended', 'resolved', 'mottled', 'unusual_shape', 'nice_field'];
@@ -351,5 +357,166 @@ class McpObservations
         }
 
         return $warnings;
+    }
+
+    /**
+     * The validation rules of a new observation.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function createRules(): array
+    {
+        return [
+            ...self::rules(),
+            'object'      => ['required', 'string', 'max:100'],
+            'night'       => ['nullable', 'date_format:Y-m-d', 'required_without:date', 'prohibits:date'],
+            'description' => ['required', 'string', 'max:' . self::MAX_DESCRIPTION],
+        ];
+    }
+
+    /**
+     * Save a new observation of the observer, as the observation form does:
+     * what was saved, or why it was refused. The caller clears the response
+     * cache afterwards, as the detail rows are written without model events.
+     *
+     * @param  array<string, mixed>  $validated  valid by createRules()
+     * @return array<string, mixed>|string
+     */
+    public static function create(User $user, array $validated, CsvObservationImporter $importer): array|string
+    {
+        $description = trim($validated['description']);
+        if ($description === '') {
+            return 'The description is empty: write down what the observer saw.';
+        }
+
+        $target = self::target($importer, $validated['object']);
+        if (is_string($target)) {
+            return $target;
+        }
+        // A halo or rainbow is seen without an instrument, unless they name one
+        $isPhenomenon = $target['type'] === Observation::TYPE_ATMOSPHERIC;
+
+        // The observer's own equipment and location only
+        $instrument = $isPhenomenon && empty($validated['instrument_id']) ? null : McpData::instrument($user, $validated['instrument_id'] ?? null);
+        if ($instrument === null && (! $isPhenomenon || ! empty($validated['instrument_id']))) {
+            return (empty($validated['instrument_id'])
+                ? 'The observer has no standard telescope: give instrument_id (get-my-profile lists the instruments). For the naked eye, they add an instrument of the type Naked Eye on the site.'
+                : 'No instrument of the observer with that id. get-my-profile lists the instruments.');
+        }
+        $location = McpData::location($user, $validated['location_id'] ?? null);
+        if ($location === null && ! empty($validated['location_id'])) {
+            return 'No location of the observer with that id. get-my-profile lists the locations.';
+        }
+        $owned = self::equipment($user, $validated);
+        if (is_string($owned)) {
+            return $owned;
+        }
+        // As the form: the lens always used with the telescope
+        $owned['lens_id'] ??= $instrument?->lens_id ? (int) $instrument->lens_id : null;
+
+        $objectType = self::objectType($target);
+        if (($error = self::visibilityError($objectType, $validated['visibility'] ?? null)) !== null) {
+            return $error;
+        }
+        if (($error = self::eventError($validated['event'] ?? null, $target)) !== null) {
+            return $error;
+        }
+        $isSun = SolarActivity::appliesTo($target['table'], $target['key']);
+        if ($isSun && ($contradiction = SolarActivity::contradiction($validated)) !== null) {
+            return $contradiction[1];
+        }
+        // The Sun is observed by day: its night is the day itself
+        $byDay  = isset($validated['date'])
+            || Observation::morningIsOfTheDay($target['table'], $target['key'], (int) substr($validated['time'] ?? '00', 0, 2));
+        $moment = self::moment($validated['date'] ?? $validated['night'], $validated['time'] ?? null, $location, $byDay);
+        if (is_string($moment)) {
+            return $moment;
+        }
+
+        $warnings = [];
+        $reason   = self::belowHorizon($target, $location, $moment);
+        if ($reason !== null) {
+            if (empty($validated['below_horizon_ok'])) {
+                return $reason . ' Check the night, the local time and the location with the observer; set below_horizon_ok only when they confirm it is right.';
+            }
+            $warnings[] = $reason . ' Saved as the observer confirmed.';
+        }
+
+        $existing = $importer->findExistingObservation($target['type'], $target['key'], $moment['observed_on'], $moment['observed_time'], $instrument ? (int) $instrument->id : null);
+        if ($existing !== null) {
+            return "The observer already has an observation of {$target['name']} at that moment with that instrument (id {$existing->id}, " . $existing->detailUrl($user->slug) . '). It was not changed: update-observation changes it.';
+        }
+
+        // The form does not ask these for a phenomenon
+        if ($isPhenomenon) {
+            foreach (['seeing', 'transparency', 'sqm', 'limiting_magnitude'] as $field) {
+                if (isset($validated[$field])) {
+                    $warnings[] = "{$field} is not kept for an atmospheric phenomenon.";
+                    unset($validated[$field]);
+                }
+            }
+        }
+
+        $isDeepsky     = $target['type'] === Observation::TYPE_DEEPSKY;
+        $magnification = Observation::normalizeMagnification($validated['magnification'] ?? null);
+
+        $observation = DB::transaction(function () use ($user, $validated, $target, $objectType, $moment, $location, $instrument, $owned, $description, $magnification, $isSun) {
+            $observation = Observation::create([
+                'observer_username'  => $user->username,
+                'observer_user_id'   => $user->id,
+                'target_type'        => $target['type'],
+                'target_table'       => $target['table'],
+                'target_key'         => $target['key'],
+                'target_name'        => $target['name'],
+                'observed_on'        => $moment['observed_on'],
+                'observed_time'      => $moment['observed_time'],
+                'location_id'        => $location?->id,
+                'instrument_id'      => $instrument?->id,
+                'eyepiece_id'        => $owned['eyepiece_id'] ?? null,
+                'lens_id'            => $owned['lens_id']     ?? null,
+                'filter_id'          => $owned['filter_id']   ?? null,
+                'language'           => $validated['language'] ?? self::language($user),
+                'description'        => self::html($description),
+                'seeing'             => $validated['seeing']       ?? null,
+                'transparency'       => $validated['transparency'] ?? null,
+                'sqm'                => isset($validated['sqm']) ? round((float) $validated['sqm'], 2) : null,
+                'limiting_magnitude' => isset($validated['limiting_magnitude']) ? round((float) $validated['limiting_magnitude'], 2) : null,
+                'observer_class'     => $validated['class'] ?? null,
+                'observed_event'     => $validated['event'] ?? null,
+                'magnification'      => Observation::magnificationTable($target['type']) === 'observations' ? $magnification : null,
+                'has_drawing'        => false,
+            ]);
+            self::writeDetails($observation, [
+                'visibility'    => $validated['visibility'] ?? null,
+                'magnification' => $magnification,
+                ...array_map(fn ($flag) => empty($validated[$flag]) ? 0 : 1, array_combine(self::DETAIL_FLAGS, self::DETAIL_FLAGS)),
+                ...($objectType === self::DOUBLE_STAR_TYPE ? self::doubleStarDetails($validated) : []),
+            ]);
+            if ($isSun) {
+                SolarActivity::saveFor((int) $observation->id, $validated);
+            }
+
+            return $observation;
+        });
+
+        $warnings = [...$warnings, ...self::notApplying($target['type'], $objectType, $validated, $isSun)];
+
+        return array_filter([
+            'id'            => $observation->id,
+            'url'           => $observation->detailUrl($user->slug),
+            'object'        => $target['name'],
+            'kind'          => $target['type'],
+            'night'         => self::nightOf($observation, $location)['night'],
+            'local_date'    => $moment['local_date'],
+            'local_time'    => $moment['time'],
+            'date_ut'       => $moment['observed_on'],
+            'time_ut'       => $moment['observed_time'],
+            'location'      => $location ? McpData::plain($location->name) : null,
+            'instrument'    => $instrument ? McpData::plain($instrument->fullName()) : null,
+            'magnification' => $magnification !== null ? (float) $magnification : null,
+            'visibility'    => $isDeepsky ? McpData::visibility($validated['visibility'] ?? null, $objectType) : null,
+            'solar_activity' => $isSun ? SolarActivity::find($observation->id)?->values() : null,
+            'warnings'      => $warnings ?: null,
+        ], fn ($value) => $value !== null);
     }
 }

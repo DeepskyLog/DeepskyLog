@@ -382,6 +382,22 @@ or the Wolf, Beck, CV, SN or IS number you give. An atmospheric phenomenon
 telescope unless you name one, and without seeing, transparency and SQM; one
 seen from 06:00 on has the day itself as its date.
 
+- "Here are my notes of last night, 14 objects. Log them all."
+
+Claude logs up to 50 observations at once *(create-observations)*. DeepskyLog
+checks each one, and says which were refused and why; the others are saved.
+
+**A whole logbook or spreadsheet?** Don't let Claude log hundreds of
+observations one by one: it has to write out each of them, which uses a lot of
+your Claude usage. Ask for a CSV file instead, and import that yourself on the
+[import page](https://test.deepskylog.org/observation/import):
+
+- "Write a script that turns this spreadsheet into a CSV file for DeepskyLog's
+  import page. Use the names of my locations and telescopes in DeepskyLog, and
+  show me the first five lines."
+
+Import a few lines first and look at them on the site, then the rest.
+
 DeepskyLog checks the observation as the observation form does: an object
 below the horizon of the location at that moment is refused until you
 confirm the night, time and location are right, and an observation of the

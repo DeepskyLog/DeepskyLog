@@ -57,7 +57,7 @@
                                 <span class="block text-gray-100 font-medium">CSV</span>
                                 <span class="block text-gray-400 text-xs mt-0.5">
                                     {{ __('Semicolon-delimited, no header line.') }}<br>
-                                    <code class="text-gray-500 text-xs">Object; Observer; Date(DD-MM-YYYY); Time(HH:MM); Location; Instrument; Eyepiece; Filter; Lens; Seeing(1–5); LimMag; SQM; Visibility(1–7); Language; Description; Drawing; Class(A–C)</code>
+                                    <code class="text-gray-500 text-xs">Object; Observer; Date(DD-MM-YYYY); UT time(HH:MM); Location; Instrument; Eyepiece; Filter; Lens; Seeing(1–5); LimMag; SQM; Visibility(1–7); Language; Description; Drawing; Class(A–C); Event; Sunspot groups; Sunspots; Wolf; Beck; CV; SN; IS</code>
                                 </span>
                             </div>
 
