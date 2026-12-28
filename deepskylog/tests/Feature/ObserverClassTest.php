@@ -140,7 +140,7 @@ it('exports the class as the 17th csv column and imports it again', function () 
 
     Livewire::test(ObservationSearchTable::class, ['objectName' => 'M 81'])
         ->call('exportToCsv')
-        ->assertFileDownloaded('export.csv', "\xEF\xBB\xBF\"M 81\";\"Class Observer\";01-03-2026;;;;;;;;0;0;;en;Seen.;;B\n");
+        ->assertFileDownloaded('export.csv', "\xEF\xBB\xBF\"M 81\";\"Class Observer\";01-03-2026;;;;;;;;0;0;;en;Seen.;;B;\n");
 
     $importer = User::factory()->create(['username' => 'classimport']);
     InstrumentFactory::new()->create(['observer' => '', 'user_id' => $importer->id, 'name' => 'Class Scope']);

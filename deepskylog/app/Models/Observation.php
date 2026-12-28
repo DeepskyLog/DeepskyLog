@@ -57,6 +57,7 @@ class Observation extends Model
         'sqm',
         'seen_with_observation_id',
         'observer_class',
+        'observed_event',
         'magnification',
     ];
 

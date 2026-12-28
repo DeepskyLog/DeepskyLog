@@ -1799,3 +1799,25 @@ it('publishes a draft of a session', function () {
         ->and(mcpContent(UpdateSession::class, ['id' => $id, 'publish' => true]))->not->toHaveKey('draft')
         ->and((int) ObservationSession::find($id)->active)->toBe(1);
 });
+
+it('logs, changes and lists the event of an observation, and refuses one the object can not have', function () {
+    DB::table('planets')->updateOrInsert(['slug' => 'sun'], ['name' => 'Sun']);
+    mcpObject('M 65');
+    $user = mcpObserver();
+    Sanctum::actingAs($user, ['read', 'write']);
+
+    $sun = ['object' => 'Sun', 'night' => '2026-08-12', 'time' => '20:10', 'description' => 'A thin crescent.', 'below_horizon_ok' => true];
+    DeepskyLogServer::tool(CreateObservation::class, ['event' => 'lunar_eclipse'] + $sun)->assertHasErrors();
+    DeepskyLogServer::tool(CreateObservation::class, ['object' => 'M 65', 'night' => '2026-03-01', 'time' => '22:00', 'description' => 'Seen.', 'event' => 'solar_eclipse'])->assertHasErrors();
+    expect(Observation::count())->toBe(0);
+
+    DeepskyLogServer::tool(CreateObservation::class, ['event' => 'solar_eclipse'] + $sun)->assertOk();
+    $observation = Observation::sole();
+    expect($observation->observed_event)->toBe('solar_eclipse')
+        ->and(array_column(mcpContent(ListMyObservations::class, ['event' => 'solar_eclipse'])['observations'], 'event'))->toBe(['solar_eclipse'])
+        ->and(mcpContent(ListMyObservations::class, ['event' => 'venus_transit'])['observations'])->toBe([]);
+
+    DeepskyLogServer::tool(UpdateObservation::class, ['id' => $observation->id, 'event' => 'moon_transit'])->assertHasErrors();
+    DeepskyLogServer::tool(UpdateObservation::class, ['id' => $observation->id, 'clear' => ['event']])->assertOk();
+    expect($observation->fresh()->observed_event)->toBeNull();
+});

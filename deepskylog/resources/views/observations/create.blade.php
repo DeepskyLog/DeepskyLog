@@ -492,6 +492,8 @@
                         @enderror
                     </details>
 
+                    @include('observations.partials.observed-event')
+
                     {{-- The observer's own grade of the observation (#321) --}}
                     <fieldset class="mt-4">
                         <legend class="block text-xs text-gray-400 mb-1">{{ __('Class of this observation') }}</legend>

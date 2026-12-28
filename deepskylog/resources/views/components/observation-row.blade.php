@@ -66,6 +66,7 @@
                 >{{ $objectName }}</a
             >
             <x-observation-class :value="$observation->observer_class" />
+            <x-observed-event :observation="$observation" />
             @if ($observation->has_drawing)
                 <span
                     title="{{ __("Drawing") }}"

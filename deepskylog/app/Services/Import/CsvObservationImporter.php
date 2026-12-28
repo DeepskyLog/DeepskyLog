@@ -9,6 +9,7 @@ use App\Models\Lens;
 use App\Models\Location;
 use App\Models\Observation;
 use App\Models\User;
+use App\Services\Observations\ObservedEvents;
 use App\Support\Html;
 use App\Support\SpreadsheetCell;
 use Illuminate\Support\Facades\DB;
@@ -111,6 +112,7 @@ class CsvObservationImporter
             ] = array_slice($fields, 0, 15);
             $drawingName = $fields[15] ?? '';
             $observerClass = strtoupper($fields[16] ?? '');
+            $observedEvent = strtolower($fields[17] ?? '');
 
             // ─── Validate required fields ──────────────────────────────────────
 
@@ -289,6 +291,9 @@ class CsvObservationImporter
             ];
             if (in_array($observerClass, Observation::OBSERVER_CLASSES, true)) {
                 $fields['observer_class'] = $observerClass;
+            }
+            if (ObservedEvents::valid($observedEvent, $targetTable, $targetKey) !== null) {
+                $fields['observed_event'] = $observedEvent;
             }
 
             $this->saveRow($fields, $visibility, $drawingName, $result, $rowNumber, $line);

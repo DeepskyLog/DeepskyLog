@@ -69,6 +69,7 @@ class LocalCircumstances
         return match ($kind) {
             'solar_eclipse'       => ['eclipse' => Eclipses::localSolar($at, $latitude, $longitude, $height)],
             'lunar_eclipse'       => ['altitudes' => Eclipses::localLunar($data['contacts'] ?? [], $latitude, $longitude)],
+            'mercury_transit', 'venus_transit' => ['altitudes' => PlanetTransits::sunAltitudes($data['contacts'] ?? [], $latitude, $longitude)],
             'opposition'          => ['altitude' => round(90.0 - abs($latitude - (float) ($data['decl'] ?? 0)), 0)],
             'greatest_elongation' => self::elongation($at, $data, $latitude, $longitude),
             'lunar_occultation'   => self::lunarOccultation($at, $data, $latitude, $longitude, $height),

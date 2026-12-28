@@ -85,6 +85,7 @@ class GetObservation extends Tool
             'limiting_magnitude' => $observation->limiting_magnitude    > 0 ? (float) $observation->limiting_magnitude : null,
             'sqm'                => $observation->getRawOriginal('sqm') > 0 ? (float) $observation->getRawOriginal('sqm') : null,
             'class'              => $observation->observer_class,
+            'event'              => $observation->observed_event,
             'language'           => $observation->language,
             'description'        => McpData::text($observation->description) ?: null,
             'drawing'            => (bool) $observation->has_drawing,

@@ -81,6 +81,9 @@ class CreateObservation extends Tool
         if (($error = McpObservations::visibilityError($objectType, $validated['visibility'] ?? null)) !== null) {
             return Response::error($error);
         }
+        if (($error = McpObservations::eventError($validated['event'] ?? null, $target)) !== null) {
+            return Response::error($error);
+        }
         $moment = McpObservations::moment($validated['night'], $validated['time'] ?? null, $location);
         if (is_string($moment)) {
             return Response::error($moment);
@@ -125,6 +128,7 @@ class CreateObservation extends Tool
                 'sqm'                => isset($validated['sqm']) ? round((float) $validated['sqm'], 2) : null,
                 'limiting_magnitude' => isset($validated['limiting_magnitude']) ? round((float) $validated['limiting_magnitude'], 2) : null,
                 'observer_class'     => $validated['class'] ?? null,
+                'observed_event'     => $validated['event'] ?? null,
                 'magnification'      => Observation::magnificationTable($target['type']) === 'observations' ? $magnification : null,
                 'has_drawing'        => false,
             ]);

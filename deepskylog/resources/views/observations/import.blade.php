@@ -174,6 +174,7 @@
                                 <tr><td class="py-1 pr-4">15</td><td class="py-1 pr-4">{{ __('Description') }}</td><td class="py-1 pr-4">✓</td><td class="py-1">{{ __('Free text') }}</td></tr>
                                 <tr><td class="py-1 pr-4">16</td><td class="py-1 pr-4">{{ __('Drawing') }}</td><td></td><td class="py-1">{{ __('File name of the drawing, uploaded with the file or in the zip file') }}</td></tr>
                                 <tr><td class="py-1 pr-4">17</td><td class="py-1 pr-4">{{ __('Class') }}</td><td></td><td class="py-1">{{ __('A, B or C: your own grade of the observation (A = top observation, B = good, C = record that the object was seen)') }}</td></tr>
+                                <tr><td class="py-1 pr-4">18</td><td class="py-1 pr-4">{{ __('Event') }}</td><td></td><td class="py-1">{{ __('For the Sun, the Moon, planets and their moons, one of: :events', ['events' => implode(', ', \App\Services\Observations\ObservedEvents::TYPES)]) }}</td></tr>
                             </tbody>
                         </table>
                     </div>

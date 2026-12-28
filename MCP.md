@@ -368,7 +368,10 @@ resolved or mottled. A double star has the scale of the observation form
 instead: resolved, appears as an 8, or not resolved, with whether both stars
 looked equally bright and the colour of each (white, red, orange, yellow,
 green, blue). For any observation Claude saves the magnification, seeing,
-transparency, SQM, limiting magnitude and your class (A, B or C).
+transparency, SQM, limiting magnitude and your class (A, B or C). An observation of
+the Sun, the Moon, a planet or a planet's moon can also get the event it is of:
+a solar or lunar eclipse, a transit of Mercury or Venus, an occultation, or a
+transit or shadow of a moon of Jupiter or Saturn.
 
 DeepskyLog checks the observation as the observation form does: an object
 below the horizon of the location at that moment is refused until you

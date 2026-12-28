@@ -20,6 +20,8 @@
 
             <x-menu.item icon="moon" href="{{ route('moon.show') }}">{{ __('The Moon tonight') }}</x-menu.item>
 
+            <x-menu.item icon="sun" href="{{ route('eclipses-and-transits.index') }}">{{ __('Eclipses and transits') }}</x-menu.item>
+
             <x-menu.item icon="globe-alt" href="{{ route('planet-moons.show') }}">{{ __('Jupiter and Saturn tonight') }}</x-menu.item>
 
             <x-menu.item icon="globe-europe-africa" href="{{ route('mars-venus.show') }}">{{ __('Mars and Venus tonight') }}</x-menu.item>

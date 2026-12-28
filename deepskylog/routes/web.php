@@ -139,6 +139,12 @@ Route::get('/jupiter-saturn', [App\Http\Controllers\PlanetMoonsController::class
 Route::get('/mars-venus', [App\Http\Controllers\MarsVenusController::class, 'show'])
     ->name('mars-venus.show')->middleware('doNotCacheResponse');
 
+// The eclipses and the transits of Mercury and Venus with everybody's observations
+Route::get('/eclipses-and-transits', [App\Http\Controllers\EclipsesAndTransitsController::class, 'index'])
+    ->name('eclipses-and-transits.index')->middleware('doNotCacheResponse');
+Route::get('/eclipses-and-transits/{event}', [App\Http\Controllers\EclipsesAndTransitsController::class, 'show'])
+    ->name('eclipses-and-transits.show')->middleware('doNotCacheResponse');
+
 // The objects of the month of Astroforum (astroforum:objects-of-the-month)
 Route::get('/admin/objects-of-the-month', [App\Http\Controllers\ObjectOfTheMonthController::class, 'admin'])
     ->middleware(['auth', 'doNotCacheResponse'])->can('manage_news', User::class)->name('admin.objects-of-the-month');
@@ -313,6 +319,7 @@ Route::get('/cometdrawings/{observer}', 'App\Http\Controllers\CometDrawingContro
 Route::get('/observation/add/select', [App\Http\Controllers\ObservationsController::class, 'select'])->name('observation.add.select')->middleware('auth');
 Route::get('/observation/add', [App\Http\Controllers\ObservationsController::class, 'create'])->name('observation.create')->middleware('auth');
 Route::post('/observation', [App\Http\Controllers\ObservationsController::class, 'store'])->name('observation.store')->middleware('auth');
+Route::get('/observation/events', [App\Http\Controllers\ObservationsController::class, 'suggestEvents'])->name('observation.events')->middleware(['auth', 'doNotCacheResponse']);
 // Import observations (CSV / OAL XML)
 Route::get('/observation/import', [App\Http\Controllers\ObservationImportController::class, 'showForm'])->name('observation.import')->middleware('auth');
 Route::post('/observation/import', [App\Http\Controllers\ObservationImportController::class, 'import'])->name('observation.import.process')->middleware('auth');

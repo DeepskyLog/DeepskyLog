@@ -793,6 +793,14 @@
                                     </div>
                                 @endif
 
+                                {{-- The eclipse, transit or occultation it is of --}}
+                                @if (! empty($obs->observed_event))
+                                    <div>
+                                        <dt class="text-xs uppercase tracking-wide text-gray-400">{{ __("Event") }}</dt>
+                                        <dd class="mt-1 font-semibold"><x-observed-event :observation="$obs" /></dd>
+                                    </div>
+                                @endif
+
                                 {{-- The observer's own class of the observation (#321) --}}
                                 @if (in_array($obs->observer_class, \App\Models\Observation::OBSERVER_CLASSES, true))
                                     <div>

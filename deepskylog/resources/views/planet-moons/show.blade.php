@@ -288,6 +288,16 @@
                                                         >({{ $event["distance"] }}″)</span
                                                     >
                                                 @endif
+                                                @php
+                                                    $observedEvent = \App\Services\Planets\PlanetMoonEvents::observedEvent($event);
+                                                @endphp
+                                                @if ($observedEvent && auth()->check() && $event["at"] <= now()->timestamp)
+                                                    <a
+                                                        href="{{ route("observation.create", array_filter(["slug" => $planet, "event" => $observedEvent, "observed_on" => \Carbon\Carbon::createFromTimestamp($event["at"], $timezone)->toDateString(), "observed_time" => $clock($event["at"]), "location" => $own ? $location->id : null])) }}"
+                                                        class="ml-2 whitespace-nowrap text-blue-400 hover:underline"
+                                                        >{{ __("Add your observation") }}</a
+                                                    >
+                                                @endif
                                             </td>
                                             <td class="py-1 pr-3 text-right">
                                                 {{ $event["altitude"] }}°

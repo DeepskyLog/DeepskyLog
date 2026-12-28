@@ -13,6 +13,9 @@
                 "local" => $local,
                 "location" => $location
             ])
+        @if ($item->id)
+            <x-event-observation-links :item="$item" :location="$location" />
+        @endif
     @else
         <div class="prose prose-invert max-w-none text-gray-300">
             {!!

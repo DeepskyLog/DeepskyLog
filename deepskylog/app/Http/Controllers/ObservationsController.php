@@ -25,6 +25,7 @@ use App\Services\ObservationSearchQuery;
 use App\Services\Observations\ReadObservations;
 use App\Services\Observations\ObservationCardData;
 use App\Services\Observations\ObserverDrawings;
+use App\Services\Observations\ObservedEvents;
 use App\Services\Observations\SameFieldObjects;
 use App\Services\Observations\SketchOverlay;
 use App\Services\Observations\TargetAltitude;
@@ -2596,6 +2597,8 @@ class ObservationsController extends Controller
             'sqm' => 'nullable|numeric|between:10,23',
             'limiting_magnitude' => 'nullable|numeric|between:0,8',
             'observer_class' => ['nullable', Rule::in(Observation::OBSERVER_CLASSES)],
+            // The eclipse, transit or occultation it is of, for the Sun, the Moon, planets and moons
+            'observed_event' => ['nullable', Rule::in(ObservedEvents::TYPES)],
             // The description written by the observer in other languages of the site (#321), by language
             'translations' => 'nullable|array',
             'translations.*' => 'nullable|string|max:65000',
@@ -2769,6 +2772,7 @@ class ObservationsController extends Controller
         $obs->sqm = isset($validated['sqm']) && $validated['sqm'] !== '' ? round((float) $validated['sqm'], 2) : null;
         $obs->limiting_magnitude = isset($validated['limiting_magnitude']) && $validated['limiting_magnitude'] !== '' ? round((float) $validated['limiting_magnitude'], 2) : null;
         $obs->observer_class = $validated['observer_class'] ?? null;
+        $obs->observed_event = ObservedEvents::valid($validated['observed_event'] ?? null, $target['table'], $target['key']);
 
         // Handle optional sketch upload
         if ($request->hasFile('sketch') && $request->file('sketch')->isValid()) {
@@ -3033,6 +3037,7 @@ class ObservationsController extends Controller
         $prefill['seeing'] = $selectedUnified->seeing ?? null;
         $prefill['transparency'] = $selectedUnified->transparency ?? null;
         $prefill['observer_class'] = $selectedUnified->observer_class ?? null;
+        $prefill['observed_event'] = $selectedUnified->observed_event;
         $prefill['translations'] = ObservationTranslation::byObserverFor((int) $selectedUnified->id);
         // Migrated observations use -1 (SQM) and 0 (limiting magnitude) for
         // "not given"; only prefill values the form accepts.
@@ -3316,6 +3321,11 @@ class ObservationsController extends Controller
             $prefill['observed_time'] = $time;
         }
 
+        $event = $request->query('event');
+        if (in_array($event, ObservedEvents::TYPES, true)) {
+            $prefill['observed_event'] = $event;
+        }
+
         $location = (int) $request->query('location', 0);
         if ($location && $locations->contains('id', $location)) {
             $prefill['location_id'] = $location;
@@ -3333,6 +3343,25 @@ class ObservationsController extends Controller
         }
 
         return $prefill;
+    }
+
+    /**
+     * The eclipses, transits and occultations of an object going on at the
+     * date, time and location of the observation form, which it suggests
+     * (JSON, ObservedEvents::suggest()).
+     */
+    public function suggestEvents(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $validated = $request->validate([
+            'table' => 'required|string|max:30',
+            'key' => 'required|string|max:191',
+            'date' => 'required|date_format:Y-m-d|after:1600-01-01|before:2200-01-01',
+            'time' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/'],
+            'location' => 'nullable|integer',
+        ]);
+        $location = Location::where('user_id', $request->user()->id)->find((int) ($validated['location'] ?? 0));
+
+        return response()->json(ObservedEvents::suggest($validated['table'], $validated['key'], $validated['date'], $validated['time'] ?? null, $location));
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Support\Api;
 use App\Http\Controllers\Api\MeController;
 use App\Models\Observation;
 use App\Models\StarPartyParticipant;
+use App\Services\Observations\ObservedEvents;
 
 /**
  * The OpenAPI 3.1 description of the token API /api/v1/me/... (MeController),
@@ -332,6 +333,7 @@ class MeApiSpec
                 'limiting_magnitude' => self::field('number', 'The naked-eye limiting magnitude of the night.', true),
                 'sqm' => self::field('number', 'The sky brightness (SQM, mag/arcsec²) of the night.', true),
                 'class' => ['type' => ['string', 'null'], 'enum' => [...Observation::OBSERVER_CLASSES, null], 'description' => 'The observer\'s own grade: A top observation, B good, C record that the object was seen; null not graded.'],
+                'event' => ['type' => ['string', 'null'], 'enum' => [...ObservedEvents::TYPES, null], 'description' => 'The eclipse, transit or occultation an observation of the Sun, the Moon, a planet or a planet\'s moon is of; null for all others.'],
                 'language' => self::field('string', 'The language of the description.', true),
                 'description' => $html('The description'),
                 'has_drawing' => self::field('boolean', 'Whether the observation has a drawing.'),

@@ -191,6 +191,7 @@ class ListObjectObservations extends Tool
                 'country'     => $row->hidden ? null : ($row->country ?: null),
                 'visibility'  => McpData::visibility($row->visibility, $objectType),
                 'class'       => $observation->observer_class,
+                'event'       => $observation->observed_event,
                 'drawing'     => (bool) $observation->has_drawing ?: null,
                 'language'    => $observation->language ?: null,
                 'description' => $this->publicText($observation->description),

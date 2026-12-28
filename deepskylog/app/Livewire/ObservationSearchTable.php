@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Services\Observations\ObservedEvents;
 use App\Support\SchemaColumns;
 use App\Support\SpreadsheetCell;
 use App\Livewire\Concerns\LimitsExportRows;
@@ -53,6 +54,7 @@ final class ObservationSearchTable extends PowerGridComponent
         'Description',
         'Drawing',
         'Class',
+        'Event',
     ];
 
     public string $tableName = 'observation-search-table';
@@ -108,6 +110,7 @@ final class ObservationSearchTable extends PowerGridComponent
     public string $seeingMax = '';
     public string $transparencyMax = '';
     public array $observerClasses = [];
+    public array $observedEvents = [];
     public string $visibilityMin = '';
     public string $visibilityMax = '';
     public string $latitudeMin = '';
@@ -380,6 +383,7 @@ final class ObservationSearchTable extends PowerGridComponent
         $this->seeingMax = (string) ($filters['seeing_max'] ?? '');
         $this->transparencyMax = (string) ($filters['transparency_max'] ?? '');
         $this->observerClasses = array_values(array_intersect(Observation::OBSERVER_CLASSES, array_map('strval', (array) ($filters['observer_classes'] ?? []))));
+        $this->observedEvents = array_values(array_intersect(ObservedEvents::TYPES, array_map('strval', (array) ($filters['observed_events'] ?? []))));
         $this->visibilityMin = (string) ($filters['visibility_min'] ?? '');
         $this->visibilityMax = (string) ($filters['visibility_max'] ?? '');
         $this->latitudeMin = (string) ($filters['latitude_min'] ?? '');
@@ -605,6 +609,9 @@ final class ObservationSearchTable extends PowerGridComponent
         }
         if (!empty($this->observerClasses)) {
             $query->whereIn('observations.observer_class', $this->observerClasses);
+        }
+        if (!empty($this->observedEvents)) {
+            $query->whereIn('observations.observed_event', $this->observedEvents);
         }
         if ($this->visibilityMin !== '' && is_numeric($this->visibilityMin)) {
             $query->whereNotNull('deepsky_observation_details.visibility')
@@ -1155,9 +1162,10 @@ final class ObservationSearchTable extends PowerGridComponent
                     $this->exportLanguage($observation->language),
                     $this->exportDescription($observation->description),
                     // The drawing is only in the zip export; the class (#321) is
-                    // the 17th column of the import format
+                    // the 17th column of the import format, the event the 18th
                     '',
                     (string) ($observation->observer_class ?? ''),
+                    (string) ($observation->observed_event ?? ''),
                 ];
             })
             ->filter()

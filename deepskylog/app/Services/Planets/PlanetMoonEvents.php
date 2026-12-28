@@ -111,6 +111,56 @@ class PlanetMoonEvents
     }
 
     /**
+     * What the moons are doing at a moment: in front of the planet, casting
+     * their shadow on it, in its shadow or behind it, as the kinds of
+     * ObservedEvents.
+     *
+     * @return list<array{moon: string, type: string}>
+     */
+    public static function stateAt(string $planet, int $t): array
+    {
+        $states = [];
+        foreach (self::sample($planet, $t)['moons'] as $moon => $state) {
+            if ($state['earth'] < 0) {
+                $states[] = ['moon' => $moon, 'type' => $state['earth_z'] < 0 ? 'moon_transit' : 'moon_occultation'];
+            }
+            if ($state['sun'] < 0 && $state['sun_z'] < 0) {
+                $states[] = ['moon' => $moon, 'type' => 'shadow_transit'];
+            } elseif ($state['sun'] < 0 && ! ($state['earth'] < 0 && $state['earth_z'] > 0)) {
+                $states[] = ['moon' => $moon, 'type' => 'moon_eclipse'];
+            }
+        }
+
+        return $states;
+    }
+
+    /** What a moon is doing (stateAt()), in the language of the request. */
+    public static function stateLabel(string $planet, string $moon, string $type): string
+    {
+        $names = ['moon' => self::moonName($moon), 'planet' => $planet === 'jupiter' ? __('Jupiter') : __('Saturn')];
+
+        return match ($type) {
+            'moon_transit'     => __(':moon in front of :planet', $names),
+            'moon_occultation' => __(':moon behind :planet', $names),
+            'shadow_transit'   => __('The shadow of :moon on :planet', $names),
+            'moon_eclipse'     => __(':moon in the shadow of :planet', $names),
+            default            => $type,
+        };
+    }
+
+    /** The kind of ObservedEvents of an event of between(), or null. */
+    public static function observedEvent(array $event): ?string
+    {
+        return match ($event['type']) {
+            'transit_start', 'transit_end'         => 'moon_transit',
+            'shadow_start', 'shadow_end'           => 'shadow_transit',
+            'eclipse_start', 'eclipse_end'         => 'moon_eclipse',
+            'occultation_start', 'occultation_end' => 'moon_occultation',
+            default                                => null,
+        };
+    }
+
+    /**
      * The longitude of the Great Red Spot at a moment, from the newest
      * measurement entered by the administrators (GreatRedSpotPosition), else
      * from the GRS_* constants.

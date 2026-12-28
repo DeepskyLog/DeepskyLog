@@ -44,6 +44,12 @@
             />
 
             <x-dropdown.item
+                icon="sun"
+                href="{{ route('eclipses-and-transits.index') }}"
+                label="{{ __('Eclipses and transits') }}"
+            />
+
+            <x-dropdown.item
                 icon="globe-alt"
                 href="{{ route('planet-moons.show') }}"
                 label="{{ __('Jupiter and Saturn tonight') }}"

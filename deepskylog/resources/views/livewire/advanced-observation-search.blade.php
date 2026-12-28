@@ -289,6 +289,17 @@
                             @endforeach
                         </div>
 
+                    @elseif($filterType === 'observedEvent')
+                        <label class="block text-xs text-gray-400 mb-1">{{ __('Eclipse, transit or occultation') }}</label>
+                        <div class="flex flex-wrap gap-x-4 gap-y-1">
+                            @foreach(\App\Services\Observations\ObservedEvents::labels() as $observedEvent => $observedEventLabel)
+                                <label class="inline-flex items-center gap-2 text-sm text-gray-200">
+                                    <input type="checkbox" wire:model="observedEvents" value="{{ $observedEvent }}" class="rounded" />
+                                    {{ $observedEventLabel }}
+                                </label>
+                            @endforeach
+                        </div>
+
                     @elseif($filterType === 'visibility')
                         <label class="block text-xs text-gray-400 mb-1">{{ __('Visibility (best / worst)') }}</label>
                         <div class="flex items-center gap-2">

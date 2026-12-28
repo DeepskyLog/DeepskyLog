@@ -84,6 +84,7 @@
                             {{ $objectName }}
                         @endif
                         <x-observation-class :value="$observation->observer_class ?? null" class="ml-1 align-middle" />
+                        <x-observed-event :observation="$observation" class="ml-1 align-middle" />
                     </td>
                     <td class="hidden px-2 py-1.5 text-gray-300 md:table-cell">{{ $typeLabel }}</td>
                     <td class="hidden px-2 py-1.5 text-gray-300 md:table-cell">{{ $constellation }}</td>

@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Services\Observations\ObservedEvents;
 use App\Support\SchemaColumns;
 use App\Models\Observation;
 use App\Models\SavedObservationSearch;
@@ -79,6 +80,7 @@ class AdvancedObservationSearch extends Component
     public string $seeingMax = '';
     public string $transparencyMax = '';
     public array $observerClasses = [];
+    public array $observedEvents = [];
     public string $visibilityMin = '';
     public string $visibilityMax = '';
     public string $latitudeMin = '';
@@ -280,6 +282,7 @@ class AdvancedObservationSearch extends Component
         $this->seeingMax = (string) ($filters['seeing_max'] ?? '');
         $this->transparencyMax = (string) ($filters['transparency_max'] ?? '');
         $this->observerClasses = array_values(array_intersect(Observation::OBSERVER_CLASSES, array_map('strval', (array) ($filters['observer_classes'] ?? []))));
+        $this->observedEvents = array_values(array_intersect(ObservedEvents::TYPES, array_map('strval', (array) ($filters['observed_events'] ?? []))));
         $this->visibilityMin = (string) ($filters['visibility_min'] ?? '');
         $this->visibilityMax = (string) ($filters['visibility_max'] ?? '');
         $this->latitudeMin = $this->normalizeLatitudeValue($filters['latitude_min'] ?? '');
@@ -341,6 +344,8 @@ class AdvancedObservationSearch extends Component
                 $active[] = 'transparency';
             if (!empty($this->observerClasses))
                 $active[] = 'observerClass';
+            if (!empty($this->observedEvents))
+                $active[] = 'observedEvent';
             if ($this->visibilityMin !== '' || $this->visibilityMax !== '')
                 $active[] = 'visibility';
             if ($this->latitudeMin !== '' || $this->latitudeMax !== '')
@@ -448,6 +453,7 @@ class AdvancedObservationSearch extends Component
             'seeing' => $this->seeingMax = '',
             'transparency' => $this->transparencyMax = '',
             'observerClass' => $this->observerClasses = [],
+            'observedEvent' => $this->observedEvents = [],
             'visibility' => [$this->visibilityMin, $this->visibilityMax] = ['', ''],
             'latitude' => [$this->latitudeMin, $this->latitudeMax] = ['', ''],
             'drawing' => $this->drawingState = 'all',
@@ -484,6 +490,7 @@ class AdvancedObservationSearch extends Component
             'seeing',
             'transparency',
             'observerClass',
+            'observedEvent',
             'visibility',
             'latitude',
             'drawing',
@@ -519,6 +526,7 @@ class AdvancedObservationSearch extends Component
             'seeing' => __('Worst seeing'),
             'transparency' => __('Worst transparency'),
             'observerClass' => __('Class of the observation'),
+            'observedEvent' => __('Eclipse, transit or occultation'),
             'visibility' => __('Best / worst visibility'),
             'latitude' => __('Observation latitude'),
             'drawing' => __('Drawing'),
@@ -673,6 +681,11 @@ class AdvancedObservationSearch extends Component
             $classes = array_values(array_intersect(Observation::OBSERVER_CLASSES, $this->observerClasses));
             if (!empty($classes))
                 $params['observer_classes'] = $classes;
+        }
+        if (in_array('observedEvent', $this->activeFilters, true)) {
+            $events = array_values(array_intersect(ObservedEvents::TYPES, $this->observedEvents));
+            if (!empty($events))
+                $params['observed_events'] = $events;
         }
         if (in_array('visibility', $this->activeFilters, true)) {
             if ($this->visibilityMin !== '')

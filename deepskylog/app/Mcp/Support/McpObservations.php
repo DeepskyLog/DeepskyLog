@@ -9,6 +9,7 @@ use App\Models\Location;
 use App\Models\Observation;
 use App\Models\User;
 use App\Services\Import\CsvObservationImporter;
+use App\Services\Observations\ObservedEvents;
 use App\Services\Observations\TargetAltitude;
 use App\Services\StruveSigmaNames;
 use Carbon\Carbon;
@@ -65,6 +66,7 @@ class McpObservations
             'sqm'                => ['nullable', 'numeric', 'between:10,23'],
             'limiting_magnitude' => ['nullable', 'numeric', 'between:0,8'],
             'class'              => ['nullable', 'string', 'in:' . implode(',', Observation::OBSERVER_CLASSES)],
+            'event'              => ['nullable', 'string', 'in:' . implode(',', ObservedEvents::TYPES)],
             'language'           => ['nullable', 'string', 'regex:/^[a-z]{2}$/'],
             'below_horizon_ok'   => ['nullable', 'boolean'],
             ...array_fill_keys(self::DETAIL_FLAGS, ['nullable', 'boolean']),
@@ -98,6 +100,7 @@ class McpObservations
             'sqm'                => $schema->number()->description('The SQM reading of the sky (mag/arcsec²).'),
             'limiting_magnitude' => $schema->number()->description('The naked-eye limiting magnitude.'),
             'class'              => $schema->string()->enum(Observation::OBSERVER_CLASSES)->description('The observer\'s own grade: A top observation, B good, C a record that the object was seen.'),
+            'event'              => $schema->string()->enum(ObservedEvents::TYPES)->description('The event the observation is of: solar_eclipse, mercury_transit or venus_transit (object Sun), lunar_eclipse (Moon), lunar_occultation (the Moon covers something: Moon or the planet), moon_transit, shadow_transit, moon_eclipse or moon_occultation (Jupiter, Saturn or the moon itself).'),
             'language'           => $schema->string()->description('The language of the description, two letters ("en", "nl").'),
             'below_horizon_ok'   => $schema->boolean()->description('Save it although the object was below the horizon then, only after the observer confirmed the night, time and location.'),
             'stellar'            => $schema->boolean()->description('Deep-sky: the object looked stellar.'),
@@ -110,6 +113,17 @@ class McpObservations
             'component1_color'   => $schema->string()->enum(array_values(self::COMPONENT_COLORS))->description('Double stars only: the colour of the primary (brighter) component.'),
             'component2_color'   => $schema->string()->enum(array_values(self::COMPONENT_COLORS))->description('Double stars only: the colour of the companion.'),
         ];
+    }
+
+    /** Why the object can't have the event, or null. */
+    public static function eventError(?string $event, array $target): ?string
+    {
+        if ($event === null || ObservedEvents::valid($event, $target['table'], $target['key']) !== null) {
+            return null;
+        }
+        $types = ObservedEvents::typesFor($target['table'], $target['key']);
+
+        return "An observation of {$target['name']} can't be of the event {$event}" . ($types === [] ? '.' : ', only of: ' . implode(', ', $types) . '.');
     }
 
     /**

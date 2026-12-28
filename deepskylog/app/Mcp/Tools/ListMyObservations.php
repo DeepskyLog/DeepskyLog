@@ -4,6 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Mcp\Support\McpData;
 use App\Models\Observation;
+use App\Services\Observations\ObservedEvents;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
 use Laravel\Mcp\Request;
@@ -33,6 +34,7 @@ class ListMyObservations extends Tool
             'location_id'   => ['nullable', 'integer'],
             'seen'          => ['nullable', 'boolean'],
             'with_drawing'  => ['nullable', 'boolean'],
+            'event'         => ['nullable', 'string', 'in:' . implode(',', ObservedEvents::TYPES)],
             'limit'         => ['nullable', 'integer', 'min:1', 'max:' . self::MAX_LIMIT],
             'offset'        => ['nullable', 'integer', 'min:0'],
         ]);
@@ -81,12 +83,16 @@ class ListMyObservations extends Tool
             $query->where('observations.has_drawing', true);
         }
 
+        if (! empty($validated['event'])) {
+            $query->where('observations.observed_event', $validated['event']);
+        }
+
         $total = (clone $query)->count();
         $rows  = $query->orderByDesc('observations.observed_on')->orderByDesc('observations.id')
             ->offset($offset)->limit($limit)
             ->get([
                 'observations.id', 'observations.target_name', 'observations.target_type', 'observations.observed_on',
-                'observations.observed_time', 'observations.description', 'observations.has_drawing', 'observations.observer_class',
+                'observations.observed_time', 'observations.description', 'observations.has_drawing', 'observations.observer_class', 'observations.observed_event',
                 'details.visibility', 'obj.type as object_type', 'i.name as instrument',
                 // in the detail table of a deep-sky or comet observation, else on the observation
                 DB::raw('COALESCE(details.magnification, comet.magnification, observations.magnification) as magnification'),
@@ -108,6 +114,7 @@ class ListMyObservations extends Tool
                 'magnification' => (float) $row->magnification > 0 ? (float) $row->magnification : null,
                 'visibility'    => McpData::visibility($row->visibility, $row->object_type),
                 'class'         => $row->observer_class,
+                'event'         => $row->observed_event,
                 'drawing'       => (bool) $row->has_drawing ?: null,
                 'description'   => McpData::text($row->description, 200) ?: null,
             ], fn ($value) => $value !== null))->values()->all(),
@@ -120,6 +127,7 @@ class ListMyObservations extends Tool
             'from'          => $schema->string()->format('date')->description('First observation date (Y-m-d).'),
             'to'            => $schema->string()->format('date')->description('Last observation date (Y-m-d).'),
             'object'        => $schema->string()->description('Only observations of this object ("M 51").'),
+            'event'         => $schema->string()->enum(ObservedEvents::TYPES)->description('Only observations of this kind of event (an eclipse, transit or occultation).'),
             'kind'          => $schema->string()->enum(self::KINDS)->description('Only observations of this kind of target; solarsystem is asteroids.'),
             'constellation' => $schema->string()->description('Only deep-sky objects in this constellation: its three-letter code ("CYG") or English name.'),
             'instrument_id' => $schema->integer()->description('Only observations with this instrument (ids from get-my-profile).'),

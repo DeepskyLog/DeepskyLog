@@ -8,6 +8,7 @@ use App\Models\Instrument;
 use App\Models\Location;
 use App\Models\Observation;
 use App\Services\Import\CsvObservationImporter;
+use App\Services\Observations\ObservedEvents;
 use Carbon\Carbon;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +37,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 class UpdateObservation extends Tool
 {
     /** the fields `clear` empties */
-    public const CLEARABLE = ['time', 'location_id', 'eyepiece_id', 'lens_id', 'filter_id', 'magnification', 'visibility', 'seeing', 'transparency', 'sqm', 'limiting_magnitude', 'class', 'component1_color', 'component2_color'];
+    public const CLEARABLE = ['time', 'location_id', 'eyepiece_id', 'lens_id', 'filter_id', 'magnification', 'visibility', 'seeing', 'transparency', 'sqm', 'limiting_magnitude', 'class', 'event', 'component1_color', 'component2_color'];
 
     public function shouldRegister(Request $request): bool
     {
@@ -115,6 +116,10 @@ class UpdateObservation extends Tool
             }
         }
 
+        if (($error = McpObservations::eventError($given['event'] ?? null, $target)) !== null) {
+            return Response::error($error);
+        }
+
         // A double star has a visibility scale of its own
         $objectType = McpObservations::objectType($target);
         if (($error = McpObservations::visibilityError($objectType, $given['visibility'] ?? null)) !== null) {
@@ -175,6 +180,8 @@ class UpdateObservation extends Tool
         $changes = [];
         if (isset($given['object'])) {
             $changes += ['target_table' => $target['table'], 'target_key' => $target['key'], 'target_name' => $target['name']];
+            // The new object may not have the event of the old one
+            $changes['observed_event'] = ObservedEvents::valid($observation->observed_event, $target['table'], $target['key']);
         }
         if ($moment !== null) {
             $changes += ['observed_on' => $moment['observed_on'], 'observed_time' => $moment['observed_time']];
@@ -202,7 +209,7 @@ class UpdateObservation extends Tool
         } elseif (isset($given['append_description'])) {
             $changes['description'] = (string) $observation->description . McpObservations::html(trim($given['append_description']));
         }
-        foreach (['seeing' => 'seeing', 'transparency' => 'transparency', 'class' => 'observer_class', 'language' => 'language'] as $key => $column) {
+        foreach (['seeing' => 'seeing', 'transparency' => 'transparency', 'class' => 'observer_class', 'event' => 'observed_event', 'language' => 'language'] as $key => $column) {
             if (isset($given[$key])) {
                 $changes[$column] = $given[$key];
             } elseif (in_array($key, $clear, true)) {
