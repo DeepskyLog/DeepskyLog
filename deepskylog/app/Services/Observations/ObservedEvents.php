@@ -11,6 +11,7 @@ use App\Services\News\PlanetTransits;
 use App\Services\Planets\PlanetMoonEvents;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * The eclipses, transits and occultations observations of the Sun, the Moon,
@@ -182,6 +183,21 @@ class ObservedEvents
         }
 
         return self::$occurrences[$key];
+    }
+
+    /**
+     * The eclipses and transits of a year that are over, the latest first.
+     *
+     * @return list<array{kind: string, at: int, data: array<string, mixed>}>
+     */
+    public static function pastInYear(int $year): array
+    {
+        [$from, $to] = [gmmktime(0, 0, 0, 1, 1, $year), gmmktime(0, 0, 0, 1, 1, $year + 1)];
+        $events      = Cache::remember("eclipses-and-transits:{$year}", now()->addDays(30), fn () => [...Eclipses::between($from, $to), ...PlanetTransits::between($from, $to)]);
+        $events      = array_filter($events, fn (array $event) => $event['at'] <= now()->getTimestamp());
+        usort($events, fn (array $a, array $b) => $b['at'] <=> $a['at']);
+
+        return $events;
     }
 
     /** The last part of the address of an eclipse or transit: solar-eclipse-2026-08-12. */

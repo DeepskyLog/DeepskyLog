@@ -6,6 +6,7 @@ use App\Models\Location;
 use App\Services\News\Eclipses;
 use App\Services\Observations\ObservationCardData;
 use App\Services\Observations\ObservedEvents;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -24,11 +25,23 @@ class EclipsesAndTransitsController extends Controller
     /** The coming eclipses listed are those of this many days. */
     public const COMING_DAYS = 730;
 
-    public function index(): View
+    /** The first year whose eclipses and transits can be chosen. */
+    public const FIRST_YEAR = 1900;
+
+    public function index(Request $request): View
     {
+        // In January the year may not have had an eclipse yet
+        $thisYear = (int) gmdate('Y');
+        $latest   = ObservedEvents::pastInYear($thisYear) === [] ? $thisYear - 1 : $thisYear;
+        $year     = $request->integer('year', $latest);
+        $year     = $year < self::FIRST_YEAR || $year > $latest ? $latest : $year;
+
         return view('eclipses-and-transits.index', [
             'observed' => ObservedEvents::observed(),
             'coming'   => Eclipses::between(time(), time() + self::COMING_DAYS * 86400),
+            'past'     => ObservedEvents::pastInYear($year),
+            'year'     => $year,
+            'years'    => range($latest, self::FIRST_YEAR),
             'location' => Location::forEphemerides(Auth::user()),
         ]);
     }

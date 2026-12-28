@@ -199,6 +199,22 @@ it('has a page for a transit and none for a day without an eclipse', function ()
     }
 });
 
+it('lists the past eclipses and transits of a chosen year', function () {
+    Carbon::setTestNow('2026-12-28 12:00:00');
+    $this->get(route('eclipses-and-transits.index', ['year' => 2019]))->assertOk()
+        ->assertSee('mercury-transit-2019-11-11', false)->assertSee('solar-eclipse-2019-07-02', false)->assertSee('lunar-eclipse-2019-01-21', false);
+    // Without a year, or with an impossible one, the latest
+    foreach ([[], ['year' => 3000], ['year' => 'x'], ['year' => 1200]] as $query) {
+        $this->get(route('eclipses-and-transits.index', $query))->assertOk()
+            ->assertSee('solar-eclipse-2026-08-12', false)->assertDontSee('solar-eclipse-2019-07-02', false);
+    }
+
+    // An eclipse still to come is not past, and a year without one yet gives the year before
+    Carbon::setTestNow('2026-08-01 12:00:00');
+    expect(array_map(ObservedEvents::slug(...), ObservedEvents::pastInYear(2026)))->toBe(['lunar-eclipse-2026-03-03', 'solar-eclipse-2026-02-17']);
+    expect(ObservedEvents::pastInYear(2027))->toBe([]);
+});
+
 it('links the news item of an eclipse to the form only once it has begun', function () {
     $event = ObservedEvents::occurrence('solar_eclipse', '2026-08-12');
     $item  = NewsItem::create(['kind' => 'solar_eclipse', 'event_key' => 'solar_eclipse:2026-08-12', 'event_at' => Carbon::createFromTimestamp($event['at'], 'UTC'),
