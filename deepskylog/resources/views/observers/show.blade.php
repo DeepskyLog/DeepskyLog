@@ -467,6 +467,7 @@
                             <th class="px-4">{{ __('Moon') }}</th>
                             <th class="px-4">{{ __('Planets') }}</th>
                             <th class="px-4">{{ __('Asteroids') }}</th>
+                            <th class="px-4">{{ __('Atmospheric phenomena') }}</th>
                         </tr>
                     </thead>
 
@@ -483,6 +484,7 @@
                             <td class="px-4">{{ $moonYourObservations ?? 0 }} / {{ $moonTotalObservations ?? 0 }}</td>
                             <td class="px-4">{{ $planetsYourObservations ?? 0 }} / {{ $planetsTotalObservations ?? 0 }}</td>
                             <td class="px-4">{{ $asteroidCounts['Observations'][0] }} / {{ $asteroidCounts['Observations'][1] }}</td>
+                            <td class="px-4">{{ $atmosphericCounts['Observations'][0] }} / {{ $atmosphericCounts['Observations'][1] }}</td>
                         </tr>
 
                         <tr>
@@ -497,6 +499,7 @@
                             <td class="px-4">{{ $moonYourObservationsLastYear ?? 0 }} / {{ $moonTotalObservationsLastYear ?? 0 }}</td>
                             <td class="px-4">{{ $planetsYourObservationsLastYear ?? 0 }} / {{ $planetsTotalObservationsLastYear ?? 0 }}</td>
                             <td class="px-4">{{ $asteroidCounts['ObservationsLastYear'][0] }} / {{ $asteroidCounts['ObservationsLastYear'][1] }}</td>
+                            <td class="px-4">{{ $atmosphericCounts['ObservationsLastYear'][0] }} / {{ $atmosphericCounts['ObservationsLastYear'][1] }}</td>
                         </tr>
 
                         <tr>
@@ -512,6 +515,7 @@
                             <td class="px-4">{{ $moonYourDrawings ?? 0 }} / {{ $moonTotalDrawings ?? 0 }}</td>
                             <td class="px-4">{{ $planetsYourDrawings ?? 0 }} / {{ $planetsTotalDrawings ?? 0 }}</td>
                             <td class="px-4">{{ $asteroidCounts['Drawings'][0] }} / {{ $asteroidCounts['Drawings'][1] }}</td>
+                            <td class="px-4">{{ $atmosphericCounts['Drawings'][0] }} / {{ $atmosphericCounts['Drawings'][1] }}</td>
                         </tr>
 
                         <tr>
@@ -526,6 +530,7 @@
                             <td class="px-4">{{ $moonYourDrawingsLastYear ?? 0 }} / {{ $moonTotalDrawingsLastYear ?? 0 }}</td>
                             <td class="px-4">{{ $planetsYourDrawingsLastYear ?? 0 }} / {{ $planetsTotalDrawingsLastYear ?? 0 }}</td>
                             <td class="px-4">{{ $asteroidCounts['DrawingsLastYear'][0] }} / {{ $asteroidCounts['DrawingsLastYear'][1] }}</td>
+                            <td class="px-4">{{ $atmosphericCounts['DrawingsLastYear'][0] }} / {{ $atmosphericCounts['DrawingsLastYear'][1] }}</td>
                         </tr>
 
                         <tr>
@@ -539,6 +544,7 @@
                             <td class="px-4">{{ $moonYourUnique ?? 0 }} / {{ $moonTotalUnique ?? 0 }}</td>
                             <td class="px-4">{{ $planetsYourUnique ?? 0 }} / {{ $planetsTotalUnique ?? 0 }}</td>
                             <td class="px-4">{{ $asteroidCounts['Unique'][0] }} / {{ $asteroidCounts['Unique'][1] }}</td>
+                            <td class="px-4">{{ $atmosphericCounts['Unique'][0] }} / {{ $atmosphericCounts['Unique'][1] }}</td>
                         </tr>
 
                         <tr>

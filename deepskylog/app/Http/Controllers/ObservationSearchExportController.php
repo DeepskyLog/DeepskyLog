@@ -1167,7 +1167,7 @@ class ObservationSearchExportController extends Controller
         $lowerCatalog = strtolower($catalog);
 
         if (
-            in_array($targetTable, ['planets', 'moons', 'cometobjects', 'comets', 'lunar_features', 'asteroids'], true)
+            in_array($targetTable, ['planets', 'moons', 'cometobjects', 'comets', 'lunar_features', 'asteroids', 'atmospheric_phenomena'], true)
             || in_array($targetType, ['planet', 'solarsystem', 'lunar', 'comet'], true)
             || in_array($lowerCatalog, $planetNames, true)
         ) {
@@ -1251,6 +1251,7 @@ class ObservationSearchExportController extends Controller
             'planet' => 'Planet',
             'lunar' => 'Solar System',
             'comet' => 'Comet',
+            'atmospheric' => 'Atmospheric Phenomenon',
             default => 'Observation Target',
         };
     }

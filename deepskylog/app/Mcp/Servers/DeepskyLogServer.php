@@ -61,7 +61,7 @@ use Laravel\Mcp\Server\Attributes\Version;
 #[Name('DeepskyLog')]
 #[Version('1.0.0')]
 #[Instructions(<<<'MARKDOWN'
-DeepskyLog is a logbook and planning site for visual amateur astronomers (deep-sky objects, comets, planets, the Moon, double stars). These tools act for one observer, the owner of the access token: their observations, equipment, locations, observing lists and goals, and DeepskyLog's calculations for them.
+DeepskyLog is a logbook and planning site for visual amateur astronomers (deep-sky objects, comets, planets, the Moon, double stars, and atmospheric phenomena such as halos, rainbows and aurora). These tools act for one observer, the owner of the access token: their observations, equipment, locations, observing lists and goals, and DeepskyLog's calculations for them.
 
 - Start with get-my-profile to learn the observer's standard telescope and location and the ids of their equipment and locations; the other tools default to the standard ones.
 - Object names use DeepskyLog's spelling with a space ("M 31", "NGC 7331", "Hickson 92"); search-objects and get-object also accept other spellings and common names.

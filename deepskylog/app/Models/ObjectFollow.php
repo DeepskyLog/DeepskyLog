@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Atmosphere\AtmosphericPhenomena;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,6 +30,7 @@ class ObjectFollow extends Model
         'moons' => 'lunar',
         'lunar_features' => 'lunar',
         'asteroids' => 'solarsystem',
+        'atmospheric_phenomena' => Observation::TYPE_ATMOSPHERIC,
     ];
 
     protected $fillable = ['user_id', 'target_type', 'target_table', 'target_key'];
@@ -92,7 +94,9 @@ class ObjectFollow extends Model
 
                 return DB::table($table)->whereIn($column, $keys)->get(['name', 'slug', ...($table === 'cometobjects' ? ['id'] : [])])
                     ->map(fn ($row) => [
-                        'name' => html_entity_decode((string) $row->name, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                        'name' => $table === AtmosphericPhenomena::TABLE
+                            ? AtmosphericPhenomena::label((string) $row->slug)
+                            : html_entity_decode((string) $row->name, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
                         'slug' => (string) ($row->slug ?: ($row->id ?? $row->name)),
                     ]);
             })

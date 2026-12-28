@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\SearchIndex;
+use App\Services\Atmosphere\AtmosphericPhenomena;
 use App\Services\ObjectSearchIndex;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -224,6 +225,9 @@ class ReindexSearch extends Command
         }
         if (!empty($rows))
             DB::table('search_index')->insert($rows);
+
+        $this->info('Indexing atmospheric phenomena...');
+        AtmosphericPhenomena::sync();
 
         // Flag the rows whose name no other row has, which the advanced search
         // lists without grouping them.

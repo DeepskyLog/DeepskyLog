@@ -111,7 +111,11 @@
         // Also consider unified target_table for lunar records (moons / lunar_features)
         $targetTable = $obsUnified?->target_table ?? null;
 
-        if ($isSun) {
+        $isAtmospheric = $obs_type === \App\Models\Observation::TYPE_ATMOSPHERIC;
+
+        if ($isAtmospheric) {
+            $iconEmoji = '🌈';
+        } elseif ($isSun) {
             $iconEmoji = '🌞';
         } elseif ($isMoon || ($obs_type === 'lunar') || in_array($targetTable, ['lunar_features', 'moons'])) {
             // Use moon icon when target is explicitly lunar, name matches moon keywords
@@ -172,7 +176,11 @@
             $objectLongType = $object ? $object->long_type() : null;
             $objectTypeLabel = $objectLongType
                 ? Str::lower(__($objectLongType))
-                : (($obsUnified?->target_table ?? null) === "asteroids" ? __("asteroid") : __("object"));
+                : match ($obsUnified?->target_table) {
+                    "asteroids" => __("asteroid"),
+                    "atmospheric_phenomena" => __("atmospheric phenomenon"),
+                    default => __("object"),
+                };
         @endphp
         {!!
             __(" observed :object", [
@@ -181,7 +189,7 @@
                     ' <a href="' .
                     $link .
                     '" class="font-bold hover:underline">' .
-                    e($objectname) .
+                    e($isUnified ? $observation->displayName() : $objectname) .
                     "</a>",
             ])
         !!}
@@ -233,6 +241,8 @@
             {{ __("seeing") }}
         @endif
         .<br />
+        {{-- Most atmospheric phenomena are seen without an instrument --}}
+        @if ($instrument || ! $isAtmospheric)
         {{
             __(
                 "Used instrument was ",
@@ -332,6 +342,7 @@
             {{ __(" lens") }}
         @endif
         .
+        @endif
 
         <br />
         {{

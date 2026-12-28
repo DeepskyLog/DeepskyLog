@@ -34,6 +34,7 @@
             "sun" => __("Sun"),
             "moon" => __("Moon"),
             "asteroids" => __("Asteroids"),
+            "atmospheric" => __("Atmospheric phenomena"),
         ];
         $tiles = [
             "observations" => __("Observations"),
@@ -440,7 +441,7 @@
                     @foreach ($drawings as $drawing)
                         @php
                             $drawingName = html_entity_decode(
-                                (string) $drawing->target_name,
+                                $drawing->displayName(),
                                 ENT_QUOTES | ENT_HTML5,
                                 "UTF-8",
                             );

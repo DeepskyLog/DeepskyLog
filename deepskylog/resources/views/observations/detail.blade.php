@@ -2,6 +2,7 @@
     @php
         $obs = $observation;
         $user = ($preloaded_users ?? collect())->get($obs->observerid);
+        $isAtmospheric = $obs->target_type === \App\Models\Observation::TYPE_ATMOSPHERIC;
         $dateInt = (string) $obs->date;
         $obsDate =
             strlen($dateInt) === 8
@@ -96,13 +97,15 @@
         $objectDisplayName =
             $observationType === "comet"
                 ? $cometName
-                : (string) ($object?->name ?? $obs->objectname ?? "");
+                : ($isAtmospheric ? $obs->displayName() : (string) ($object?->name ?? $obs->objectname ?? ""));
         $objectLinkSlug = $observationType === "comet" ? $cometSlug : $objectSlug;
         $objectUrl = route("object.show", $objectLinkSlug);
         $allObservationsUrl =
             $observationType === "comet"
                 ? route("observations.comet.object", ["object" => $objectLinkSlug])
-                : url("/observations/" . $objectLinkSlug);
+                : ($isAtmospheric
+                    ? route("observations.object", ["slug" => $objectLinkSlug])
+                    : url("/observations/" . $objectLinkSlug));
 
         $myObservationsUrl = null;
         if (auth()->check() && !empty(auth()->user()->slug)) {
@@ -361,7 +364,7 @@
                             $detailShareDesc = $detailVerb . $objectDisplayName . __(" by ") . $detailObserver . __(" on #deepskylog");
                             $detailShareTags = $observationType === 'comet'
                                 ? ($detailHasSketch ? '#sketch #astronomy #cometwatch' : '#astronomy #cometwatch')
-                                : ($detailHasSketch ? '#sketch #astronomy #astrosketching' : '#astronomy #deepsky');
+                                : ($detailHasSketch ? '#sketch #astronomy #astrosketching' : ($isAtmospheric ? '#astronomy #atmosphericoptics' : '#astronomy #deepsky'));
                             $detailShareText  = $detailShareDesc . "\n\n" . $detailShareUrl . "\n\n" . $detailShareTags;
                             $detailTwitter    = "https://twitter.com/intent/tweet?text=" . rawurlencode($detailShareText);
                             $detailFacebook   = "https://www.facebook.com/sharer/sharer.php?u=" . rawurlencode($detailShareUrl);
@@ -550,14 +553,14 @@
                                         <dt
                                             class="text-xs uppercase tracking-wide text-gray-400"
                                         >
-                                            {{ __("Seen in the same field as") }}
+                                            {{ $isAtmospheric ? __("Seen at the same time as") : __("Seen in the same field as") }}
                                         </dt>
                                         <dd class="mt-1 font-semibold">
                                             @foreach ($sameFieldObservations as $sameFieldObservation)
                                                 <a
                                                     href="{{ $sameFieldObservation->detailUrl() }}"
                                                     class="hover:underline text-blue-300"
-                                                    >{{ $sameFieldObservation->target_name }}</a
+                                                    >{{ $sameFieldObservation->displayName() }}</a
                                                 >@if (! $loop->last), @endif
                                             @endforeach
                                         </dd>

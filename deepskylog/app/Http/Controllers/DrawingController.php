@@ -25,14 +25,14 @@ class DrawingController extends Controller
         }
 
         $obsType = request()->query('obs_type', 'all');
-        $allowedTypes = ['all', 'deepsky', 'comet', 'solarsystem'];
+        $allowedTypes = ['all', 'deepsky', 'comet', 'solarsystem', 'atmospheric'];
         if (!in_array($obsType, $allowedTypes)) {
             $obsType = 'all';
         }
 
         $query = Observation::where('has_drawing', 1);
         if ($obsType === 'all') {
-            $query->whereIn('target_type', ['deepsky', 'comet', 'planet', 'solarsystem', 'lunar']);
+            $query->whereIn('target_type', ['deepsky', 'comet', 'planet', 'solarsystem', 'lunar', 'atmospheric']);
         } elseif ($obsType === 'solarsystem') {
             $query->whereIn('target_type', ['planet', 'solarsystem', 'lunar']);
         } else {
@@ -64,14 +64,14 @@ class DrawingController extends Controller
         $user = User::where('slug', $slug)->firstOrFail();
 
         $obsType = request()->query('obs_type', 'all');
-        $allowedTypes = ['all', 'deepsky', 'comet', 'solarsystem'];
+        $allowedTypes = ['all', 'deepsky', 'comet', 'solarsystem', 'atmospheric'];
         if (!in_array($obsType, $allowedTypes)) {
             $obsType = 'all';
         }
 
         $query = Observation::where('observer_username', $user->username)->where('has_drawing', 1);
         if ($obsType === 'all') {
-            $query->whereIn('target_type', ['deepsky', 'comet', 'planet', 'solarsystem', 'lunar']);
+            $query->whereIn('target_type', ['deepsky', 'comet', 'planet', 'solarsystem', 'lunar', 'atmospheric']);
         } elseif ($obsType === 'solarsystem') {
             $query->whereIn('target_type', ['planet', 'solarsystem', 'lunar']);
         } else {

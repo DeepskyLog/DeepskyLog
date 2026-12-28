@@ -475,12 +475,17 @@ class ObserverController extends Controller
             'planetsTotalDrawingsLastYear' => $planetsTotalDrawingsLastYear,
             'planetsYourUnique' => $planetsYourUnique,
             'planetsTotalUnique' => $planetsTotalUnique,
-            // Asteroids: metric => [the observer's, all observers'] (0 in
-            // statistics cached before the asteroids were added)
+            // Asteroids and atmospheric phenomena: metric => [the observer's, all observers'] (0 in
+            // statistics cached before they were added)
             'asteroidCounts' => collect(['Observations', 'ObservationsLastYear', 'Drawings', 'DrawingsLastYear', 'Unique'])
                 ->mapWithKeys(fn (string $metric) => [$metric => [
                     (int) ($stats['asteroidsYour'.$metric] ?? 0),
                     (int) ($stats['asteroidsTotal'.$metric] ?? 0),
+                ]])->all(),
+            'atmosphericCounts' => collect(['Observations', 'ObservationsLastYear', 'Drawings', 'DrawingsLastYear', 'Unique'])
+                ->mapWithKeys(fn (string $metric) => [$metric => [
+                    (int) ($stats['atmosphericYour'.$metric] ?? 0),
+                    (int) ($stats['atmosphericTotal'.$metric] ?? 0),
                 ]])->all(),
             // Sun
             'sunYourObservations' => $sunYourObservations,

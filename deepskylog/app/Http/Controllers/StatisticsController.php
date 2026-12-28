@@ -28,7 +28,7 @@ class StatisticsController extends Controller
      */
     private const CACHE_SECONDS = [3600, 86400];
 
-    private const CATEGORIES = ['deepsky', 'comets', 'double', 'planets', 'sun', 'moon', 'asteroids'];
+    private const CATEGORIES = ['deepsky', 'comets', 'double', 'planets', 'sun', 'moon', 'asteroids', 'atmospheric'];
 
     /**
      * The observations can be limited to a country they were made in
@@ -67,9 +67,9 @@ class StatisticsController extends Controller
 
         // Only numbers are cached; the labels and charts are built per request,
         // in the language of the visitor.
-        // (v2: with the asteroids; counts cached before lack that category)
+        // (v3: with the atmospheric phenomena; counts cached before lack that category)
         $counts = Cache::flexible(
-            'statistics:counts:v2:' . ($selectedCountry ?? 'all') . ($selectedResidence ? ':residence:' . $selectedResidence : ''),
+            'statistics:counts:v3:' . ($selectedCountry ?? 'all') . ($selectedResidence ? ':residence:' . $selectedResidence : ''),
             self::CACHE_SECONDS,
             fn() => $this->counts($selectedCountry, $selectedResidence)
         );
@@ -164,6 +164,7 @@ class StatisticsController extends Controller
             'sun' => "observations.target_table = 'planets' AND observations.target_key = 'sun'",
             'moon' => "observations.target_table IN ('moons', 'lunar_features')",
             'asteroids' => "observations.target_table = 'asteroids'",
+            'atmospheric' => "observations.target_table = 'atmospheric_phenomena'",
         ];
     }
 
@@ -193,6 +194,7 @@ class StatisticsController extends Controller
             'sun' => __('Sun'),
             'moon' => __('Moon'),
             'asteroids' => __('Asteroids'),
+            'atmospheric' => __('Atmospheric phenomena'),
         ];
     }
 
@@ -244,7 +246,7 @@ class StatisticsController extends Controller
             [['total'], fn(Builder $query) => $query],
             [['deepsky', 'double'], fn(Builder $query) => $this->joinDoubleStars($query->where('observations.target_type', Observation::TYPE_DEEPSKY))],
             [['comets'], fn(Builder $query) => $query->where('observations.target_type', Observation::TYPE_COMET)],
-            [['planets', 'sun', 'moon', 'asteroids'], fn(Builder $query) => $query->whereIn('observations.target_table', ['planets', 'moons', 'lunar_features', 'asteroids'])],
+            [['planets', 'sun', 'moon', 'asteroids', 'atmospheric'], fn(Builder $query) => $query->whereIn('observations.target_table', ['planets', 'moons', 'lunar_features', 'asteroids', 'atmospheric_phenomena'])],
         ];
 
         $values = [];
@@ -376,6 +378,7 @@ class StatisticsController extends Controller
             'sun' => $observations['sun'],
             'moon' => $observations['moon'],
             'asteroids' => $observations['asteroids'],
+            'atmospheric' => $observations['atmospheric'],
         ];
     }
 
@@ -425,7 +428,7 @@ class StatisticsController extends Controller
     private function buildObservationsPerYearChart(array $counts, string $context): OriginalLineChart
     {
         $xAxis = range($counts['first_year'], $counts['last_year']);
-        ['deepsky' => $deepsky, 'comets' => $comets, 'double' => $double, 'planets' => $planets, 'sun' => $sun, 'moon' => $moon, 'asteroids' => $asteroids] = $counts['series'];
+        ['deepsky' => $deepsky, 'comets' => $comets, 'double' => $double, 'planets' => $planets, 'sun' => $sun, 'moon' => $moon, 'asteroids' => $asteroids, 'atmospheric' => $atmospheric] = $counts['series'];
 
         $total = [];
         for ($index = 0; $index < count($xAxis); $index++) {
@@ -435,7 +438,8 @@ class StatisticsController extends Controller
                 + ($planets[$index] ?? 0)
                 + ($sun[$index] ?? 0)
                 + ($moon[$index] ?? 0)
-                + ($asteroids[$index] ?? 0);
+                + ($asteroids[$index] ?? 0)
+                + ($atmospheric[$index] ?? 0);
         }
 
         $chart = (new OriginalLineChart)
@@ -449,6 +453,7 @@ class StatisticsController extends Controller
             ->addData(__('Sun'), $sun)
             ->addData(__('Moon'), $moon)
             ->addData(__('Asteroids'), $asteroids)
+            ->addData(__('Atmospheric phenomena'), $atmospheric)
             ->setXAxisOption(new XAxisOption($xAxis))
             ->setTheme('dark')
             ->setFontColor('#bbbbbb')
@@ -459,7 +464,7 @@ class StatisticsController extends Controller
 
     private function buildObservationsPerMonthChart(array $counts, string $context): OriginalBarChart
     {
-        ['deepsky' => $deepsky, 'comets' => $comets, 'double' => $double, 'planets' => $planets, 'sun' => $sun, 'moon' => $moon, 'asteroids' => $asteroids] = $counts;
+        ['deepsky' => $deepsky, 'comets' => $comets, 'double' => $double, 'planets' => $planets, 'sun' => $sun, 'moon' => $moon, 'asteroids' => $asteroids, 'atmospheric' => $atmospheric] = $counts;
 
         return (new OriginalBarChart)
             ->setTitle(__('Number of observations per month: ') . $context)
@@ -488,7 +493,8 @@ class StatisticsController extends Controller
             ->addData(__('Planets'), $planets)
             ->addData(__('Sun'), $sun)
             ->addData(__('Moon'), $moon)
-            ->addData(__('Asteroids'), $asteroids);
+            ->addData(__('Asteroids'), $asteroids)
+            ->addData(__('Atmospheric phenomena'), $atmospheric);
     }
 
     private function buildObjectTypesChart(array $counts, string $context): OriginalPieChart
@@ -513,6 +519,7 @@ class StatisticsController extends Controller
             __('Sun') => $counts['sun'],
             __('Moon') => $counts['moon'],
             __('Asteroids') => $counts['asteroids'],
+            __('Atmospheric phenomena') => $counts['atmospheric'],
         ];
 
         foreach ($extraTypes as $label => $count) {

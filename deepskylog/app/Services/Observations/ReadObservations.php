@@ -22,7 +22,7 @@ class ReadObservations
     public const PREFERENCE = 'legacy_last_read_observation';
 
     /** The target types of the global observation listing. */
-    public const TARGET_TYPES = ['deepsky', 'comet', 'planet', 'solarsystem', 'lunar'];
+    public const TARGET_TYPES = ['deepsky', 'comet', 'planet', 'solarsystem', 'lunar', 'atmospheric'];
 
     /**
      * The id of the last observation the observer has read. An observer

@@ -223,6 +223,7 @@ it('finds the sketches of the week and month in the observation search', functio
 });
 
 it('finds the objects with a sketch of the week or month in the object search', function () {
+    \Illuminate\Support\Facades\DB::table('search_index')->delete(); // the atmospheric phenomena
     foreach (['M 65', 'M 66', 'M 81'] as $name) {
         $slug = \Illuminate\Support\Str::slug($name);
         \Illuminate\Support\Facades\DB::table('objects')->insert([

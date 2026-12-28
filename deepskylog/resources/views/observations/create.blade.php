@@ -23,8 +23,9 @@
                     <a href="{{ route('observation.add.select') }}" class="bg-gray-700 px-3 py-2 rounded">{{ __('New observation') }}</a>
                 @endif
             @else
+                @php $isAtmospheric = $resolved['type'] === \App\Models\Observation::TYPE_ATMOSPHERIC; @endphp
                 <div class="mb-4">
-                    <strong>{{ __('Object') }}:</strong> {{ $resolved['record']->name ?? $slug }}
+                    <strong>{{ __('Object') }}:</strong> {{ $isAtmospheric ? $resolved['record']->label() : ($resolved['record']->name ?? $slug) }}
                     @if (old('edit_previous_object'))
                         <span class="ml-2 text-sm text-amber-300">{{ __('(was :name)', ['name' => old('edit_previous_object')]) }}</span>
                     @endif
@@ -65,18 +66,24 @@
 
                 @if(!empty($objectSummary))
                     <div class="mb-3 text-sm text-gray-300">
-                        @if(!empty($objectSummary['type_label']))
+                        @if ($isAtmospheric)
+                            <p>{{ $resolved['record']->description() }}</p>
+                        @elseif(!empty($objectSummary['type_label']))
                             <div><strong>{{ __('Subtype') }}:</strong> {{ $objectSummary['type_label'] }}</div>
                         @endif
                         @if(!empty($objectSummary['constellation']))
                             <div><strong>{{ __('Constellation') }}:</strong> {{ $objectSummary['constellation'] }}</div>
                         @endif
 
+                        @php
+                            // Phenomena have the listings of the planets and lunar features, below /observations/object
+                            $summaryBase = $isAtmospheric ? '/observations/object/' : ($resolved['type'] === 'comet' ? '/cometobservations/' : '/observations/');
+                        @endphp
                         <div class="mt-2 grid grid-cols-1 sm:inline-grid sm:grid-flow-col sm:auto-cols-max gap-y-0 sm:gap-x-6">
                             <div>
                                 <div class="flex items-center gap-0">
                                     <span class="text-gray-400">{{ __('Observations') }}</span>
-                                    <a href="{{ url(($resolved['type'] === 'comet' ? '/cometobservations/' : '/observations/') . ($objectSummary['object_slug'] ?? $slug)) }}" class="text-white font-medium ml-2 hover:underline">{{ $objectSummary['total_observations'] ?? 0 }}</a>
+                                    <a href="{{ url($summaryBase . ($objectSummary['object_slug'] ?? $slug)) }}" class="text-white font-medium ml-2 hover:underline">{{ $objectSummary['total_observations'] ?? 0 }}</a>
                                 </div>
                                 @auth
                                     <div class="flex items-center gap-0 mt-1">
@@ -441,9 +448,13 @@
                             'eyepiece_id' => old('eyepiece_id', $prefill['eyepiece_id'] ?? (auth()->check() ? auth()->user()->stdeyepiece : '')),
                             'lens_id' => old('lens_id', $pickerLensId ?? ''),
                             'manual_magnification' => old('magnification', $prefill['magnification'] ?? null),
-                            'instrumentSetId' => $instrumentSet ? $instrumentSet->id : null
+                            'instrumentSetId' => $instrumentSet ? $instrumentSet->id : null,
+                            'instrumentRequired' => ! $isAtmospheric,
                         ])
                     </div>
+                    @if ($isAtmospheric)
+                        <p class="mt-1 text-xs text-gray-400">{{ __('You can leave the instrument empty when you used none.') }}</p>
+                    @endif
 
                     <div class="mt-4" x-data="{ observation_language: @js(old('language', auth()->check() ? auth()->user()->observationlanguage : '')) }">
                         <label class="block text-xs text-gray-400 mb-1">{{ __('Description') }} <span class="text-red-400">*</span></label>
@@ -553,6 +564,31 @@
                                 <p class="text-red-400 text-xs mt-1">{{ $message }}</p>
                             @enderror
                         </div>
+                    @endif
+
+                    @if (! empty($otherPhenomena))
+                        {{-- The other phenomena of a halo display get an observation of their own --}}
+                        @php $oldAlsoSeen = (array) old('also_seen', []); @endphp
+                        <fieldset class="mt-4">
+                            <legend class="block text-xs text-gray-400 mb-1">{{ __('Also seen at the same time') }}</legend>
+                            <p class="text-xs text-gray-400 mb-2">{{ __('Each phenomenon you choose gets an observation of its own, with the same date, location and description. The drawing stays with this observation.') }}</p>
+                            @foreach ($otherPhenomena as $kindLabel => $phenomena)
+                                <details class="mb-1 rounded border border-gray-700 px-3 py-2" @if ($loop->first || array_intersect(array_keys($phenomena), $oldAlsoSeen) !== []) open @endif>
+                                    <summary class="cursor-pointer text-sm text-gray-300">{{ $kindLabel }}</summary>
+                                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                                        @foreach ($phenomena as $phenomenonSlug => $phenomenonLabel)
+                                            <label class="inline-flex items-center gap-2 text-sm">
+                                                <input type="checkbox" name="also_seen[]" value="{{ $phenomenonSlug }}" class="rounded" @checked(in_array((string) $phenomenonSlug, $oldAlsoSeen, true)) />
+                                                {{ $phenomenonLabel }}
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                </details>
+                            @endforeach
+                            @error('also_seen')
+                                <p class="text-red-400 text-xs mt-1">{{ $message }}</p>
+                            @enderror
+                        </fieldset>
                     @endif
 
                     <div class="mt-4">

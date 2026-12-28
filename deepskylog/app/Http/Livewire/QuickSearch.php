@@ -2,6 +2,8 @@
 
 namespace App\Http\Livewire;
 
+use App\Models\AtmosphericPhenomenon;
+use App\Services\Atmosphere\AtmosphericPhenomena;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Session;
 use Livewire\Component;
@@ -369,6 +371,9 @@ class QuickSearch extends Component
                             if ($a)
                                 return 'asteroids:' . $a->id;
                             break;
+                        case AtmosphericPhenomena::TABLE:
+                            // The other names and translations are aliases of the same phenomenon
+                            return AtmosphericPhenomena::TABLE . ':' . $sp;
                     }
                 }
             } catch (\Throwable $_) {
@@ -662,6 +667,14 @@ class QuickSearch extends Component
                                 $resolvedType = $a->body_type ?? $resolvedType;
                             }
                             break;
+                        case AtmosphericPhenomena::TABLE:
+                            $phenomenon = AtmosphericPhenomenon::find($row->source_pk);
+                            if ($phenomenon) {
+                                $slug = $phenomenon->slug;
+                                $resolvedType = __('Atmospheric phenomenon');
+                                $row->display_name = $phenomenon->label();
+                            }
+                            break;
                     }
                 }
             } catch (\Throwable $_) {
@@ -909,6 +922,14 @@ class QuickSearch extends Component
                 return redirect($this->observationFormUrl($slug));
             }
             return redirect()->route('object.show', ['slug' => $slug]);
+        }
+
+        // A name of a halo, rainbow, ... in any language
+        $phenomenon = AtmosphericPhenomena::slugFor($original);
+        if ($phenomenon !== null) {
+            return $this->mode === 'add_observation'
+                ? redirect($this->observationFormUrl($phenomenon))
+                : redirect()->route('object.show', ['slug' => $phenomenon]);
         }
 
         // No exact match found — fall back to suggestions / results page

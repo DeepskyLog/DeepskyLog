@@ -145,6 +145,10 @@ Route::get('/eclipses-and-transits', [App\Http\Controllers\EclipsesAndTransitsCo
 Route::get('/eclipses-and-transits/{event}', [App\Http\Controllers\EclipsesAndTransitsController::class, 'show'])
     ->name('eclipses-and-transits.show')->middleware('doNotCacheResponse');
 
+// The halos, rainbows, aurora, ... that can be observed, per kind; the page of one is /object/{slug}
+Route::get('/atmospheric-phenomena', [App\Http\Controllers\AtmosphericPhenomenaController::class, 'index'])
+    ->name('atmospheric-phenomena.index')->middleware('doNotCacheResponse');
+
 // The objects of the month of Astroforum (astroforum:objects-of-the-month)
 Route::get('/admin/objects-of-the-month', [App\Http\Controllers\ObjectOfTheMonthController::class, 'admin'])
     ->middleware(['auth', 'doNotCacheResponse'])->can('manage_news', User::class)->name('admin.objects-of-the-month');

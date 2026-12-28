@@ -26,7 +26,7 @@ class StarPartyActivity
     /** The objects shown in the ranking of objects seen together. */
     public const MAX_OBJECTS = 30;
 
-    private const TARGET_TYPES = ['deepsky', 'comet', 'planet', 'solarsystem', 'lunar'];
+    private const TARGET_TYPES = ['deepsky', 'comet', 'planet', 'solarsystem', 'lunar', 'atmospheric'];
 
     /** @var list<int>|null */
     private ?array $locationIds = null;

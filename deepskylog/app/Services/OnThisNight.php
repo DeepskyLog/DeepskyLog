@@ -129,7 +129,7 @@ class OnThisNight
                 ? $cards->comet($observation->target_key)
                 : null;
             $objects[$key] = [
-                'name' => html_entity_decode($comet?->name ?? (string) $observation->target_name, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                'name' => html_entity_decode($comet?->name ?? $observation->displayName(), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
                 'url'  => $observation->detailUrl($user->slug),
             ];
         }

@@ -49,7 +49,7 @@ class SessionController extends Controller
     private const HOMEPAGE_SKETCHES = 8;
 
     /** The observations on the home page: deep-sky, comets and the solar system (old 'solarsystem' and normalized 'planet' and 'lunar'). */
-    private const HOMEPAGE_TARGET_TYPES = ['deepsky', 'comet', 'planet', 'solarsystem', 'lunar'];
+    private const HOMEPAGE_TARGET_TYPES = ['deepsky', 'comet', 'planet', 'solarsystem', 'lunar', 'atmospheric'];
 
     /** Query parameters of the old paginated home page, redirected to the page without them. */
     private const OLD_HOMEPAGE_PARAMS = ['sessions', 'sketches', 'observations', 'sketch_type', 'obs_type'];

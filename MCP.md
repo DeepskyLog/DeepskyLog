@@ -358,6 +358,7 @@ back.
 - "Log M 101 for 12 March from the Ardennes site: not seen, sky too bright."
 - "Log Epsilon Lyrae at 22:30 at 250x: both pairs split, all four stars
   white."
+- "I saw two sun dogs and a Parry arc this morning at 09:30. Log them."
 
 Claude writes down your own words, shows you what it will save and asks
 before it logs the observation *(create-observation)*. Give the night as the
@@ -374,7 +375,10 @@ green, blue). For any observation Claude saves the magnification, seeing,
 transparency, SQM, limiting magnitude and your class (A, B or C). An observation of
 the Sun, the Moon, a planet or a planet's moon can also get the event it is of:
 a solar or lunar eclipse, a transit of Mercury or Venus, an occultation, or a
-transit or shadow of a moon of Jupiter or Saturn.
+transit or shadow of a moon of Jupiter or Saturn. An atmospheric phenomenon
+(a halo, sun dog, rainbow, aurora, noctilucent clouds, ...) is saved without a
+telescope unless you name one, and without seeing, transparency and SQM; one
+seen from 06:00 on has the day itself as its date.
 
 DeepskyLog checks the observation as the observation form does: an object
 below the horizon of the location at that moment is refused until you

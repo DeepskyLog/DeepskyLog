@@ -11,7 +11,7 @@
             $local = $observation->localObservedAt($location);
             $instrument = $cards->instrument($observation->instrument_id);
             $targetName = html_entity_decode(
-                (string) $observation->target_name,
+                $observation->displayName(),
                 ENT_QUOTES | ENT_HTML5,
                 "UTF-8",
             );

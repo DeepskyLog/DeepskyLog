@@ -20,7 +20,7 @@ class ListMyObservations extends Tool
 {
     public const MAX_LIMIT = 100;
 
-    private const KINDS = ['deepsky', 'comet', 'planet', 'lunar', 'solarsystem'];
+    private const KINDS = ['deepsky', 'comet', 'planet', 'lunar', 'solarsystem', 'atmospheric'];
 
     public function handle(Request $request): Response|ResponseFactory
     {
@@ -128,7 +128,7 @@ class ListMyObservations extends Tool
             'to'            => $schema->string()->format('date')->description('Last observation date (Y-m-d).'),
             'object'        => $schema->string()->description('Only observations of this object ("M 51").'),
             'event'         => $schema->string()->enum(ObservedEvents::TYPES)->description('Only observations of this kind of event (an eclipse, transit or occultation).'),
-            'kind'          => $schema->string()->enum(self::KINDS)->description('Only observations of this kind of target; solarsystem is asteroids.'),
+            'kind'          => $schema->string()->enum(self::KINDS)->description('Only observations of this kind of target; solarsystem is asteroids, atmospheric is halos, rainbows, aurora and the like.'),
             'constellation' => $schema->string()->description('Only deep-sky objects in this constellation: its three-letter code ("CYG") or English name.'),
             'instrument_id' => $schema->integer()->description('Only observations with this instrument (ids from get-my-profile).'),
             'location_id'   => $schema->integer()->description('Only observations from this location.'),

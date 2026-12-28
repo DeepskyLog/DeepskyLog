@@ -50,6 +50,12 @@
             />
 
             <x-dropdown.item
+                icon="cloud"
+                href="{{ route('atmospheric-phenomena.index') }}"
+                label="{{ __('Atmospheric phenomena') }}"
+            />
+
+            <x-dropdown.item
                 icon="globe-alt"
                 href="{{ route('planet-moons.show') }}"
                 label="{{ __('Jupiter and Saturn tonight') }}"

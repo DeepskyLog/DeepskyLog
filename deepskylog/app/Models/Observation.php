@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\PurifiedHtml;
 use App\Jobs\ComputeObserverStats;
+use App\Services\Atmosphere\AtmosphericPhenomena;
 use App\Services\Observations\ObservationCardData;
 use App\Support\ObserverPageCache;
 use App\Traits\ClearsResponseCache;
@@ -139,6 +140,9 @@ class Observation extends Model
     public const TYPE_DEEPSKY = 'deepsky';
 
     public const TYPE_COMET = 'comet';
+
+    /** A halo, rainbow, aurora, ...: target_table `atmospheric_phenomena`, target_key its slug (App\Services\Atmosphere\AtmosphericPhenomena). */
+    public const TYPE_ATMOSPHERIC = 'atmospheric';
 
     /**
      * deepsky_observation_details.visibility of an object that was definitely not seen.
@@ -330,6 +334,17 @@ class Observation extends Model
             ->whereKeyNot($this->id)
             ->orderBy('target_name')
             ->get();
+    }
+
+    /**
+     * The name of the target to show: that of an atmospheric phenomenon in the
+     * language of the site, else target_name (which also makes the URLs).
+     */
+    public function displayName(): string
+    {
+        return $this->target_type === self::TYPE_ATMOSPHERIC
+            ? AtmosphericPhenomena::label((string) $this->target_key)
+            : (string) $this->target_name;
     }
 
     /**
@@ -551,17 +566,26 @@ class Observation extends Model
     }
 
     /**
-     * Whether the observation is of the Sun: made by day, so a time before
-     * noon is not the morning after the evening of a night, as for the others.
+     * The Sun: observed by day, so a time before noon is not the morning after
+     * the evening of a night, as for the others.
      */
-    public function isOfTheSun(): bool
-    {
-        return self::isSun($this->target_table, $this->target_key);
-    }
-
     public static function isSun(?string $table, ?string $key): bool
     {
         return $table === 'planets' && mb_strtolower((string) $key) === 'sun';
+    }
+
+    /** The local hour from which a halo or rainbow in the morning is one of that day, not of the night before. */
+    public const PHENOMENON_DAY_FROM = 6;
+
+    /**
+     * Whether an observation at a local hour before noon belongs to the day
+     * itself instead of to the night before: always for the Sun, from
+     * PHENOMENON_DAY_FROM for an atmospheric phenomenon.
+     */
+    public static function morningIsOfTheDay(?string $table, ?string $key, int $hour): bool
+    {
+        return self::isSun($table, $key)
+            || ($table === AtmosphericPhenomena::TABLE && $hour >= self::PHENOMENON_DAY_FROM);
     }
 
     /**

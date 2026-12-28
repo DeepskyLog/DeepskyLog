@@ -13,7 +13,7 @@ use marineusde\LarapexCharts\Options\XAxisOption;
  * Class ObservationsPerMonthChart
  *
  * This class is responsible for building a bar chart that represents the number of observations per month.
- * The chart includes deep sky, comet, double star, planet, sun, moon and asteroid observations.
+ * The chart includes deep sky, comet, double star, planet, sun, moon, asteroid and atmospheric observations.
  */
 class ObservationsPerMonthChart
 {
@@ -47,6 +47,7 @@ class ObservationsPerMonthChart
             $moon = array_map('intval', $pm['moon'] ?? array_fill(0, 12, 0));
             // (absent from statistics cached before the asteroids were added)
             $asteroids = array_map('intval', $pm['asteroids'] ?? array_fill(0, 12, 0));
+            $atmospheric = array_map('intval', $pm['atmospheric'] ?? array_fill(0, 12, 0));
 
             $chart = (new OriginalBarChart)
                 ->setTitle(__('Number of observations per month: ') . $user->name)
@@ -63,7 +64,8 @@ class ObservationsPerMonthChart
                 ->addData(__('Planets'), $planets)
                 ->addData(__('Sun'), $sun)
                 ->addData(__('Moon'), $moon)
-                ->addData(__('Asteroids'), $asteroids);
+                ->addData(__('Asteroids'), $asteroids)
+                ->addData(__('Atmospheric phenomena'), $atmospheric);
 
             return $chart;
         }
@@ -109,6 +111,12 @@ class ObservationsPerMonthChart
             ->groupByRaw('MONTH(observed_on)')
             ->get();
 
+        $atmosphericGrouped = Observation::selectRaw('MONTH(observed_on) as month, count(*) as cnt')
+            ->where('observer_username', $user->username)
+            ->where('target_table', 'atmospheric_phenomena')
+            ->groupByRaw('MONTH(observed_on)')
+            ->get();
+
         $months = range(1, 12);
         $deepsky = array_fill(0, 12, 0);
         $comets = array_fill(0, 12, 0);
@@ -117,6 +125,7 @@ class ObservationsPerMonthChart
         $sun = array_fill(0, 12, 0);
         $moon = array_fill(0, 12, 0);
         $asteroids = array_fill(0, 12, 0);
+        $atmospheric = array_fill(0, 12, 0);
 
         foreach ($deepskyGrouped as $r) {
             $deepsky[$r->month - 1] = (int) $r->cnt;
@@ -139,6 +148,9 @@ class ObservationsPerMonthChart
         foreach ($asteroidsGrouped as $r) {
             $asteroids[$r->month - 1] = (int) $r->cnt;
         }
+        foreach ($atmosphericGrouped as $r) {
+            $atmospheric[$r->month - 1] = (int) $r->cnt;
+        }
 
         $chart = (new OriginalBarChart)
             ->setTitle(__('Number of observations per month: ') . $user->name)
@@ -156,7 +168,8 @@ class ObservationsPerMonthChart
             ->addData(__('Planets'), $planets)
             ->addData(__('Sun'), $sun)
             ->addData(__('Moon'), $moon)
-            ->addData(__('Asteroids'), $asteroids);
+            ->addData(__('Asteroids'), $asteroids)
+            ->addData(__('Atmospheric phenomena'), $atmospheric);
 
         return $chart;
     }

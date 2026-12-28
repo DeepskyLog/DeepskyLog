@@ -30,6 +30,7 @@ class AdvancedObjectSearch extends Component
         'moons' => 'Moons',
         'asteroids' => 'Asteroids',
         'lunar_features' => 'Lunar features',
+        'atmospheric_phenomena' => 'Atmospheric phenomena',
     ];
 
     // ── Catalog include / exclude ─────────────────────────────────────────

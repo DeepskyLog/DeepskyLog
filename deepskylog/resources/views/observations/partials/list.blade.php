@@ -43,6 +43,7 @@
                             'comet' => __('Comet'),
                             'planet', 'solarsystem' => ($observation->target_table ?? null) === 'asteroids' ? __('Asteroid') : __('Solar system'),
                             'lunar' => __('Moon'),
+                            'atmospheric' => __('Atmospheric phenomenon'),
                             default => '',
                         };
                     $constellation = $object ? $cards->constellationName($object->con) : '';
@@ -79,7 +80,7 @@
                     </td>
                     <td class="px-2 py-1.5 font-semibold">
                         @if ($objectUrl)
-                            <a href="{{ $objectUrl }}" class="hover:underline">{{ $objectName }}</a>
+                            <a href="{{ $objectUrl }}" class="hover:underline">{{ $isUnified ? $observation->displayName() : $objectName }}</a>
                         @else
                             {{ $objectName }}
                         @endif

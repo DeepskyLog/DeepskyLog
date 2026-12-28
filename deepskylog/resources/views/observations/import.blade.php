@@ -162,7 +162,7 @@
                                 <tr><td class="py-1 pr-4">3</td><td class="py-1 pr-4">{{ __('Date') }}</td><td class="py-1 pr-4">✓</td><td class="py-1">DD-MM-YYYY</td></tr>
                                 <tr><td class="py-1 pr-4">4</td><td class="py-1 pr-4">{{ __('UT Time') }}</td><td></td><td class="py-1">HH:MM</td></tr>
                                 <tr><td class="py-1 pr-4">5</td><td class="py-1 pr-4">{{ __('Location') }}</td><td></td><td class="py-1">{{ __('Must exist in your account (optional)') }}</td></tr>
-                                <tr><td class="py-1 pr-4">6</td><td class="py-1 pr-4">{{ __('Instrument') }}</td><td class="py-1 pr-4">✓</td><td class="py-1">{{ __('Must exist in your account; your naked-eye instrument for observations with the naked eye') }}</td></tr>
+                                <tr><td class="py-1 pr-4">6</td><td class="py-1 pr-4">{{ __('Instrument') }}</td><td class="py-1 pr-4">✓</td><td class="py-1">{{ __('Must exist in your account; your naked-eye instrument for observations with the naked eye') }} {{ __('Only an atmospheric phenomenon such as a halo or rainbow may be without one.') }}</td></tr>
                                 <tr><td class="py-1 pr-4">7</td><td class="py-1 pr-4">{{ __('Eyepiece') }}</td><td></td><td class="py-1">{{ __('Must exist in your account (optional)') }}</td></tr>
                                 <tr><td class="py-1 pr-4">8</td><td class="py-1 pr-4">{{ __('Filter') }}</td><td></td><td class="py-1">{{ __('Must exist in your account (optional)') }}</td></tr>
                                 <tr><td class="py-1 pr-4">9</td><td class="py-1 pr-4">{{ __('Lens / Barlow') }}</td><td></td><td class="py-1">{{ __('Must exist in your account (optional)') }}</td></tr>

@@ -23,7 +23,8 @@ use Illuminate\Support\Facades\DB;
  *  3  Date (DD-MM-YYYY)
  *  4  UT time (HH:MM)
  *  5  Location name
- *  6  Instrument name (required; "Naked eye" for a naked-eye observation)
+ *  6  Instrument name (required; "Naked eye" for a naked-eye observation;
+ *     may be empty for an atmospheric phenomenon)
  *  7  Eyepiece name (optional)
  *  8  Filter name (optional)
  *  9  Lens/Barlow name (optional)
@@ -122,12 +123,6 @@ class CsvObservationImporter
                 continue;
             }
 
-            if (empty($instrumentName)) {
-                $result->addError("Row {$rowNumber}: Instrument is empty, skipping row. Use your naked-eye instrument for an observation with the naked eye.", $line, $rowNumber);
-                $result->skipped++;
-                continue;
-            }
-
             if (Html::isBlank($description)) {
                 $result->addError("Row {$rowNumber}: Description is empty, skipping row.", $line, $rowNumber);
                 $result->skipped++;
@@ -161,6 +156,13 @@ class CsvObservationImporter
                 continue;
             }
 
+            // A halo or rainbow needs no instrument
+            if (empty($instrumentName) && $targetType !== Observation::TYPE_ATMOSPHERIC) {
+                $result->addError("Row {$rowNumber}: Instrument is empty, skipping row. Use your naked-eye instrument for an observation with the naked eye.", $line, $rowNumber);
+                $result->skipped++;
+                continue;
+            }
+
             // ─── Resolve location (must exist) ────────────────────────────────
 
             $locationId = null;
@@ -180,8 +182,8 @@ class CsvObservationImporter
 
             // ─── Resolve instrument (required, must exist) ────────────────────
 
-            $inst = $this->findInstrument($instrumentName);
-            if ($inst === null) {
+            $inst = empty($instrumentName) ? null : $this->findInstrument($instrumentName);
+            if ($inst === null && ! empty($instrumentName)) {
                 $result->addError(
                     "Row {$rowNumber}: Instrument '{$instrumentName}' not found for your account. Add it first in DeepskyLog, then re-import.",
                     $line,
@@ -190,7 +192,7 @@ class CsvObservationImporter
                 $result->skipped++;
                 continue;
             }
-            $instrumentId = $inst->id;
+            $instrumentId = $inst?->id;
 
             // ─── Resolve eyepiece (must exist if provided) ────────────────────
 

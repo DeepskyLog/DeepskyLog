@@ -130,7 +130,8 @@ class OalWriter
      */
     public static function targetMetadata(array $targetData): ?string
     {
-        if ($targetData['target_table'] !== 'lunar_features') {
+        // OAL has no target type for these; the import reads them back from the notes
+        if (! in_array($targetData['target_table'], ['lunar_features', 'atmospheric_phenomena'], true)) {
             return null;
         }
 

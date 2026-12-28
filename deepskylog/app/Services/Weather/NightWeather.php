@@ -97,6 +97,10 @@ class NightWeather
         if (! self::enabled() || $observation->observed_on === null || ! $observation->location_id) {
             return false;
         }
+        // Halos and rainbows are seen by day: the weather of the dark hours says nothing about them
+        if ($observation->target_type === Observation::TYPE_ATMOSPHERIC) {
+            return false;
+        }
         $location = Location::find($observation->location_id);
 
         return $location !== null && $location->hasValidCoordinates()

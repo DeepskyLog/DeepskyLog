@@ -140,13 +140,13 @@ class UpdateObservation extends Tool
         $moment = null;
         if ($momentChanged) {
             // By day: a calendar date, and always for the Sun
-            $byDay   = isset($given['date']) || Observation::isSun($target['table'], $target['key']);
-            $current = McpObservations::nightOf($observation, $oldLocation, $byDay);
+            $current = McpObservations::nightOf($observation, $oldLocation, isset($given['date']) ? true : null);
             $night   = $given['date'] ?? $given['night'] ?? $current['night'];
             if ($night === null) {
                 return Response::error('The observation has no date: give the night.');
             }
             $time   = in_array('time', $clear, true) ? null : ($given['time'] ?? $current['time']);
+            $byDay  = isset($given['date']) || Observation::morningIsOfTheDay($target['table'], $target['key'], (int) substr($time ?? '00', 0, 2));
             $moment = McpObservations::moment($night, $time, $location, $byDay);
             if (is_string($moment)) {
                 return Response::error($moment);

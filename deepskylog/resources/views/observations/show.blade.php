@@ -72,7 +72,7 @@
                         @php
                             $activeObsType = $obsType ?? 'all';
                         @endphp
-                        @foreach (["all" => __("All"), "deepsky" => __("Deep-sky"), "comet" => __("Comets"), "solarsystem" => __("Solar system")] as $typeKey => $typeLabel)
+                        @foreach (["all" => __("All"), "deepsky" => __("Deep-sky"), "comet" => __("Comets"), "solarsystem" => __("Solar system"), "atmospheric" => __("Atmospheric phenomena")] as $typeKey => $typeLabel)
                             @php
                                 $params = array_merge(\App\Helpers\ListingPagination::query(['obs_type']), $typeKey !== 'all' ? ['obs_type' => $typeKey] : []);
                                 $typeUrl = url('/observations') . ($params ? '?' . http_build_query($params) : '');

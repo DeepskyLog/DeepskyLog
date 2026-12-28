@@ -236,7 +236,7 @@
         <a
             class="font-semibold hover:underline"
             href="{{ $objectUrl }}"
-            >{{ $objectName }}</a
+            >{{ $obsUnified?->displayName() ?? $objectName }}</a
         >
         -
         @if ($detailUrl)

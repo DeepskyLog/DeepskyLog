@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Services\Atmosphere\AtmosphericPhenomena;
 use App\Services\Observations\ObservedEvents;
 use App\Support\SchemaColumns;
 use App\Support\SpreadsheetCell;
@@ -300,6 +301,13 @@ final class ObservationSearchTable extends PowerGridComponent
             );
         }
 
+        if ($row->target_table === AtmosphericPhenomena::TABLE) {
+            return route(
+                $drawings ? 'observations.drawings.user.object' : 'observations.user.object',
+                ['observer' => $observer, 'object' => $row->target_key]
+            );
+        }
+
         return null;
     }
 
@@ -312,9 +320,27 @@ final class ObservationSearchTable extends PowerGridComponent
      * The prefix match can use the index; '%name%' on target_name scanned
      * all observations. With a wildcard ('*' or '%') the name is a LIKE
      * pattern instead: '%' lists everything, 'M 2*' finds M 2, M 27, ...,
-     * '*51*' the names containing 51.
+     * '*51*' the names containing 51. An atmospheric phenomenon is also found
+     * by its other names and its names in the languages of the site ("bijzon").
      */
     public static function whereTargetNameMatches(Builder $query, string $name): void
+    {
+        $phenomena = AtmosphericPhenomena::slugsMatching($name);
+        if ($phenomena === []) {
+            self::whereStoredNameMatches($query, $name);
+
+            return;
+        }
+
+        $query->where(function (Builder $query) use ($name, $phenomena) {
+            $query->where(fn (Builder $query) => self::whereStoredNameMatches($query, $name))
+                ->orWhere(fn (Builder $query) => $query
+                    ->where('observations.target_type', Observation::TYPE_ATMOSPHERIC)
+                    ->whereIn('observations.target_key', $phenomena));
+        });
+    }
+
+    private static function whereStoredNameMatches(Builder $query, string $name): void
     {
         $needle = str_replace('*', '%', mb_strtolower(str_replace(' ', '', trim($name))));
 
@@ -453,6 +479,13 @@ final class ObservationSearchTable extends PowerGridComponent
                             ->select('objectname')
                             ->whereRaw("COALESCE(altname, '') LIKE ?", ['%' . $needle . '%']);
                     });
+                // A halo, rainbow, ... by any of its names
+                $phenomena = AtmosphericPhenomena::slugsMatching($needle);
+                if ($phenomena !== []) {
+                    $subQuery->orWhere(fn (Builder $query) => $query
+                        ->where('observations.target_type', Observation::TYPE_ATMOSPHERIC)
+                        ->whereIn('observations.target_key', $phenomena));
+                }
             });
         }
 
@@ -894,7 +927,7 @@ final class ObservationSearchTable extends PowerGridComponent
                     return sprintf(
                         '<a href="%s" class="font-bold hover:underline text-blue-400">%s</a>',
                         e($url),
-                        e($name)
+                        e($row->displayName())
                     );
                 }
                 return e($name);

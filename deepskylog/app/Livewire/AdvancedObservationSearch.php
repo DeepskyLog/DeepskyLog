@@ -25,6 +25,7 @@ class AdvancedObservationSearch extends Component
         'moons' => 'Moons',
         'asteroids' => 'Asteroids',
         'lunar_features' => 'Lunar features',
+        'atmospheric_phenomena' => 'Atmospheric phenomena',
     ];
     public array $catalogsInclude = [];
     public array $catalogsExclude = [];

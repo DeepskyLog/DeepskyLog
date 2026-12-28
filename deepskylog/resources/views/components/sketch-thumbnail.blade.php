@@ -9,7 +9,7 @@
         is_numeric($observation->target_key)
             ? $cards->comet($observation->target_key)
             : null;
-    $objectName = $comet?->name ?? (string) $observation->target_name;
+    $objectName = $comet?->name ?? $observation->displayName();
 @endphp
 
 <a

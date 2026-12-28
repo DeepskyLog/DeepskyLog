@@ -9,6 +9,12 @@ use Illuminate\Support\Facades\DB;
 // AdvancedObjectSearchTable merges the search_index rows of a name into one,
 // grouping only the rows flagged as sharing their name (name_unique).
 
+// The migration fills in the atmospheric phenomena; these tests list the whole index
+beforeEach(function () {
+    DB::table('search_index')->delete();
+    DB::table('atmospheric_phenomena')->delete();
+});
+
 function groupingIndexRow(string $name, string $sourceTable, string $sourcePk, string $sourceType, ?float $ra = null): int
 {
     return DB::table('search_index')->insertGetId([

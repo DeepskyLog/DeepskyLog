@@ -8,6 +8,7 @@ use App\Models\LunarFeature;
 use App\Models\Moon;
 use App\Models\Asteroid;
 use App\Services\AsteroidCoordinates;
+use App\Services\Atmosphere\AtmosphericPhenomena;
 use App\Models\SearchIndex;
 use App\Models\User;
 // objectnames legacy table accessed via DB facade
@@ -49,6 +50,12 @@ class ObjectController extends Controller
      */
     public function show(string $slug)
     {
+        // A halo, rainbow, aurora, ... has a page of its own: it has no
+        // position, ephemerides or charts
+        if (AtmosphericPhenomena::exists(mb_strtolower($slug))) {
+            return app(AtmosphericPhenomenaController::class)->show(mb_strtolower($slug));
+        }
+
         $record = null;
         $type = null;
         $pk = $slug;

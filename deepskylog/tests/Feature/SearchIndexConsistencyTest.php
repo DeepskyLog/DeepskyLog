@@ -144,6 +144,7 @@ it('stores the start of every reindex as the last run', function () {
 });
 
 it('updates the search index, the slug and the observations when an object is renamed', function () {
+    DB::table('search_index')->delete(); // the atmospheric phenomena of the migration
     ObjectSearchIndex::syncObject('M 65');
     $user = User::factory()->create();
     $observation = Observation::create([

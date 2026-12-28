@@ -13,11 +13,11 @@
         $isComet && is_numeric($observation->target_key)
             ? $cards->comet($observation->target_key)
             : null;
-    $objectName = $comet?->name ?? (string) $observation->target_name;
+    $objectName = $comet?->name ?? $observation->displayName();
     $objectSlug =
         $comet?->slug ??
         ($cards->target($observation->target_name)?->slug ??
-            \Illuminate\Support\Str::slug($objectName));
+            \Illuminate\Support\Str::slug((string) $observation->target_name));
     $instrument = $cards->instrument($observation->instrument_id);
     $description =
         \App\Services\Observations\DescriptionTranslations::forViewer(
@@ -47,6 +47,7 @@
             true,
         )
             => "🪐",
+        $observation->target_type === \App\Models\Observation::TYPE_ATMOSPHERIC => "🌈",
         default => "✨",
     };
 @endphp

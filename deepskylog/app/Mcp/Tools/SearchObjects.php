@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[Description('Find objects in DeepskyLog by name: catalogue designations in any common spelling ("M31", "NGC891", "Hickson 92", "Sigma 2816"), common names ("Andromeda Galaxy", "Veil"), comets, planets, asteroids and lunar features. Returns the canonical names the other tools take. For several objects (a list from a document) pass them all at once as names, never one call per object; to make a list of them no search is needed, as create-observing-list resolves the names itself and reports those it does not know.')]
+#[Description('Find objects in DeepskyLog by name: catalogue designations in any common spelling ("M31", "NGC891", "Hickson 92", "Sigma 2816"), common names ("Andromeda Galaxy", "Veil"), comets, planets, asteroids, lunar features and atmospheric phenomena (halos, rainbows, aurora). Returns the canonical names the other tools take. For several objects (a list from a document) pass them all at once as names, never one call per object; to make a list of them no search is needed, as create-observing-list resolves the names itself and reports those it does not know.')]
 #[IsReadOnly]
 class SearchObjects extends Tool
 {
@@ -33,6 +33,7 @@ class SearchObjects extends Tool
         'moon'          => 'moons',
         'lunar_feature' => 'lunar_features',
         'asteroid'      => 'asteroids',
+        'atmospheric'   => 'atmospheric_phenomena',
     ];
 
     public function handle(Request $request): Response|ResponseFactory

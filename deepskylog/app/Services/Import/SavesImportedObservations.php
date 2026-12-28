@@ -5,6 +5,7 @@ namespace App\Services\Import;
 use App\Models\Location;
 use App\Models\Observation;
 use App\Models\User;
+use App\Services\Atmosphere\AtmosphericPhenomena;
 use App\Services\Observations\TargetAltitude;
 use App\Services\ObservingListItemNameResolver;
 use Illuminate\Support\Facades\DB;
@@ -36,9 +37,10 @@ trait SavesImportedObservations
     /**
      * The tables a target name is looked up in, in this order: deep-sky
      * objects first, then the Sun and planets, lunar features (including
-     * "Moon"), the moons of the planets, asteroids and comets.
+     * "Moon"), the moons of the planets, asteroids, comets and atmospheric
+     * phenomena.
      */
-    private const TARGET_TABLES = ['objects', 'planets', 'lunar_features', 'moons', 'asteroids', 'cometobjects'];
+    private const TARGET_TABLES = ['objects', 'planets', 'lunar_features', 'moons', 'asteroids', 'cometobjects', 'atmospheric_phenomena'];
 
     /** Whether observations of an object below the horizon are imported (with a warning). */
     private bool $importBelowHorizon = false;
@@ -347,8 +349,26 @@ trait SavesImportedObservations
                 'comet',
                 (string) $row->name,
             ]),
+            // By slug, name, other name or translation
+            'atmospheric_phenomena' => $this->resolvePhenomenon($candidates),
             default => null,
         };
+    }
+
+    /**
+     * @param  list<string>  $candidates
+     * @return array{string, string, string, string}|null
+     */
+    private function resolvePhenomenon(array $candidates): ?array
+    {
+        foreach ($candidates as $candidate) {
+            $slug = AtmosphericPhenomena::slugFor($candidate);
+            if ($slug !== null) {
+                return [AtmosphericPhenomena::TABLE, $slug, AtmosphericPhenomena::TARGET_TYPE, AtmosphericPhenomena::name($slug)];
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -20,7 +20,7 @@ class SearchController extends Controller
         $limit = max(1, min(100, (int) $request->get('limit', 20)));
 
         // Filters: source (comma-separated source_table values) and object_type (comma-separated source_type)
-        $allowedSources = ['objects', 'cometobjects', 'planets', 'moons', 'lunar_features', 'asteroids'];
+        $allowedSources = ['objects', 'cometobjects', 'planets', 'moons', 'lunar_features', 'asteroids', 'atmospheric_phenomena'];
 
         $sources = $this->parseTokens($request->get('source'));
         $invalid = array_diff($sources, $allowedSources);

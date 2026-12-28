@@ -285,8 +285,8 @@
                                     <tbody class="divide-y divide-gray-700">
                                         @foreach ($seenTogether as $row)
                                             @php($comet = $row->observation->target_type === \App\Models\Observation::TYPE_COMET && is_numeric($row->observation->target_key) ? $cards->comet($row->observation->target_key) : null)
-                                            @php($objectName = $comet?->name ?? (string) $row->observation->target_name)
-                                            @php($objectSlug = $comet?->slug ?? ($cards->target($row->observation->target_name)?->slug ?? \Illuminate\Support\Str::slug($objectName)))
+                                            @php($objectName = $comet?->name ?? $row->observation->displayName())
+                                            @php($objectSlug = $comet?->slug ?? ($cards->target($row->observation->target_name)?->slug ?? \Illuminate\Support\Str::slug((string) $row->observation->target_name)))
                                             <tr>
                                                 <td class="py-1 pr-2 text-gray-500">{{ $loop->iteration }}</td>
                                                 <td class="py-1 pr-2">

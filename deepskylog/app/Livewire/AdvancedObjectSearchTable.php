@@ -274,7 +274,7 @@ class AdvancedObjectSearchTable extends PowerGridComponent
     public function datasource(): ?Builder
     {
         // ── Allowed source_table values ──────────────────────────────────────
-        $allowedCategories = ['objects', 'cometobjects', 'planets', 'moons', 'asteroids', 'lunar_features'];
+        $allowedCategories = ['objects', 'cometobjects', 'planets', 'moons', 'asteroids', 'lunar_features', 'atmospheric_phenomena'];
 
         // Determine which categories to include
         $categories = array_values(array_intersect($this->objectCategories, $allowedCategories));

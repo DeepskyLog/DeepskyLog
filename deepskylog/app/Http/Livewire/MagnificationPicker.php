@@ -17,8 +17,12 @@ class MagnificationPicker extends Component
     public $computed_magnification;
     public $manual_magnification;
 
-    public function mount($instrument_id = null, $eyepiece_id = null, $lens_id = null, $instrumentSetId = null, $manual_magnification = null)
+    /** False for a halo or rainbow, which needs no instrument */
+    public bool $instrumentRequired = true;
+
+    public function mount($instrument_id = null, $eyepiece_id = null, $lens_id = null, $instrumentSetId = null, $manual_magnification = null, bool $instrumentRequired = true)
     {
+        $this->instrumentRequired = $instrumentRequired;
         $this->instrument_id = $instrument_id;
         $this->eyepiece_id = $eyepiece_id;
         $this->lens_id = $lens_id;

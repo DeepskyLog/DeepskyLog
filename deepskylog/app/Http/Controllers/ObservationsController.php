@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\ListingPagination;
+use App\Models\AtmosphericPhenomenon;
 use App\Models\Observation;
 use App\Models\ObservationSession;
 use App\Models\User;
@@ -21,6 +22,7 @@ use App\Models\ObservationLike;
 use App\Models\ObservationComment;
 use App\Models\ObservationTranslation;
 use App\Services\AavsoVariableStars;
+use App\Services\Atmosphere\AtmosphericPhenomena;
 use App\Services\ObservationSearchQuery;
 use App\Services\Observations\ReadObservations;
 use App\Services\Observations\ObservationCardData;
@@ -351,7 +353,7 @@ class ObservationsController extends Controller
         }
 
         $obsType = request()->query('obs_type', 'all');
-        $allowedTypes = ['all', 'deepsky', 'comet', 'solarsystem'];
+        $allowedTypes = ['all', 'deepsky', 'comet', 'solarsystem', Observation::TYPE_ATMOSPHERIC];
         if (!in_array($obsType, $allowedTypes)) {
             $obsType = 'all';
         }
@@ -377,7 +379,7 @@ class ObservationsController extends Controller
             ReadObservations::scopeUnread($query, auth()->user());
         }
         if ($obsType === 'all') {
-            $query->whereIn('target_type', ['deepsky', 'comet', 'planet', 'solarsystem', 'lunar']);
+            $query->whereIn('target_type', ReadObservations::TARGET_TYPES);
         } elseif ($obsType === 'solarsystem') {
             $query->whereIn('target_type', ['planet', 'solarsystem', 'lunar']);
         } else {
@@ -466,7 +468,7 @@ class ObservationsController extends Controller
         }
 
         // Asteroids are 'solarsystem', as the imports store them
-        $types = ['planets' => 'planet', 'moons' => 'lunar', 'lunar_features' => 'lunar', 'asteroids' => 'solarsystem'];
+        $types = ['planets' => 'planet', 'moons' => 'lunar', 'lunar_features' => 'lunar', 'asteroids' => 'solarsystem', AtmosphericPhenomena::TABLE => Observation::TYPE_ATMOSPHERIC];
         if (!isset($types[$table])) {
             return null;
         }
@@ -493,7 +495,7 @@ class ObservationsController extends Controller
         }
         $table = (string) $observation->target_table;
 
-        return in_array($table, ['planets', 'moons', 'lunar_features', 'asteroids'], true) ? $table : null;
+        return in_array($table, ['planets', 'moons', 'lunar_features', 'asteroids', AtmosphericPhenomena::TABLE], true) ? $table : null;
     }
 
     /**
@@ -518,6 +520,10 @@ class ObservationsController extends Controller
             }
 
             return ['key' => $name, 'slug' => (string) (DB::table('objects')->where('name', $name)->value('slug') ?: $name)];
+        }
+
+        if ($table === AtmosphericPhenomena::TABLE) {
+            $value = AtmosphericPhenomena::slugFor($value) ?? $value;
         }
 
         $row = DB::table($table)->where('slug', $value)->first()
@@ -1438,7 +1444,8 @@ class ObservationsController extends Controller
 
     /**
      * Resolve slug candidates to a solar-system target stored in the unified
-     * tables: a planet (including the Sun), a lunar feature or a moon.
+     * tables: a planet (including the Sun), a lunar feature, a moon, an
+     * asteroid or an atmospheric phenomenon.
      *
      * Returns the matched record, its table (the value of `target_table` in
      * the observations table) and the `target_key` values that may refer to
@@ -1446,7 +1453,7 @@ class ObservationsController extends Controller
      */
     private function resolveSolarSystemTarget(array $candidates): ?array
     {
-        foreach (['planets', 'lunar_features', 'moons', 'asteroids'] as $table) {
+        foreach (['planets', 'lunar_features', 'moons', 'asteroids', AtmosphericPhenomena::TABLE] as $table) {
             $record = null;
             foreach ($candidates as $cand) {
                 try {
@@ -2073,6 +2080,15 @@ class ObservationsController extends Controller
             } catch (\Throwable $_) {
             }
 
+            // An atmospheric phenomenon (its slug is no object's): nothing
+            // else needs to be looked up.
+            $phenomenon = AtmosphericPhenomenon::where('slug', $raw)->first();
+            if ($phenomenon) {
+                $candidates = [];
+                $resolved = ['type' => Observation::TYPE_ATMOSPHERIC, 'table' => AtmosphericPhenomena::TABLE, 'record' => $phenomenon];
+                $prefill = $this->atmosphericPrefill($prefill, $user);
+            }
+
             // Try legacy deepsky object names / objects first
             $objectName = null;
             foreach ($candidates as $cand) {
@@ -2426,6 +2442,20 @@ class ObservationsController extends Controller
                 }
             }
 
+            if ($phenomenon) {
+                $phenomenonObservations = fn () => Observation::where('target_table', AtmosphericPhenomena::TABLE)->where('target_key', $phenomenon->slug);
+                $objectSummary = [
+                    'object_slug' => $phenomenon->slug,
+                    'total_observations' => $phenomenonObservations()->count(),
+                    'your_observations' => $user ? $phenomenonObservations()->where('observer_username', $user->username)->count() : 0,
+                    'total_drawings' => $phenomenonObservations()->where('has_drawing', 1)->count(),
+                    'your_drawings' => $user ? $phenomenonObservations()->where('observer_username', $user->username)->where('has_drawing', 1)->count() : 0,
+                    'type_raw' => null,
+                    'type_label' => __('Atmospheric phenomenon'),
+                    'constellation' => null,
+                ];
+            }
+
             try {
                 \Log::debug('ObservationsController::create: resolved', ['slug' => $slug, 'resolved' => $resolved, 'objectSummary' => $objectSummary]);
             } catch (\Throwable $_) {
@@ -2469,6 +2499,8 @@ class ObservationsController extends Controller
                 'locations' => $locations,
                 'prefill' => $prefill,
                 'sameFieldObjects' => $sameFieldObjects,
+                // The other phenomena seen at the same time as a phenomenon
+                'otherPhenomena' => $phenomenon && !$request->old('edit_unified_id') ? $this->otherPhenomena($phenomenon) : [],
                 // Provide server upload limits to the form so the UI can show helpful guidance
                 'php_upload_max_filesize' => ini_get('upload_max_filesize'),
                 'php_post_max_size' => ini_get('post_max_size'),
@@ -2574,6 +2606,9 @@ class ObservationsController extends Controller
         }
         $owned = fn (string $table) => Rule::exists($table, 'id')->where('user_id', $equipmentOwnerId);
 
+        // Most atmospheric phenomena are seen without any instrument
+        $atmospheric = $request->input('target_table') === AtmosphericPhenomena::TABLE;
+
         $validated = $request->validate([
             'target_table' => 'required|string',
             'target_slug' => 'required|string',
@@ -2586,7 +2621,7 @@ class ObservationsController extends Controller
                 }
             }],
             'language' => 'nullable|string',
-            'instrument_id' => ['required', 'integer', $owned('instruments')],
+            'instrument_id' => [$atmospheric ? 'nullable' : 'required', 'integer', $owned('instruments')],
             'eyepiece_id' => ['nullable', 'integer', $owned('eyepieces')],
             'lens_id' => ['nullable', 'integer', $owned('lenses')],
             'filter_id' => ['nullable', 'integer', $owned('filters')],
@@ -2674,7 +2709,10 @@ class ObservationsController extends Controller
             return redirect()->back()->withInput()->withErrors(['target_slug' => __('No object found for') . " '" . $validated['target_slug'] . "'."]);
         }
         $alsoSeen = [];
-        if (empty($editId) && $target['type'] === Observation::TYPE_DEEPSKY) {
+        if (empty($editId) && $target['type'] === Observation::TYPE_ATMOSPHERIC) {
+            // The other phenomena ticked as seen at the same time, by slug
+            $alsoSeen = array_values(array_diff(array_intersect(AtmosphericPhenomena::slugs(), $validated['also_seen'] ?? []), [$target['key']]));
+        } elseif (empty($editId) && $target['type'] === Observation::TYPE_DEEPSKY) {
             $alsoSeen = $this->sameFieldTargets($validated, $target['name']);
             if (is_string($alsoSeen)) {
                 return redirect()->back()->withInput()->withErrors(['also_seen' => $alsoSeen]);
@@ -2771,6 +2809,11 @@ class ObservationsController extends Controller
         $obs->transparency = $validated['transparency'] ?? null;
         $obs->sqm = isset($validated['sqm']) && $validated['sqm'] !== '' ? round((float) $validated['sqm'], 2) : null;
         $obs->limiting_magnitude = isset($validated['limiting_magnitude']) && $validated['limiting_magnitude'] !== '' ? round((float) $validated['limiting_magnitude'], 2) : null;
+        // Seeing and the darkness of the sky say nothing about a halo or a
+        // rainbow, and would count in the sky quality of the location
+        if ($target['type'] === Observation::TYPE_ATMOSPHERIC) {
+            $obs->seeing = $obs->transparency = $obs->sqm = $obs->limiting_magnitude = null;
+        }
         $obs->observer_class = $validated['observer_class'] ?? null;
         $obs->observed_event = ObservedEvents::valid($validated['observed_event'] ?? null, $target['table'], $target['key']);
 
@@ -2947,9 +2990,10 @@ class ObservationsController extends Controller
      * Store an observation of each of the other objects seen in the same
      * field, with the date, time, equipment, conditions and description of
      * the observation $main. The drawing and the details of the object
-     * (visibility, diameters, ...) stay with $main.
+     * (visibility, diameters, ...) stay with $main. The other atmospheric
+     * phenomena seen at the same time as $main are stored the same way.
      *
-     * @param  list<string>  $names
+     * @param  list<string>  $names  names of deep-sky objects, or slugs of phenomena
      */
     private function storeSameFieldObservations(Observation $main, array $names, ?string $magnification): void
     {
@@ -2959,8 +3003,24 @@ class ObservationsController extends Controller
             'seeing', 'transparency', 'limiting_magnitude', 'sqm', 'observer_class',
         ]);
 
-        DB::transaction(function () use ($main, $names, $magnification, $shared) {
+        $atmospheric = $main->target_type === Observation::TYPE_ATMOSPHERIC;
+
+        DB::transaction(function () use ($main, $names, $magnification, $shared, $atmospheric) {
             foreach ($names as $name) {
+                if ($atmospheric) {
+                    Observation::create(array_merge($shared, [
+                        'target_type' => Observation::TYPE_ATMOSPHERIC,
+                        'target_table' => AtmosphericPhenomena::TABLE,
+                        'target_key' => $name,
+                        'target_name' => AtmosphericPhenomena::name($name),
+                        'has_drawing' => 0,
+                        'magnification' => $magnification,
+                        'seen_with_observation_id' => $main->id,
+                    ]));
+
+                    continue;
+                }
+
                 $copy = Observation::create(array_merge($shared, [
                     'target_type' => Observation::TYPE_DEEPSKY,
                     'target_table' => 'objects',
@@ -2975,6 +3035,49 @@ class ObservationsController extends Controller
                 ]);
             }
         });
+    }
+
+    /**
+     * What the form of an atmospheric phenomenon starts with: today (most are
+     * seen in daylight) and the observer's naked eye when they have it as an
+     * instrument, else no instrument; never the standard telescope or the
+     * telescope of the last observation. A date or instrument asked for in the
+     * address stays.
+     */
+    private function atmosphericPrefill(array $prefill, ?User $user): array
+    {
+        $prefill['observed_on'] ??= Carbon::now()->format('Y-m-d');
+        if (request()->query('instrument')) {
+            return $prefill;
+        }
+
+        $nakedEye = $user === null ? null : Instrument::with('instrument_type')
+            ->where('user_id', $user->id)
+            ->where('active', 1)
+            ->get()
+            ->first(fn (Instrument $instrument) => $instrument->isNakedEye());
+
+        return array_merge($prefill, ['instrument_id' => $nakedEye->id ?? '', 'eyepiece_id' => '', 'lens_id' => '', 'filter_id' => '']);
+    }
+
+    /**
+     * The phenomena that can be ticked as seen at the same time, per kind,
+     * those of the phenomenon's own kind first.
+     *
+     * @return array<string, array<string, string>> name per slug, per kind label
+     */
+    private function otherPhenomena(AtmosphericPhenomenon $phenomenon): array
+    {
+        $kinds = [$phenomenon->kind => AtmosphericPhenomena::KINDS[$phenomenon->kind] ?? []] + AtmosphericPhenomena::KINDS;
+
+        $choices = [];
+        foreach ($kinds as $kind => $slugs) {
+            foreach (array_diff($slugs, [$phenomenon->slug]) as $slug) {
+                $choices[AtmosphericPhenomena::kindLabel($kind)][$slug] = AtmosphericPhenomena::label($slug);
+            }
+        }
+
+        return $choices;
     }
 
     /**

@@ -192,19 +192,19 @@ class McpObservations
 
     /**
      * The night (evening date) and local time (H:i, null when unknown) of a
-     * stored observation at its location; of the Sun, or with $byDay, its
+     * stored observation at its location; of the Sun, a halo by day, or with $byDay, its
      * local date.
      *
      * @return array{night: ?string, time: ?string}
      */
     public static function nightOf(Observation $observation, ?Location $location, ?bool $byDay = null): array
     {
-        $byDay ??= $observation->isOfTheSun();
         $local = $observation->localObservedAt($location);
         if ($local === null) {
             return ['night' => $observation->localDate($location), 'time' => null];
         }
         $time = $local->format('H:i');
+        $byDay ??= Observation::morningIsOfTheDay($observation->target_table, $observation->target_key, $local->hour);
 
         return ['night' => (! $byDay && $time < '12:00' ? $local->copy()->subDay() : $local)->format('Y-m-d'), 'time' => $time];
     }

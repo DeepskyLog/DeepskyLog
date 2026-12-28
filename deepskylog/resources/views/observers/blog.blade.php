@@ -155,7 +155,7 @@
                 @elseif ($entry["kind"] === "sketch")
                     @php
                         $sketch = $entry["observation"];
-                        $sketchName = $decode($sketch->target_name);
+                        $sketchName = $decode($sketch->displayName());
                         $sketchUrl = $sketch->detailUrl($user->slug);
                         $sketchDrawing = $sketch->drawingUrl();
                         $isMonth = $entry["sketch_of"] === "month";

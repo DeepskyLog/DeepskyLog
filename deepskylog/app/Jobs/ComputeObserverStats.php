@@ -18,7 +18,7 @@ class ComputeObserverStats implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public const SITE_TOTALS_KEY = 'observer_stats:site_totals';
+    public const SITE_TOTALS_KEY = 'observer_stats:site_totals:v2';
 
     protected int $userId;
 
@@ -123,6 +123,13 @@ class ComputeObserverStats implements ShouldQueue
                 ->groupByRaw($month)
                 ->get();
 
+            $atmosphericGrouped = DB::table('observations')
+                ->selectRaw($month . ' as month, count(*) as cnt')
+                ->where('target_table', 'atmospheric_phenomena')
+                ->where($observerWhere)
+                ->groupByRaw($month)
+                ->get();
+
             $deepskyMonths = $mapToMonths($deepskyGrouped);
             $doubleMonths = $mapToMonths($doubleGrouped);
             $cometMonths = $mapToMonths($cometGrouped);
@@ -130,6 +137,7 @@ class ComputeObserverStats implements ShouldQueue
             $sunMonths = $mapToMonths($sunGrouped);
             $moonMonths = $mapToMonths($moonGrouped);
             $asteroidsMonths = $mapToMonths($asteroidsGrouped);
+            $atmosphericMonths = $mapToMonths($atmosphericGrouped);
 
             for ($i = 0; $i < 12; $i++) {
                 $deepskyMonths[$i] = max(0, $deepskyMonths[$i] - $doubleMonths[$i]);
@@ -211,6 +219,13 @@ class ComputeObserverStats implements ShouldQueue
                 ->groupByRaw($year)
                 ->get();
 
+            $atmosphericYearGrouped = DB::table('observations')
+                ->selectRaw($year . ' as year, count(*) as cnt')
+                ->where('target_table', 'atmospheric_phenomena')
+                ->where($observerWhere)
+                ->groupByRaw($year)
+                ->get();
+
             $deepskyYears = $mapToYears($deepskyYearGrouped, $firstYear, $lastYear);
             $doubleYears = $mapToYears($doubleYearGrouped, $firstYear, $lastYear);
             $cometYears = $mapToYears($cometYearGrouped, $firstYear, $lastYear);
@@ -218,6 +233,7 @@ class ComputeObserverStats implements ShouldQueue
             $sunYears = $mapToYears($sunYearGrouped, $firstYear, $lastYear);
             $moonYears = $mapToYears($moonYearGrouped, $firstYear, $lastYear);
             $asteroidsYears = $mapToYears($asteroidsYearGrouped, $firstYear, $lastYear);
+            $atmosphericYears = $mapToYears($atmosphericYearGrouped, $firstYear, $lastYear);
 
             for ($i = 0; $i < count($deepskyYears); $i++) {
                 $deepskyYears[$i] = max(0, $deepskyYears[$i] - $doubleYears[$i]);
@@ -231,6 +247,7 @@ class ComputeObserverStats implements ShouldQueue
                 'sun' => $sunMonths,
                 'moon' => $moonMonths,
                 'asteroids' => $asteroidsMonths,
+                'atmospheric' => $atmosphericMonths,
             ];
 
             $stats['perYear'] = [
@@ -242,6 +259,7 @@ class ComputeObserverStats implements ShouldQueue
                 'sun' => $sunYears,
                 'moon' => $moonYears,
                 'asteroids' => $asteroidsYears,
+                'atmospheric' => $atmosphericYears,
             ];
 
             // Compute whether user has any liked observations — use a JOIN to avoid loading IDs into PHP
@@ -326,6 +344,7 @@ class ComputeObserverStats implements ShouldQueue
             'sun' => fn () => DB::table('observations')->where('target_table', 'planets')->where('target_key', 'sun'),
             'moon' => fn () => DB::table('observations')->whereIn('target_table', ['moons', 'lunar_features']),
             'asteroids' => fn () => DB::table('observations')->where('target_table', 'asteroids'),
+            'atmospheric' => fn () => DB::table('observations')->where('target_table', 'atmospheric_phenomena'),
         ];
     }
 

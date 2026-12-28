@@ -31,7 +31,7 @@
                         $activeObsType = $obsType ?? 'all';
                         $baseDrawingsUrl = $user == "" ? url('/drawings') : url('/drawings/' . $user->slug);
                     @endphp
-                    @foreach (["all" => __("All"), "deepsky" => __("Deep-sky"), "comet" => __("Comets"), "solarsystem" => __("Solar system")] as $typeKey => $typeLabel)
+                    @foreach (["all" => __("All"), "deepsky" => __("Deep-sky"), "comet" => __("Comets"), "solarsystem" => __("Solar system"), "atmospheric" => __("Atmospheric phenomena")] as $typeKey => $typeLabel)
                         @php
                             $params = $typeKey !== 'all' ? ['obs_type' => $typeKey] : [];
                             $typeUrl = $baseDrawingsUrl . ($params ? '?' . http_build_query($params) : '');
