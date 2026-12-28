@@ -17,6 +17,7 @@ use App\Models\Constellation;
 use App\Models\DeepskyObject;
 use App\Models\SketchOfTheWeek;
 use App\Models\SketchOfTheMonth;
+use App\Models\SolarActivity;
 use App\Models\VariableStarEstimate;
 use App\Models\ObservationLike;
 use App\Models\ObservationComment;
@@ -183,6 +184,8 @@ class ObservationsController extends Controller
             // The observations of the other objects seen in the same field
             'sameFieldObservations' => $selectedUnified->seenInSameField(),
             'variableStarEstimate' => $obsType === 'deepsky' ? VariableStarEstimate::find($selectedUnified->id) : null,
+            // The sunspots and activity numbers of an observation of the Sun
+            'solarActivity' => SolarActivity::appliesTo($selectedUnified->target_table, $selectedUnified->target_key) ? SolarActivity::find($selectedUnified->id) : null,
             // The drawing laid over the DSS image
             'sketchOverlay' => $obsType === 'deepsky' ? SketchOverlay::for($selectedUnified) : null,
             // The observer's drawings of the object over time, when they drew it more than once
@@ -2673,6 +2676,8 @@ class ObservationsController extends Controller
             'variable_chart' => 'nullable|string|max:20',
             'variable_comment_codes' => 'nullable|array',
             'variable_comment_codes.*' => ['string', Rule::in(VariableStarEstimate::COMMENT_CODES)],
+            // The sunspots and activity numbers of an observation of the Sun
+            ...SolarActivity::rules(),
             // The other objects seen in the same field (#831): the suggested ones
             // ticked, and those chosen in the multiselect (a JSON list)
             'also_seen' => 'nullable|array|max:' . SameFieldObjects::MAX,
@@ -2707,6 +2712,10 @@ class ObservationsController extends Controller
         $target = $this->resolveObservationTarget((string) $validated['target_table'], (string) $validated['target_slug']);
         if ($target === null) {
             return redirect()->back()->withInput()->withErrors(['target_slug' => __('No object found for') . " '" . $validated['target_slug'] . "'."]);
+        }
+        $isSun = SolarActivity::appliesTo($target['table'], $target['key']);
+        if ($isSun && ($contradiction = SolarActivity::contradiction($validated)) !== null) {
+            return redirect()->back()->withInput()->withErrors([$contradiction[0] => $contradiction[1]]);
         }
         $alsoSeen = [];
         if (empty($editId) && $target['type'] === Observation::TYPE_ATMOSPHERIC) {
@@ -2834,6 +2843,8 @@ class ObservationsController extends Controller
         }
 
         $obs->save();
+        // None for another object, also when the observation was of the Sun before
+        SolarActivity::saveFor((int) $obs->id, $isSun ? $validated : []);
 
         // Persist comet-specific detail row when the observation targets a comet
         try {
@@ -3141,6 +3152,9 @@ class ObservationsController extends Controller
         $prefill['transparency'] = $selectedUnified->transparency ?? null;
         $prefill['observer_class'] = $selectedUnified->observer_class ?? null;
         $prefill['observed_event'] = $selectedUnified->observed_event;
+        if (SolarActivity::appliesTo($selectedUnified->target_table, $selectedUnified->target_key)) {
+            $prefill = array_merge($prefill, SolarActivity::find($selectedUnified->id)?->values() ?? []);
+        }
         $prefill['translations'] = ObservationTranslation::byObserverFor((int) $selectedUnified->id);
         // Migrated observations use -1 (SQM) and 0 (limiting magnitude) for
         // "not given"; only prefill values the form accepts.

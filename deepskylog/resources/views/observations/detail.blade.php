@@ -937,6 +937,21 @@
                                 </dl>
                             @endif
 
+                            {{-- The sunspots and activity numbers of an observation of the Sun --}}
+                            @if (!empty($solarActivity))
+                                <h2 class="mt-6 text-sm font-semibold text-gray-300">{{ __("Solar activity") }}</h2>
+                                <dl class="mt-2 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                                    @foreach (\App\Models\SolarActivity::labels() as $solarField => $solarLabel)
+                                        @if ($solarActivity->{$solarField} !== null)
+                                            <div>
+                                                <dt class="text-xs uppercase tracking-wide text-gray-400">{{ $solarLabel }}</dt>
+                                                <dd class="mt-1 font-semibold">{{ $solarActivity->{$solarField} }}</dd>
+                                            </div>
+                                        @endif
+                                    @endforeach
+                                </dl>
+                            @endif
+
                             {{-- The magnitude estimate of a variable star, nova or supernova --}}
                             @if (!empty($variableStarEstimate))
                                 @php

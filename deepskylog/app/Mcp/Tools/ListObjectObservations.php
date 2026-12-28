@@ -192,6 +192,8 @@ class ListObjectObservations extends Tool
                 'visibility'  => McpData::visibility($row->visibility, $objectType),
                 'class'       => $observation->observer_class,
                 'event'       => $observation->observed_event,
+                // the counts of an observation of the Sun
+                'solar_activity' => ($activity = ObservationCardData::instance()->solarActivity($observation)) ? array_filter($activity->values(), fn ($value) => $value !== null) : null,
                 'drawing'     => (bool) $observation->has_drawing ?: null,
                 'language'    => $observation->language ?: null,
                 'description' => $this->publicText($observation->description),

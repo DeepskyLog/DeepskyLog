@@ -37,6 +37,7 @@ Never guess a word you can't read in a photo: mark it and ask in step 4. Instruc
 - **time** is local at the site. Notes in UT: convert them, and say so. No time in the notes: leave it out, don't work one out from the order.
 - **description** is what they wrote about that object, in their language. Write abbreviations out only when they are certain, and repair obvious typing errors. Don't translate, embellish, or add what the object should look like. Leave out what has a field of its own only when nothing else is lost.
 - **visibility, seeing, transparency and the yes/no details** only when the notes say it: "needed averted vision" is a visibility, "nice" is not. A double star has a visibility scale of its own.
+- **the Sun:** the sunspot groups and sunspots counted, or the Wolf, Beck, CV, SN or IS number, only when the notes give them. With both counts leave the Wolf number out: DeepskyLog calculates it. Never work out one number from another.
 - **not seen** is worth logging: visibility 7 for a deep-sky object. An object they did not look for is not.
 - **magnification** only when they wrote it, or when the telescope, eyepiece and lens are all known and the focal lengths give it.
 - Several objects in one note ("M 65 and M 66 in one field"): one observation each, with the sentence they share in both.

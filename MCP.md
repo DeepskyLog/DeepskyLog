@@ -375,7 +375,9 @@ green, blue). For any observation Claude saves the magnification, seeing,
 transparency, SQM, limiting magnitude and your class (A, B or C). An observation of
 the Sun, the Moon, a planet or a planet's moon can also get the event it is of:
 a solar or lunar eclipse, a transit of Mercury or Venus, an occultation, or a
-transit or shadow of a moon of Jupiter or Saturn. An atmospheric phenomenon
+transit or shadow of a moon of Jupiter or Saturn. Of the Sun Claude also saves
+the sunspot groups and sunspots you counted (the Wolf number follows from them),
+or the Wolf, Beck, CV, SN or IS number you give. An atmospheric phenomenon
 (a halo, sun dog, rainbow, aurora, noctilucent clouds, ...) is saved without a
 telescope unless you name one, and without seeing, transparency and SQM; one
 seen from 06:00 on has the day itself as its date.

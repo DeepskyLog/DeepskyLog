@@ -176,6 +176,13 @@
                                 <tr><td class="py-1 pr-4">16</td><td class="py-1 pr-4">{{ __('Drawing') }}</td><td></td><td class="py-1">{{ __('File name of the drawing, uploaded with the file or in the zip file') }}</td></tr>
                                 <tr><td class="py-1 pr-4">17</td><td class="py-1 pr-4">{{ __('Class') }}</td><td></td><td class="py-1">{{ __('A, B or C: your own grade of the observation (A = top observation, B = good, C = record that the object was seen)') }}</td></tr>
                                 <tr><td class="py-1 pr-4">18</td><td class="py-1 pr-4">{{ __('Event') }}</td><td></td><td class="py-1">{{ __('For the Sun, the Moon, planets and their moons, one of: :events', ['events' => implode(', ', \App\Services\Observations\ObservedEvents::TYPES)]) }}</td></tr>
+                                <tr><td class="py-1 pr-4">19</td><td class="py-1 pr-4">{{ __('Sunspot groups') }}</td><td></td><td class="py-1">{{ __('For the Sun; 0 = no spots, empty = not counted') }}</td></tr>
+                                <tr><td class="py-1 pr-4">20</td><td class="py-1 pr-4">{{ __('Sunspots') }}</td><td></td><td class="py-1">{{ __('For the Sun; 0 = no spots, empty = not counted') }}</td></tr>
+                                <tr><td class="py-1 pr-4">21</td><td class="py-1 pr-4">{{ __('Wolf number') }}</td><td></td><td class="py-1">{{ __('For the Sun; may be empty when both groups and spots are given') }}</td></tr>
+                                <tr><td class="py-1 pr-4">22</td><td class="py-1 pr-4">{{ __('Beck number') }}</td><td></td><td class="py-1">{{ __('For the Sun (optional)') }}</td></tr>
+                                <tr><td class="py-1 pr-4">23</td><td class="py-1 pr-4">{{ __('Classification value (CV)') }}</td><td></td><td class="py-1">{{ __('For the Sun (optional)') }}</td></tr>
+                                <tr><td class="py-1 pr-4">24</td><td class="py-1 pr-4">{{ __('Pettis number (SN)') }}</td><td></td><td class="py-1">{{ __('For the Sun (optional)') }}</td></tr>
+                                <tr><td class="py-1 pr-4">25</td><td class="py-1 pr-4">{{ __('Inter-Sol number (IS)') }}</td><td></td><td class="py-1">{{ __('For the Sun (optional)') }}</td></tr>
                             </tbody>
                         </table>
                     </div>

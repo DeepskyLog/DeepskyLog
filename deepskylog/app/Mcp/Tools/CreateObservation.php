@@ -5,6 +5,7 @@ namespace App\Mcp\Tools;
 use App\Mcp\Support\McpData;
 use App\Mcp\Support\McpObservations;
 use App\Models\Observation;
+use App\Models\SolarActivity;
 use App\Services\Import\CsvObservationImporter;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
@@ -87,6 +88,10 @@ class CreateObservation extends Tool
         if (($error = McpObservations::eventError($validated['event'] ?? null, $target)) !== null) {
             return Response::error($error);
         }
+        $isSun = SolarActivity::appliesTo($target['table'], $target['key']);
+        if ($isSun && ($contradiction = SolarActivity::contradiction($validated)) !== null) {
+            return Response::error($contradiction[1]);
+        }
         // The Sun is observed by day: its night is the day itself
         $byDay  = isset($validated['date']) 
             || Observation::morningIsOfTheDay($target['table'], $target['key'], (int) substr($validated['time'] ?? '00', 0, 2));
@@ -122,7 +127,7 @@ class CreateObservation extends Tool
         $isDeepsky     = $target['type'] === Observation::TYPE_DEEPSKY;
         $magnification = Observation::normalizeMagnification($validated['magnification'] ?? null);
 
-        $observation = DB::transaction(function () use ($user, $validated, $target, $objectType, $moment, $location, $instrument, $owned, $description, $magnification) {
+        $observation = DB::transaction(function () use ($user, $validated, $target, $objectType, $moment, $location, $instrument, $owned, $description, $magnification, $isSun) {
             $observation = Observation::create([
                 'observer_username'  => $user->username,
                 'observer_user_id'   => $user->id,
@@ -154,13 +159,16 @@ class CreateObservation extends Tool
                 ...array_map(fn ($flag) => empty($validated[$flag]) ? 0 : 1, array_combine(McpObservations::DETAIL_FLAGS, McpObservations::DETAIL_FLAGS)),
                 ...($objectType === McpObservations::DOUBLE_STAR_TYPE ? McpObservations::doubleStarDetails($validated) : []),
             ]);
+            if ($isSun) {
+                SolarActivity::saveFor((int) $observation->id, $validated);
+            }
 
             return $observation;
         });
         // The detail rows are written without model events
         Observation::clearResponseCache();
 
-        $warnings = [...$warnings, ...McpObservations::notApplying($target['type'], $objectType, $validated)];
+        $warnings = [...$warnings, ...McpObservations::notApplying($target['type'], $objectType, $validated, $isSun)];
 
         return Response::structured(array_filter([
             'id'            => $observation->id,
@@ -176,6 +184,7 @@ class CreateObservation extends Tool
             'instrument'    => $instrument ? McpData::plain($instrument->fullName()) : null,
             'magnification' => $magnification !== null ? (float) $magnification : null,
             'visibility'    => $isDeepsky ? McpData::visibility($validated['visibility'] ?? null, $objectType) : null,
+            'solar_activity' => $isSun ? SolarActivity::find($observation->id)?->values() : null,
             'warnings'      => $warnings ?: null,
         ], fn ($value) => $value !== null));
     }

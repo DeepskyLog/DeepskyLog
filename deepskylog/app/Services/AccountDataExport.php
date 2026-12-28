@@ -128,6 +128,7 @@ class AccountDataExport
             'deepsky_observation_details' => DB::table('deepsky_observation_details')->whereIn('observation_id', $observationIds),
             'comet_observation_details' => DB::table('comet_observation_details')->whereIn('observation_id', $observationIds),
             'variable_star_estimates' => DB::table('variable_star_estimates')->whereIn('observation_id', $observationIds),
+            'solar_activities' => DB::table('solar_activities')->whereIn('observation_id', $observationIds),
             // Only the descriptions the observer wrote in other languages, not Google's translations
             'observation_translations' => DB::table('observation_translations')->whereIn('observation_id', $observationIds)->where('by_observer', true),
 

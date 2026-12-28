@@ -4,6 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Mcp\Support\McpData;
 use App\Models\Observation;
+use App\Models\SolarActivity;
 use App\Services\Observations\ObservedEvents;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
@@ -91,13 +92,15 @@ class ListMyObservations extends Tool
         $rows  = $query->orderByDesc('observations.observed_on')->orderByDesc('observations.id')
             ->offset($offset)->limit($limit)
             ->get([
-                'observations.id', 'observations.target_name', 'observations.target_type', 'observations.observed_on',
+                'observations.id', 'observations.target_name', 'observations.target_type', 'observations.target_table', 'observations.target_key', 'observations.observed_on',
                 'observations.observed_time', 'observations.description', 'observations.has_drawing', 'observations.observer_class', 'observations.observed_event',
                 'details.visibility', 'obj.type as object_type', 'i.name as instrument',
                 // in the detail table of a deep-sky or comet observation, else on the observation
                 DB::raw('COALESCE(details.magnification, comet.magnification, observations.magnification) as magnification'),
                 'l.name as location',
             ]);
+
+        $solar = SolarActivity::findMany($rows->filter(fn ($row) => SolarActivity::appliesTo($row->target_table, $row->target_key))->pluck('id'))->keyBy('observation_id');
 
         return Response::structured([
             'total'        => $total,
@@ -115,6 +118,7 @@ class ListMyObservations extends Tool
                 'visibility'    => McpData::visibility($row->visibility, $row->object_type),
                 'class'         => $row->observer_class,
                 'event'         => $row->observed_event,
+                'solar_activity' => $solar->has($row->id) ? array_filter($solar[$row->id]->values(), fn ($value) => $value !== null) : null,
                 'drawing'       => (bool) $row->has_drawing ?: null,
                 'description'   => McpData::text($row->description, 200) ?: null,
             ], fn ($value) => $value !== null))->values()->all(),

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Location;
 use App\Models\Observation;
 use App\Models\ObservationSession;
+use App\Models\SolarActivity;
 use App\Models\ObservingList;
 use App\Models\StarParty;
 use App\Models\StarPartyParticipant;
@@ -392,7 +393,11 @@ class MeController extends Controller
             }
         }
 
-        return array_map(function (Observation $observation) use ($details) {
+        $solarActivities = SolarActivity::findMany(collect($observations)
+            ->filter(fn (Observation $observation) => SolarActivity::appliesTo($observation->target_table, $observation->target_key))
+            ->pluck('id')->all())->keyBy('observation_id');
+
+        return array_map(function (Observation $observation) use ($details, $solarActivities) {
             $detail = $details[$observation->target_type][$observation->id] ?? null;
             $detail = $detail !== null ? collect((array) $detail)->except('observation_id')->all() : null;
             // DECIMAL columns, which MySQL returns as strings ("11.30")
@@ -425,6 +430,7 @@ class MeController extends Controller
                 'sqm' => $observation->getRawOriginal('sqm') !== null ? (float) $observation->getRawOriginal('sqm') : null,
                 'class' => $observation->observer_class,
                 'event' => $observation->observed_event,
+                'solar_activity' => $solarActivities->get($observation->id)?->values(),
                 'language' => $observation->language,
                 'description' => Html::purify($observation->description, true),
                 'has_drawing' => (bool) $observation->has_drawing,

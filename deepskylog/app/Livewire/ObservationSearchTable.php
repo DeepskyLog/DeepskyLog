@@ -12,6 +12,7 @@ use App\Models\Instrument;
 use App\Models\Lens;
 use App\Models\Location;
 use App\Models\Observation;
+use App\Models\SolarActivity;
 use App\Models\User;
 use App\Services\Observations\SketchChoices;
 use Illuminate\Database\Eloquent\Builder;
@@ -56,6 +57,13 @@ final class ObservationSearchTable extends PowerGridComponent
         'Drawing',
         'Class',
         'Event',
+        'Sunspot groups',
+        'Sunspots',
+        'Wolf number',
+        'Beck number',
+        'CV number',
+        'SN number',
+        'IS number',
     ];
 
     public string $tableName = 'observation-search-table';
@@ -1167,8 +1175,10 @@ final class ObservationSearchTable extends PowerGridComponent
             ->whereIn('observation_id', $ids)
             ->pluck('visibility', 'observation_id');
 
+        $solarActivities = SolarActivity::findMany($ids)->keyBy('observation_id');
+
         return $ids
-            ->map(function (int $id) use ($observations, $users, $locations, $instruments, $eyepieces, $filters, $lenses, $visibilities): ?array {
+            ->map(function (int $id) use ($observations, $users, $locations, $instruments, $eyepieces, $filters, $lenses, $visibilities, $solarActivities): ?array {
                 /** @var Observation|null $observation */
                 $observation = $observations->get($id);
 
@@ -1195,10 +1205,12 @@ final class ObservationSearchTable extends PowerGridComponent
                     $this->exportLanguage($observation->language),
                     $this->exportDescription($observation->description),
                     // The drawing is only in the zip export; the class (#321) is
-                    // the 17th column of the import format, the event the 18th
+                    // the 17th column of the import format, the event the 18th,
+                    // the solar activity the 19th to 25th
                     '',
                     (string) ($observation->observer_class ?? ''),
                     (string) ($observation->observed_event ?? ''),
+                    ...array_map(fn (string $field) => (string) ($solarActivities->get($id)?->{$field} ?? ''), SolarActivity::FIELDS),
                 ];
             })
             ->filter()

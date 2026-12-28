@@ -8,11 +8,13 @@ use App\Models\Instrument;
 use App\Models\Lens;
 use App\Models\Location;
 use App\Models\Observation;
+use App\Models\SolarActivity;
 use App\Models\User;
 use App\Services\Observations\ObservedEvents;
 use App\Support\Html;
 use App\Support\SpreadsheetCell;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 /**
  * Imports observations from a semicolon-delimited CSV file.
@@ -114,6 +116,7 @@ class CsvObservationImporter
             $drawingName = $fields[15] ?? '';
             $observerClass = strtoupper($fields[16] ?? '');
             $observedEvent = strtolower($fields[17] ?? '');
+            $solarRaw = array_combine(SolarActivity::FIELDS, array_pad(array_slice($fields, 18, count(SolarActivity::FIELDS)), count(SolarActivity::FIELDS), ''));
 
             // ─── Validate required fields ──────────────────────────────────────
 
@@ -298,7 +301,9 @@ class CsvObservationImporter
                 $fields['observed_event'] = $observedEvent;
             }
 
-            $this->saveRow($fields, $visibility, $drawingName, $result, $rowNumber, $line);
+            $solarActivity = $this->solarActivity($solarRaw, $targetTable, $targetKey, $result, $rowNumber, $line);
+
+            $this->saveRow($fields, $visibility, $drawingName, $result, $rowNumber, $line, $solarActivity);
         }
 
         $this->reportDrawings($result);
@@ -362,8 +367,9 @@ class CsvObservationImporter
      * is updated), with its drawing and the visibility of a deep-sky object.
      *
      * @param  array<string, mixed>  $fields
+     * @param  array<string, mixed>  $solarActivity  of the Sun; without any the observation keeps those it has
      */
-    private function saveRow(array $fields, ?int $visibility, string $drawingName, ImportResult $result, int $rowNumber, string $line): void
+    private function saveRow(array $fields, ?int $visibility, string $drawingName, ImportResult $result, int $rowNumber, string $line, array $solarActivity = []): void
     {
         $targetTable = $fields['target_table'];
         $canonicalName = $fields['target_name'];
@@ -405,6 +411,12 @@ class CsvObservationImporter
                 $this->attachImportedDrawing($obs, [$drawingName], $result, "Row {$rowNumber}", $line, $rowNumber);
             }
 
+            if ($solarActivity !== []) {
+                SolarActivity::saveFor((int) $obsId, $solarActivity);
+                // Written without model events.
+                Observation::clearResponseCache();
+            }
+
             // Write deepsky visibility to detail table (for deepsky objects only)
             if ($visibility !== null && in_array($targetTable, ['objects', 'objectnames'])) {
                 DB::table('deepsky_observation_details')->updateOrInsert(
@@ -426,6 +438,35 @@ class CsvObservationImporter
     // ─────────────────────────────────────────────────────────────────────────
     // Helpers
     // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * The solar activity of the 19th to 25th columns, for an observation of
+     * the Sun; a value that is no number, or counts that contradict each
+     * other, are left out with a warning.
+     *
+     * @param  array<string, string>  $raw
+     * @return array<string, string>
+     */
+    private function solarActivity(array $raw, string $table, string $key, ImportResult $result, int $rowNumber, string $line): array
+    {
+        if (! SolarActivity::appliesTo($table, $key)) {
+            return [];
+        }
+        $values = array_map(fn (string $value) => str_replace(',', '.', trim($value)), $raw);
+        $values = array_filter($values, fn (string $value) => $value !== '');
+        $errors = Validator::make($values, SolarActivity::rules())->errors();
+        foreach ($errors->keys() as $field) {
+            $result->addWarning("Row {$rowNumber}: The value '{$raw[$field]}' of {$field} was left out: " . $errors->first($field), $line, $rowNumber);
+            unset($values[$field]);
+        }
+        $contradiction = SolarActivity::contradiction($values);
+        if ($contradiction !== null) {
+            $result->addWarning("Row {$rowNumber}: The sunspot groups, sunspots and Wolf number were left out. " . $contradiction[1], $line, $rowNumber);
+            unset($values['sunspot_groups'], $values['sunspots'], $values['wolf_number']);
+        }
+
+        return $values;
+    }
 
     /**
      * Whether the 16th column names a drawing: a file name with an image

@@ -7,6 +7,7 @@ use App\Mcp\Support\McpObservations;
 use App\Models\Instrument;
 use App\Models\Location;
 use App\Models\Observation;
+use App\Models\SolarActivity;
 use App\Services\Import\CsvObservationImporter;
 use App\Services\Observations\ObservedEvents;
 use Carbon\Carbon;
@@ -37,7 +38,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 class UpdateObservation extends Tool
 {
     /** the fields `clear` empties */
-    public const CLEARABLE = ['time', 'location_id', 'eyepiece_id', 'lens_id', 'filter_id', 'magnification', 'visibility', 'seeing', 'transparency', 'sqm', 'limiting_magnitude', 'class', 'event', 'component1_color', 'component2_color'];
+    public const CLEARABLE = ['time', 'location_id', 'eyepiece_id', 'lens_id', 'filter_id', 'magnification', 'visibility', 'seeing', 'transparency', 'sqm', 'limiting_magnitude', 'class', 'event', 'component1_color', 'component2_color', ...SolarActivity::FIELDS];
 
     public function shouldRegister(Request $request): bool
     {
@@ -119,6 +120,22 @@ class UpdateObservation extends Tool
 
         if (($error = McpObservations::eventError($given['event'] ?? null, $target)) !== null) {
             return Response::error($error);
+        }
+
+        // The solar activity: the fields not given keep their values, but the
+        // Wolf number follows new counts
+        $isSun = SolarActivity::appliesTo($target['table'], $target['key']);
+        $solar = SolarActivity::find($observation->id)?->values() ?? [];
+        $solarChanged = array_values(array_intersect(SolarActivity::FIELDS, [...array_keys($given), ...$clear]));
+        if (array_intersect(['sunspot_groups', 'sunspots'], $solarChanged) !== [] && SolarActivity::wolf($solar['sunspot_groups'] ?? null, $solar['sunspots'] ?? null) !== null) {
+            $solar['wolf_number'] = null;
+        }
+        $solar = [...$solar, ...array_intersect_key($given, array_flip(SolarActivity::FIELDS)), ...array_fill_keys(array_intersect(SolarActivity::FIELDS, $clear), null)];
+        if (! isset($given['wolf_number']) && SolarActivity::wolf($solar['sunspot_groups'] ?? null, $solar['sunspots'] ?? null) !== null) {
+            $solar['wolf_number'] = null;
+        }
+        if ($isSun && $solarChanged !== [] && ($contradiction = SolarActivity::contradiction($solar)) !== null) {
+            return Response::error($contradiction[1]);
         }
 
         // A double star has a visibility scale of its own
@@ -259,16 +276,22 @@ class UpdateObservation extends Tool
             }
         }
 
-        DB::transaction(function () use ($observation, $changes, $details) {
+        DB::transaction(function () use ($observation, $changes, $details, $isSun, $solar, $solarChanged) {
             $observation->fill($changes)->save();
             if ($details !== []) {
                 McpObservations::writeDetails($observation, $details);
+            }
+            if (! $isSun) {
+                // Not of the Sun any more
+                SolarActivity::whereKey($observation->id)->delete();
+            } elseif ($solarChanged !== []) {
+                SolarActivity::saveFor((int) $observation->id, $solar);
             }
         });
         // The detail rows are written without model events
         Observation::clearResponseCache();
 
-        $warnings = [...$warnings, ...McpObservations::notApplying((string) $observation->target_type, $objectType, $given)];
+        $warnings = [...$warnings, ...McpObservations::notApplying((string) $observation->target_type, $objectType, $given, $isSun)];
         $fresh    = $observation->fresh();
         $now      = McpObservations::nightOf($fresh, $location);
 
@@ -284,7 +307,7 @@ class UpdateObservation extends Tool
             'time_ut'    => $fresh->time !== null ? $fresh->observed_time : null,
             'location'   => $location ? McpData::plain($location->name) : null,
             'instrument' => $fresh->instrument_id ? McpData::plain((string) Instrument::query()->find($fresh->instrument_id)?->fullName()) : null,
-            'changed'    => array_values(array_unique([...array_keys($changes), ...array_keys($details)])),
+            'changed'    => array_values(array_unique([...array_keys($changes), ...array_keys($details), ...($isSun ? $solarChanged : [])])),
             'warnings'   => $warnings ?: null,
         ], fn ($value) => $value !== null));
     }

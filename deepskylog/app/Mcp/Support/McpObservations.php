@@ -7,6 +7,7 @@ use App\Models\Filter;
 use App\Models\Lens;
 use App\Models\Location;
 use App\Models\Observation;
+use App\Models\SolarActivity;
 use App\Models\User;
 use App\Services\Import\CsvObservationImporter;
 use App\Services\Observations\ObservedEvents;
@@ -74,6 +75,7 @@ class McpObservations
             'equal_brightness'   => ['nullable', 'boolean'],
             'component1_color'   => ['nullable', 'string', 'in:' . implode(',', self::COMPONENT_COLORS)],
             'component2_color'   => ['nullable', 'string', 'in:' . implode(',', self::COMPONENT_COLORS)],
+            ...SolarActivity::rules(),
         ];
     }
 
@@ -114,6 +116,13 @@ class McpObservations
             'equal_brightness'   => $schema->boolean()->description('Double stars only: both components looked equally bright.'),
             'component1_color'   => $schema->string()->enum(array_values(self::COMPONENT_COLORS))->description('Double stars only: the colour of the primary (brighter) component.'),
             'component2_color'   => $schema->string()->enum(array_values(self::COMPONENT_COLORS))->description('Double stars only: the colour of the companion.'),
+            'sunspot_groups'     => $schema->integer()->min(0)->description('The Sun only: the number of sunspot groups counted; 0 for a Sun without spots. Only what the observer gives, never an estimate from their description.'),
+            'sunspots'           => $schema->integer()->min(0)->description('The Sun only: the number of sunspots counted. A single spot is one group and one spot.'),
+            'wolf_number'        => $schema->number()->min(0)->description('The Sun only: the Wolf number. Calculated (10 x groups + spots) when both counts are given, so only for an observer who has the number alone.'),
+            'beck_number'        => $schema->number()->min(0)->description('The Sun only: the Beck number the observer determined. The numbers can not be converted into each other.'),
+            'cv_number'          => $schema->number()->min(0)->description('The Sun only: the classification value (CV) of the McIntosh classes.'),
+            'sn_number'          => $schema->number()->min(0)->description('The Sun only: the Pettis sunspot number (SN).'),
+            'is_number'          => $schema->number()->min(0)->description('The Sun only: the Inter-Sol number (IS).'),
         ];
     }
 
@@ -326,7 +335,7 @@ class McpObservations
      * @param  array<string, mixed>  $validated
      * @return list<string>
      */
-    public static function notApplying(string $type, ?string $objectType, array $validated): array
+    public static function notApplying(string $type, ?string $objectType, array $validated, bool $isSun): array
     {
         $warnings = [];
         $given    = fn (array $keys) => array_keys(array_filter(array_intersect_key($validated, array_flip($keys)), fn ($value) => $value !== null));
@@ -335,6 +344,10 @@ class McpObservations
         }
         if ($objectType !== self::DOUBLE_STAR_TYPE && $given(self::DOUBLE_STAR_FIELDS) !== []) {
             $warnings[] = implode(', ', $given(self::DOUBLE_STAR_FIELDS)) . ' only apply to double stars and were left out.';
+        }
+
+        if (! $isSun && $given(SolarActivity::FIELDS) !== []) {
+            $warnings[] = implode(', ', $given(SolarActivity::FIELDS)) . ' only apply to the Sun and were left out.';
         }
 
         return $warnings;

@@ -8,6 +8,7 @@ use App\Models\Filter;
 use App\Models\Lens;
 use App\Models\Location;
 use App\Models\Observation;
+use App\Models\SolarActivity;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
 use Laravel\Mcp\Request;
@@ -61,6 +62,8 @@ class GetObservation extends Tool
             $details = $row ? array_filter(collect((array) $row)->except('observation_id')->all(), fn ($value) => $value !== null && $value !== '' && $value !== -99.9 && $value !== -1) : null;
         }
 
+        $solar = SolarActivity::appliesTo($observation->target_table, $observation->target_key) ? SolarActivity::find($observation->id) : null;
+
         $sessions = DB::table('sessionObservations as so')
             ->join('observation_sessions as s', 's.id', '=', 'so.sessionid')
             ->where('so.observationid', $observation->id)
@@ -86,6 +89,7 @@ class GetObservation extends Tool
             'sqm'                => $observation->getRawOriginal('sqm') > 0 ? (float) $observation->getRawOriginal('sqm') : null,
             'class'              => $observation->observer_class,
             'event'              => $observation->observed_event,
+            'solar_activity'     => $solar ? array_filter($solar->values(), fn ($value) => $value !== null) : null,
             'language'           => $observation->language,
             'description'        => McpData::text($observation->description) ?: null,
             'drawing'            => (bool) $observation->has_drawing,

@@ -11,6 +11,7 @@ use App\Models\Lens;
 use App\Models\Location;
 use App\Models\Observation;
 use App\Models\ObservationLike;
+use App\Models\SolarActivity;
 use App\Models\Target;
 use App\Models\TargetType;
 use App\Models\User;
@@ -44,6 +45,9 @@ class ObservationCardData
 
     /** @var array<int, array{count: int, liked: bool}> keyed by observation id */
     private array $likes = [];
+
+    /** @var array<int, SolarActivity|null> keyed by observation id */
+    private array $solarActivities = [];
 
     /** @var array<string, Collection<int, Observation>> keyed by "username|Y-m-d" */
     private array $sameDay = [];
@@ -90,6 +94,7 @@ class ObservationCardData
         $this->preloadModels(Lens::class, $observations->pluck('lens_id'));
         $this->preloadLikes($observations->pluck('id'));
         DescriptionTranslations::preload($observations->pluck('id'));
+        $this->preloadSolarActivities($observations);
         $this->preloadSameDay($observations);
         Observation::preloadMagnifications($observations);
 
@@ -141,6 +146,31 @@ class ObservationCardData
         $this->preloadUsers(collect($usernames));
 
         return $this;
+    }
+
+    /** The sunspots and activity numbers of an observation of the Sun, or null. */
+    public function solarActivity(Observation $observation): ?SolarActivity
+    {
+        $id = (int) $observation->id;
+        if (! array_key_exists($id, $this->solarActivities)) {
+            $this->preloadSolarActivities(collect([$observation]));
+        }
+
+        return $this->solarActivities[$id] ?? null;
+    }
+
+    /** @param  Collection<int, Observation>  $observations */
+    private function preloadSolarActivities(Collection $observations): void
+    {
+        $ids = $observations->filter(fn (Observation $observation) => SolarActivity::appliesTo($observation->target_table, $observation->target_key))
+            ->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if ($ids === []) {
+            return;
+        }
+        $this->solarActivities = array_fill_keys($ids, null) + $this->solarActivities;
+        foreach (SolarActivity::findMany($ids) as $activity) {
+            $this->solarActivities[(int) $activity->observation_id] = $activity;
+        }
     }
 
     public function user(?string $username): ?User

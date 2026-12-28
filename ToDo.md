@@ -7,7 +7,7 @@
   - [ ] With PHP 8.4: raise `config.platform.php` in `composer.json` and update openspout to 5.16.1 or later (security advisory GHSA-84qc-g7hh-cwgg, only in reading spreadsheets, which DeepskyLog does not do). Until then a full `composer update` needs `--no-security-blocking`, followed by `composer audit`.
 - [ ] On real server:
   - [ ] Past eclipses and transits on /eclipses-and-transits, and create-location and update-location and the dates of the Sun in the MCP server: `git pull && umask 002 && php artisan optimize && php artisan responsecache:clear`.
-  - [ ] Atmospheric phenomena: `git pull && php artisan migrate --force && umask 002 && php artisan optimize && php artisan responsecache:clear && php artisan queue:restart` (the migration fills in the phenomena and their search names).
+  - [ ] Solar activity (Wolf, Beck and other numbers of the Sun): `git pull && php artisan migrate --force && umask 002 && php artisan optimize && php artisan responsecache:clear && php artisan queue:restart`.
   - [ ] When the site moves to `www.deepskylog.org`: change the address in `MCP.md`.
 - [ ] OAuth for the MCP server, once the site is on `www.deepskylog.org` (the connections are tied to the address): observers then connect by logging in instead of with a token, also from claude.ai, the Claude phone app and ChatGPT.
   - [ ] Install Laravel Passport next to Sanctum (both add token methods to the `User` model); the existing tokens have to keep working.
@@ -19,6 +19,7 @@
 
 ### Done
 
+- [X] Solar activity: an observation of the Sun can have the number of sunspot groups and sunspots (from which the Wolf number is calculated) and a Wolf, Beck, CV, SN or IS number. The observation page, the cards and lists show them, and the CSV import and export (19th to 25th columns), the API and the MCP server have them. Classifying groups and the counts of the working group stay on wgzon.vvs.be, linked from the form.
 - [X] Atmospheric phenomena: observers record halos, sun dogs, the Parry arc and the other arcs, rainbows, coronas and glories, twilight colours and mirages, aurora, noctilucent clouds and more (56 in all, with a description and their names in all site languages). /atmospheric-phenomena (View menu) lists them per kind, and each has a page with everybody's observations and drawings. The form needs no instrument and can record several phenomena seen at the same time. The quick search, the object and observation searches, the lists of observations and drawings, the statistics, the CSV and OAL files, the API and the MCP server know them.
 - [X] MCP server: an observation of the Sun has the day itself as its date (a time before noon was the morning after), also in the blog and activity calendar; other observations by day take a calendar date (`date`).
 - [X] MCP server: with a token that may write, Claude adds a location (create-location: name, coordinates and sky; the elevation, country and time zone are looked up) and changes one (update-location: for instance a new SQM, or make it the standard location).

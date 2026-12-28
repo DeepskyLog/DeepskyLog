@@ -334,6 +334,7 @@ class MeApiSpec
                 'sqm' => self::field('number', 'The sky brightness (SQM, mag/arcsec²) of the night.', true),
                 'class' => ['type' => ['string', 'null'], 'enum' => [...Observation::OBSERVER_CLASSES, null], 'description' => 'The observer\'s own grade: A top observation, B good, C record that the object was seen; null not graded.'],
                 'event' => ['type' => ['string', 'null'], 'enum' => [...ObservedEvents::TYPES, null], 'description' => 'The eclipse, transit or occultation an observation of the Sun, the Moon, a planet or a planet\'s moon is of; null for all others.'],
+                'solar_activity' => ['oneOf' => [self::ref('SolarActivity'), ['type' => 'null']], 'description' => 'The sunspots counted and the activity numbers of an observation of the Sun; null when none were given and for all others.'],
                 'language' => self::field('string', 'The language of the description.', true),
                 'description' => $html('The description'),
                 'has_drawing' => self::field('boolean', 'Whether the observation has a drawing.'),
@@ -341,6 +342,15 @@ class MeApiSpec
                 'created_at' => self::field('string', 'Created at.', true, 'date-time'),
                 'updated_at' => self::field('string', 'Last changed at.', true, 'date-time'),
             ]),
+            'SolarActivity' => self::object([
+                'sunspot_groups' => self::field('integer', 'The number of sunspot groups; 0 for a Sun without spots.', true),
+                'sunspots' => self::field('integer', 'The number of sunspots.', true),
+                'wolf_number' => self::field('number', 'The Wolf number: 10 × groups + spots when both are given, else the one the observer gave.', true),
+                'beck_number' => self::field('number', 'The Beck number.', true),
+                'cv_number' => self::field('number', 'The classification value (CV) of the McIntosh classes.', true),
+                'sn_number' => self::field('number', 'The Pettis sunspot number (SN).', true),
+                'is_number' => self::field('number', 'The Inter-Sol number (IS).', true),
+            ], description: 'The solar activity of an observation of the Sun, as the observer determined it; null for a number not given.'),
             'DeepskyDetails' => self::object([
                 'visibility' => ['type' => ['integer', 'null'], 'description' => 'Visibility: 1 very simple, prominent object; 2 easily seen with direct vision; 3 seen with direct vision; 4 averted vision required; 5 barely seen with averted vision; 6 very questionable; 7 definitely not seen. For a double star: 1 resolved, 2 appears as an 8, 3 not resolved. 0 or null not given.'],
                 'small_diameter' => self::field('number', 'The smallest diameter seen, in arcseconds; 0 or null not given.', true),
