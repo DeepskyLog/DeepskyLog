@@ -442,10 +442,15 @@
                             $pickerLensId = array_key_exists('lens_id', $prefill ?? [])
                                 ? ($prefill['lens_id'] ?? '')
                                 : ($pickerInstrumentId ? \App\Models\Instrument::where('user_id', auth()->id())->whereKey($pickerInstrumentId)->value('lens_id') : '');
+                            // An instrument with a fixed magnification (binoculars) takes no eyepiece: a new
+                            // observation starts without one, the standard one comes back with a telescope.
+                            $pickerFixed = $pickerInstrumentId && (float) \App\Models\Instrument::whereKey($pickerInstrumentId)->value('fixedMagnification') > 0;
+                            $pickerEyepieceId = $prefill['eyepiece_id'] ?? (auth()->check() ? auth()->user()->stdeyepiece : '');
                         @endphp
                         @livewire('magnification-picker', [
                             'instrument_id' => $pickerInstrumentId,
-                            'eyepiece_id' => old('eyepiece_id', $prefill['eyepiece_id'] ?? (auth()->check() ? auth()->user()->stdeyepiece : '')),
+                            'eyepiece_id' => old('eyepiece_id', $pickerFixed ? '' : $pickerEyepieceId),
+                            'telescopeEyepieceId' => $pickerFixed ? $pickerEyepieceId : null,
                             'lens_id' => old('lens_id', $pickerLensId ?? ''),
                             'manual_magnification' => old('magnification', $prefill['magnification'] ?? null),
                             'instrumentSetId' => $instrumentSet ? $instrumentSet->id : null,

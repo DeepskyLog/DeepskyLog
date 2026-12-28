@@ -267,6 +267,31 @@ it('saves an observation noted at the eyepiece once, also when it is sent twice'
         ->assertViewHas('current', fn ($current) => $current['name'] === 'M 31' && $current['done']);
 });
 
+it('notes no eyepiece with binoculars', function () {
+    $owner = aeObserver();
+    $eyepiece = EyepieceFactory::new()->create(['user_id' => $owner->id, 'observer' => '', 'active' => true]);
+    $owner->forceFill(['stdeyepiece' => $eyepiece->id])->save();
+    $list = aeList($owner);
+    $telescope = Instrument::findOrFail($owner->stdtelescope);
+
+    $telescope->forceFill(['fixedMagnification' => null])->save();
+    expect(AtTheEyepiece::equipment($owner, $list, Carbon::now())['eyepiece_id'])->toBe($eyepiece->id);
+
+    $telescope->forceFill(['fixedMagnification' => 15])->save();
+    expect(AtTheEyepiece::equipment($owner, $list, Carbon::now())['eyepiece_id'])->toBeNull();
+
+    $this->actingAs($owner)->postJson(route('observing-list.eyepiece.store', $list), [
+        'item' => $list->items()->where('object_name', 'M 31')->first()->id,
+        'observed_at' => '2026-10-26T20:41:30Z', 'description' => 'Bright core', 'user' => $owner->id,
+    ])->assertCreated();
+    $observation = Observation::where('observer_user_id', $owner->id)->firstOrFail();
+    expect($observation->eyepiece_id)->toBeNull();
+
+    // Nor when the last observation has one with them
+    $observation->forceFill(['eyepiece_id' => $eyepiece->id])->save();
+    expect(AtTheEyepiece::equipment($owner, $list, Carbon::now())['eyepiece_id'])->toBeNull();
+});
+
 it('refuses an observation noted by another observer or of an object not in the list', function () {
     $owner = aeObserver();
     $list = aeList($owner);

@@ -462,6 +462,8 @@ Route::get('instrument.select.api', function (Request $request) {
             $lensId = $instrument->lens_id && isset($lensNames[$instrument->lens_id]) ? (int) $instrument->lens_id : null;
             $option['lens_id'] = $lensId;
             $option['lens_name'] = $lensId ? $lensNames[$lensId] : null;
+            // Binoculars and finders take no eyepiece: the form then clears it
+            $option['fixed_magnification'] = (float) $instrument->fixedMagnification > 0;
         }
 
         return $option;

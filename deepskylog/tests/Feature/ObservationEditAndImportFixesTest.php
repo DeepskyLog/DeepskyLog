@@ -261,6 +261,27 @@ it('uses the fixed magnification of an instrument', function () {
         ->assertJson(['magnification' => 15]);
 });
 
+it('starts a new observation with binoculars without an eyepiece', function () {
+    $user = User::factory()->create();
+    editFixesM65();
+    $telescope = editFixesInstrument($user);
+    $binoculars = editFixesInstrument($user, ['name' => 'Binoculars', 'fixedMagnification' => 15, 'focal_length_mm' => null]);
+    $eyepiece = editFixesEyepiece($user);
+    $user->forceFill(['stdtelescope' => $binoculars->id, 'stdeyepiece' => $eyepiece->id])->save();
+
+    $eyepieceField = fn (string $value) => 'name="eyepiece_id" wire:model.defer="eyepiece_id" value="' . $value . '"';
+    $url = route('observation.create', ['slug' => 'm-65']);
+
+    $this->actingAs($user)->get($url)->assertOk()->assertSee($eyepieceField(''), false);
+
+    $user->forceFill(['stdtelescope' => $telescope->id])->save();
+    $this->actingAs($user->fresh())->get($url)->assertOk()->assertSee($eyepieceField((string) $eyepiece->id), false);
+
+    // The form clears the eyepiece when such an instrument is selected
+    $fixed = fn (Instrument $instrument) => $this->getJson(route('instrument.select.api', ['selected' => $instrument->id]))->json('0.fixed_magnification');
+    expect($fixed($binoculars))->toBeTrue()->and($fixed($telescope))->toBeFalse();
+});
+
 it('stores the magnification with the observation and prefills it when editing', function () {
     $user = User::factory()->create(['username' => 'maguser', 'slug' => 'mag-user']);
     editFixesM65();

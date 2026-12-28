@@ -20,9 +20,13 @@ class MagnificationPicker extends Component
     /** False for a halo or rainbow, which needs no instrument */
     public bool $instrumentRequired = true;
 
-    public function mount($instrument_id = null, $eyepiece_id = null, $lens_id = null, $instrumentSetId = null, $manual_magnification = null, bool $instrumentRequired = true)
+    /** The eyepiece to select when a telescope replaces an instrument with a fixed magnification */
+    public $telescopeEyepieceId;
+
+    public function mount($instrument_id = null, $eyepiece_id = null, $lens_id = null, $instrumentSetId = null, $manual_magnification = null, bool $instrumentRequired = true, $telescopeEyepieceId = null)
     {
         $this->instrumentRequired = $instrumentRequired;
+        $this->telescopeEyepieceId = $telescopeEyepieceId;
         $this->instrument_id = $instrument_id;
         $this->eyepiece_id = $eyepiece_id;
         $this->lens_id = $lens_id;

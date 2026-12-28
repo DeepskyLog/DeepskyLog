@@ -8,7 +8,7 @@
                 option-value="id"
                 placeholder="{{ __('Select instrument') }}"
                 class="w-full"
-                x-on:selected="document.getElementById('aladin-instrument-hidden').value = $event.detail.value; window.dslApplyInstrumentLens($event.detail); window.dslComputeMagnification($event.detail.value, document.getElementById('aladin-eyepiece-hidden').value, document.getElementById('aladin-lens-hidden').value)"
+                x-on:selected="document.getElementById('aladin-instrument-hidden').value = $event.detail.value; window.dslApplyInstrumentLens($event.detail); window.dslApplyInstrumentEyepiece($event.detail); window.dslComputeMagnification($event.detail.value, document.getElementById('aladin-eyepiece-hidden').value, document.getElementById('aladin-lens-hidden').value)"
                 x-on:clear="document.getElementById('aladin-instrument-hidden').value = ''; window.dslComputeMagnification('', document.getElementById('aladin-eyepiece-hidden').value, document.getElementById('aladin-lens-hidden').value)"
                 value="{{ $instrument_id ?? '' }}"
             >
@@ -124,6 +124,19 @@
             .catch(function() {});
     };
 
+    // The Alpine state of the select of a field (instrument, eyepiece, lens)
+    window.dslPickerData = function(field) {
+        var wrapper = document.querySelector('[data-dsl-field="' + field + '"]');
+        var alpineEl = wrapper ? wrapper.querySelector('[x-data]') : null;
+        if (!alpineEl) return null;
+        try {
+            if (window.Alpine && typeof window.Alpine.$data === 'function') {
+                return window.Alpine.$data(alpineEl);
+            }
+        } catch (e) {}
+        return alpineEl._x_dataStack ? alpineEl._x_dataStack[0] : null;
+    };
+
     // ── The lens follows the instrument: an instrument that is always used
     //    with a lens (a coma corrector) selects it, one without clears it ──
     window.dslApplyInstrumentLens = function(option) {
@@ -136,23 +149,50 @@
             hidden.dispatchEvent(new Event('input', { bubbles: true }));
         }
 
-        var wrapper = document.querySelector('[data-dsl-field="lens"]');
-        var alpineEl = wrapper ? wrapper.querySelector('[x-data]') : null;
-        if (!alpineEl) return;
-        var data = null;
-        try {
-            if (window.Alpine && typeof window.Alpine.$data === 'function') {
-                data = window.Alpine.$data(alpineEl);
-            }
-        } catch (e) {}
-        if (!data && alpineEl._x_dataStack) {
-            data = alpineEl._x_dataStack[0];
-        }
+        var data = window.dslPickerData('lens');
         if (!data) return;
 
         data.selected = option.lens_id
             ? { label: option.lens_name || String(option.lens_id), value: option.lens_id, isSelected: true }
             : undefined;
+    };
+
+    // ── The eyepiece follows the instrument too: one with a fixed magnification
+    //    (binoculars, a finder) clears it, the next telescope gets it back ──
+    @php $telescopeEyepiece = ! empty($telescopeEyepieceId) ? \App\Models\Eyepiece::find($telescopeEyepieceId) : null; @endphp
+    window.dslTelescopeEyepiece = @js($telescopeEyepiece ? ['label' => html_entity_decode($telescopeEyepiece->fullName()), 'value' => $telescopeEyepiece->id] : null);
+    window.dslApplyInstrumentEyepiece = function(option) {
+        // Only the observer's own instruments say whether they take an eyepiece.
+        if (!option || !Object.prototype.hasOwnProperty.call(option, 'fixed_magnification')) return;
+
+        var hidden = document.getElementById('aladin-eyepiece-hidden');
+        if (!hidden) return;
+        var data = window.dslPickerData('eyepiece');
+
+        var eyepiece = null;
+        if (option.fixed_magnification) {
+            if (!hidden.value) return;
+            window.dslTelescopeEyepiece = {
+                label: (data && data.selected && data.selected.label) || hidden.value,
+                value: hidden.value
+            };
+        } else {
+            if (hidden.value) return;
+            eyepiece = window.dslTelescopeEyepiece;
+            window.dslTelescopeEyepiece = null;
+            if (!eyepiece) {
+                // Without an eyepiece the magnification of the binoculars would stay
+                var magInput = document.querySelector('[name="magnification"]');
+                if (magInput) magInput.value = '';
+                return;
+            }
+        }
+
+        hidden.value = eyepiece ? String(eyepiece.value) : '';
+        hidden.dispatchEvent(new Event('input', { bubbles: true }));
+        if (data) {
+            data.selected = eyepiece ? { label: eyepiece.label, value: eyepiece.value, isSelected: true } : undefined;
+        }
     };
 
     // ── Preselect: set Alpine internal state so WireUI shows label + clear (×) ─

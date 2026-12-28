@@ -508,13 +508,17 @@ class AtTheEyepiece
      * The location and equipment of an observation at the moment: those of
      * the observer's last observation in the hours before, else the location
      * of the session of the night, the list or the observer and the standard
-     * equipment. Only the observer's own active location and equipment.
+     * equipment. Only the observer's own active location and equipment, and no
+     * eyepiece with an instrument of a fixed magnification.
      *
      * @return array{location_id: ?int, instrument_id: ?int, eyepiece_id: ?int, lens_id: ?int, filter_id: ?int}
      */
     public static function equipment(User $user, ?ObservingList $list, Carbon $moment): array
     {
         $own = fn (string $model, mixed $id) => $id && $model::where('user_id', $user->id)->where('active', 1)->whereKey($id)->exists() ? (int) $id : null;
+
+        // Binoculars and finders with a fixed magnification take no eyepiece
+        $eyepiece = fn (mixed $instrumentId, mixed $id) => (float) Instrument::whereKey($instrumentId)->value('fixedMagnification') > 0 ? null : $own(Eyepiece::class, $id);
 
         $recent = self::recentObservation($user, $moment);
         $timezone = $list ? self::timezone($list) : config('app.timezone', 'UTC');
@@ -529,7 +533,7 @@ class AtTheEyepiece
             return [
                 'location_id' => $location,
                 'instrument_id' => (int) $recent->instrument_id,
-                'eyepiece_id' => $own(Eyepiece::class, $recent->eyepiece_id),
+                'eyepiece_id' => $eyepiece($recent->instrument_id, $recent->eyepiece_id),
                 'lens_id' => $own(Lens::class, $recent->lens_id),
                 'filter_id' => $own(Filter::class, $recent->filter_id),
             ];
@@ -538,7 +542,7 @@ class AtTheEyepiece
         return [
             'location_id' => $location,
             'instrument_id' => $own(Instrument::class, $user->stdtelescope),
-            'eyepiece_id' => $own(Eyepiece::class, $user->stdeyepiece),
+            'eyepiece_id' => $eyepiece($user->stdtelescope, $user->stdeyepiece),
             'lens_id' => $own(Lens::class, $user->standardLensId()),
             'filter_id' => null,
         ];
