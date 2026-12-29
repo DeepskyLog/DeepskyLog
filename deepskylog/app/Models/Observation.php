@@ -6,6 +6,7 @@ use App\Casts\PurifiedHtml;
 use App\Jobs\ComputeObserverStats;
 use App\Services\Atmosphere\AtmosphericPhenomena;
 use App\Services\Observations\ObservationCardData;
+use App\Support\ConvertibleSqm;
 use App\Support\ObserverPageCache;
 use App\Traits\ClearsResponseCache;
 use Carbon\Carbon;
@@ -793,7 +794,7 @@ class Observation extends Model
 
         if (array_key_exists('sqm', $this->attributes) && $this->attributes['sqm'] !== null) {
             try {
-                return round(Magnitude::sqmToNelm((float) $this->attributes['sqm']), 1);
+                return round(Magnitude::sqmToNelm(ConvertibleSqm::of($this->attributes['sqm'])), 1);
             } catch (\Throwable $_) {
                 return null;
             }
@@ -809,7 +810,7 @@ class Observation extends Model
     {
         if (array_key_exists('sqm', $this->attributes) && $this->attributes['sqm'] !== null) {
             try {
-                return Magnitude::sqmToBortle((float) $this->attributes['sqm']);
+                return Magnitude::sqmToBortle(ConvertibleSqm::of($this->attributes['sqm']));
             } catch (\Throwable $_) {
                 // fall through
             }

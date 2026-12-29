@@ -43,7 +43,8 @@
         function sqmToNelm(sqm, fst=0){
             if (sqm === null || sqm === undefined) return null;
             sqm = Number(sqm);
-            if (sqm > 22.0 || sqm < 10.0) return null;
+            if (sqm < 10.0) return null;
+            sqm = Math.min(22.0, sqm); // as App\Support\ConvertibleSqm
             let nelm = (7.93 - 5 * log10(1 + Math.pow(10, 4.316 - sqm / 5.0)));
             if (nelm < 2.5) nelm = 2.5;
             return nelm - fst;

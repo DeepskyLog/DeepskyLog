@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\Location;
+use App\Support\ConvertibleSqm;
 use deepskylog\AstronomyLibrary\Magnitude;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
@@ -31,7 +32,7 @@ class ObservationConditions extends Component
         if ($this->bortle === null) {
             try {
                 if ($this->sqm !== null) {
-                    $this->bortle = Magnitude::sqmToBortle((float) $this->sqm);
+                    $this->bortle = Magnitude::sqmToBortle(ConvertibleSqm::of($this->sqm));
                 } elseif ($this->nelm !== null) {
                     $this->bortle = Magnitude::nelmToBortle((float) $this->nelm);
                 }
@@ -60,12 +61,12 @@ class ObservationConditions extends Component
             if (!empty($loc->skyBackground) && $loc->skyBackground > 0) {
                 $this->sqm = round((float) $loc->skyBackground, 2);
                 try {
-                    $this->nelm = round(Magnitude::sqmToNelm($this->sqm, $fstOffset), 1);
+                    $this->nelm = round(Magnitude::sqmToNelm(ConvertibleSqm::of($this->sqm), $fstOffset), 1);
                 } catch (\Throwable $_) {
                     $this->nelm = null;
                 }
                 try {
-                    $this->bortle = Magnitude::sqmToBortle($this->sqm);
+                    $this->bortle = Magnitude::sqmToBortle(ConvertibleSqm::of($this->sqm));
                 } catch (\Throwable $_) {
                     $this->bortle = null;
                 }
@@ -107,8 +108,8 @@ class ObservationConditions extends Component
         try {
             $fstOffset = Auth::check() ? (Auth::user()->fstOffset ?? 0.0) : 0.0;
             $sqm = (float) $value;
-            $nelm = round(Magnitude::sqmToNelm($sqm, $fstOffset), 1);
-            $bortle = Magnitude::sqmToBortle($sqm);
+            $nelm = round(Magnitude::sqmToNelm(ConvertibleSqm::of($sqm), $fstOffset), 1);
+            $bortle = Magnitude::sqmToBortle(ConvertibleSqm::of($sqm));
 
             $this->suppressLivewireUpdates = true;
             $this->nelm = $nelm;

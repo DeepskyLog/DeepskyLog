@@ -6,6 +6,7 @@ use App\Casts\PurifiedHtml;
 use App\Models\Traits\DetachesOnDelete;
 use App\Models\Traits\HasObservationsDates;
 use App\Models\Traits\OwnedByUser;
+use App\Support\ConvertibleSqm;
 use App\Traits\ClearsResponseCache;
 use App\Traits\HasUniqueSlugPerUser;
 use Carbon\Carbon;
@@ -215,20 +216,10 @@ class Location extends Model
             // The stored NELM is without the fstOffset, as sqmToNelm() applies it
             return round($this->limitingMagnitude - $fstOffset, 2);
         } elseif ($this->skyBackground > 0) {
-            return round(Magnitude::sqmToNelm($this->convertibleSqm(), $fstOffset), 1);
+            return round(Magnitude::sqmToNelm(ConvertibleSqm::of($this->skyBackground), $fstOffset), 1);
         } else {
             return null;
         }
-    }
-
-    /**
-     * The SQM to convert to a NELM or Bortle class. A meter can read slightly
-     * more than 22 under a very dark sky (locations of the old site have such
-     * values), but the library refuses an SQM above 22, that of a natural sky.
-     */
-    private function convertibleSqm(): float
-    {
-        return min(22.0, (float) $this->skyBackground);
     }
 
     /**
@@ -237,7 +228,7 @@ class Location extends Model
     public function getBortle()
     {
         if ($this->skyBackground > 0) {
-            return Magnitude::sqmToBortle($this->convertibleSqm());
+            return Magnitude::sqmToBortle(ConvertibleSqm::of($this->skyBackground));
         } elseif ($this->limitingMagnitude > 0) {
             return Magnitude::nelmToBortle($this->limitingMagnitude);
         } else {
