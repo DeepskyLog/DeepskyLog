@@ -1303,6 +1303,11 @@
                             <livewire:night-conditions :observation-id="$obs->id" lazy />
                         @endif
 
+                        {{-- The moons of Jupiter or Saturn at the moment of the observation --}}
+                        @if (! empty($planetMoons))
+                            @include('observations.partials.planet-moons')
+                        @endif
+
                         {{-- Description / notes --}}
                         @if (!empty($obs->description) && $obs->description !== "")
                             <div class="border-t border-gray-700 pt-5">

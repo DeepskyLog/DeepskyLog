@@ -70,7 +70,7 @@ class PlanetMoonsRenderer
         $flattening = PlanetMoons::FLATTENING[$this->planet];
         $s          = $this->scale;
         [$cx, $cy]  = $this->screen(0.0, 0.0);
-        $id         = $this->planet . '-' . substr(md5(json_encode([$this->positions['earth'], $this->orientation])), 0, 8);
+        $id         = $this->planet . '-' . substr(md5(json_encode([$this->positions['earth'], $this->orientation, $this->scale])), 0, 8);
 
         $svg = sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" class="h-auto w-full" role="img" aria-label="%s">', $this->width, $this->height, e(__(ucfirst($this->planet))));
         $svg .= sprintf('<defs><clipPath id="%s-disk"><ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f"/></clipPath></defs>', $id, $cx, $cy, $s, $s * $flattening);

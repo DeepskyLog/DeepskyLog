@@ -31,6 +31,7 @@ use App\Services\Observations\ObserverDrawings;
 use App\Services\Observations\ObservedEvents;
 use App\Services\Observations\SameFieldObjects;
 use App\Services\Observations\SketchOverlay;
+use App\Services\Planets\ObservedPlanetMoons;
 use App\Services\Observations\TargetAltitude;
 use App\Support\Html;
 use Carbon\Carbon;
@@ -188,6 +189,8 @@ class ObservationsController extends Controller
             'solarActivity' => SolarActivity::appliesTo($selectedUnified->target_table, $selectedUnified->target_key) ? SolarActivity::find($selectedUnified->id) : null,
             // The drawing laid over the DSS image
             'sketchOverlay' => $obsType === 'deepsky' ? SketchOverlay::for($selectedUnified) : null,
+            // Where the moons of Jupiter or Saturn stood at that moment
+            'planetMoons' => ObservedPlanetMoons::for($selectedUnified),
             // The observer's drawings of the object over time, when they drew it more than once
             'observerDrawingsUrl' => $this->observerDrawingsUrl($selectedUnified, $observerUser),
         ], $preloadedData, $socialData));
