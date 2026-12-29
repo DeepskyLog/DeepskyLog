@@ -32,7 +32,7 @@
                 </div>
                 @if (old('edit_target_table') && str_starts_with((string) old('edit_url'), url('/observation/')))
                     {{-- Editing: move the observation to another object of the same kind --}}
-                    <details id="observation-change-object" class="mb-4 rounded border border-gray-700 px-3 py-2">
+                    <details id="observation-change-object" {{ old('edit_change_object') ? 'open' : '' }} class="mb-4 rounded border border-gray-700 px-3 py-2">
                         <summary class="cursor-pointer text-sm text-gray-300">{{ __('Wrong object? Change the object of this observation') }}</summary>
                         <p class="mt-2 text-sm text-gray-400">
                             @if (old('edit_target_table') === 'objects')

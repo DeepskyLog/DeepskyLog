@@ -48,6 +48,14 @@ it('offers to change the object when editing an observation', function () {
         ->assertSee('action="' . $this->editUrl . '"', false);
 });
 
+it('opens the change of the object from the observations to check', function () {
+    $this->actingAs($this->user)->get($this->editUrl)->assertRedirect();
+    $this->get(route('observation.create', ['slug' => 'c2022-e3-ztf']))->assertDontSee('id="observation-change-object" open', false);
+
+    $this->get($this->editUrl . '?change_object=1')->assertRedirect();
+    $this->get(route('observation.create', ['slug' => 'c2022-e3-ztf']))->assertSee('id="observation-change-object" open', false);
+});
+
 it('does not offer to change the object of a new observation', function () {
     $this->actingAs($this->user)->get(route('observation.create', ['slug' => 'c2022-e3-ztf']))
         ->assertOk()

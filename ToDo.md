@@ -6,6 +6,7 @@
   - [ ] Only needs PHP 8.4 -> Ubuntu 26.04 LTS.
   - [ ] With PHP 8.4: raise `config.platform.php` in `composer.json` and update openspout to 5.16.1 or later (security advisory GHSA-84qc-g7hh-cwgg, only in reading spreadsheets, which DeepskyLog does not do). Until then a full `composer update` needs `--no-security-blocking`, followed by `composer audit`.
 - [ ] On real server:
+  - [ ] Delete the 32 empty duplicates of Olivier Van Aelst: `php artisan observations:delete-empty-duplicates ova103 --date=2021-04-21`, check the list, then again with `--apply`.
   - [ ] When the site moves to `www.deepskylog.org`: change the address in `MCP.md`.
 - [ ] OAuth for the MCP server, once the site is on `www.deepskylog.org` (the connections are tied to the address): observers then connect by logging in instead of with a token, also from claude.ai, the Claude phone app and ChatGPT.
   - [ ] Install Laravel Passport next to Sanctum (both add token methods to the `User` model); the existing tokens have to keep working.
@@ -17,6 +18,7 @@
 
 ### Done
 
+- [X] Observations to check: each duplicate has a "Wrong object?" link that opens the edit form where the observation is moved to the right object.
 - [X] MCP server: Claude logs up to 50 observations in one call (create-observations), and for a whole logbook or spreadsheet it makes a CSV file for the import page instead of logging hundreds of observations one by one.
 - [X] Solar activity: an observation of the Sun can have the number of sunspot groups and sunspots (from which the Wolf number is calculated) and a Wolf, Beck, CV, SN or IS number. The observation page, the cards and lists show them, and the CSV import and export (19th to 25th columns), the API and the MCP server have them. Classifying groups and the counts of the working group stay on wgzon.vvs.be, linked from the form.
 - [X] Atmospheric phenomena: observers record halos, sun dogs, the Parry arc and the other arcs, rainbows, coronas and glories, twilight colours and mirages, aurora, noctilucent clouds and more (56 in all, with a description and their names in all site languages). /atmospheric-phenomena (View menu) lists them per kind, and each has a page with everybody's observations and drawings. The form needs no instrument and can record several phenomena seen at the same time. The quick search, the object and observation searches, the lists of observations and drawings, the statistics, the CSV and OAL files, the API and the MCP server know them.

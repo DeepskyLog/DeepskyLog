@@ -18,7 +18,8 @@
                 @if ($admin)
                     {{ __('The observers see their own on the page Observations to check.') }}
                 @else
-                    {{ __('Correct the date, time, location or instrument, delete a duplicate, or mark the observation as right when it is.') }}
+                    {{ __('Correct the date, time, location, instrument or object, delete a duplicate, or mark the observation as right when it is.') }}
+                    {{ __('A duplicate can also be an observation saved under the wrong object: Wrong object? opens the form where you give it the right one. Compare both observations before you delete one: the other one may be the empty one.') }}
                 @endif
                 @if ($checkedUntil)
                     {{ __('Last checked :time.', ['time' => \Illuminate\Support\Carbon::parse($checkedUntil)->diffForHumans()]) }}
@@ -93,6 +94,9 @@
                                             @else
                                                 {{ $observation?->target_name }}
                                             @endif
+                                            @if ($own && $url && $suspect->reason === SuspectObservation::REASON_DUPLICATE)
+                                                <a href="{{ $url }}/edit?change_object=1" class="ml-2 text-xs text-blue-400 hover:underline">{{ __('Wrong object?') }}</a>
+                                            @endif
                                             <div class="text-xs text-gray-400">
                                                 {{ $observation?->observed_on?->format('Y-m-d') }}
                                                 @if ($observation?->time !== null)
@@ -115,6 +119,9 @@
                                             <div class="mt-1 text-gray-300">{{ $suspect->explanation() }}</div>
                                             @if ($suspect->reason === SuspectObservation::REASON_DUPLICATE && ($related = $suspect->relatedObservation) && ($relatedUrl = $related->detailUrl()))
                                                 <a href="{{ $relatedUrl }}" class="text-xs text-blue-400 hover:underline">{{ __('The other observation') }}</a>
+                                                @if ($own)
+                                                    <a href="{{ $relatedUrl }}/edit?change_object=1" class="ml-2 text-xs text-blue-400 hover:underline" aria-label="{{ __('Wrong object?') }} {{ __('The other observation') }}">{{ __('Wrong object?') }}</a>
+                                                @endif
                                             @endif
                                             @if ($suspect->dismissed_at)
                                                 <div class="mt-1 text-xs text-gray-400">{{ __('Marked as right :time.', ['time' => $suspect->dismissed_at->diffForHumans()]) }}</div>

@@ -3193,6 +3193,8 @@ class ObservationsController extends Controller
             }
             $prefill['edit_url'] = $request->url();
             $prefill['edit_target_table'] = $table;
+            // The link "Wrong object?" of /observations/suspect opens that part of the form
+            $prefill['edit_change_object'] = $request->boolean('change_object');
         }
 
         // If this unified observation targets a deepsky object, preload detail fields
