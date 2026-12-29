@@ -163,11 +163,15 @@ class PlanetMoonEvents
     /**
      * The longitude of the Great Red Spot at a moment, from the newest
      * measurement entered by the administrators (GreatRedSpotPosition), else
-     * from the GRS_* constants.
+     * from the GRS_* constants. Before that measurement it is interpolated
+     * between the older ones (GreatRedSpotHistory, back to 1831).
      */
     public static function grsLongitude(int $timestamp): float
     {
-        $grs   = GreatRedSpotPosition::current();
+        $grs = GreatRedSpotPosition::current();
+        if ($timestamp < $grs['epoch'] && ($longitude = GreatRedSpotHistory::longitude($timestamp)) !== null) {
+            return $longitude;
+        }
         $years = ($timestamp - $grs['epoch']) / (365.25 * 86400);
 
         return SkyPositions::wrap($grs['longitude'] + $grs['drift'] * $years);
@@ -183,7 +187,7 @@ class PlanetMoonEvents
      */
     public static function night(float $latitude, float $longitude, string $night, string $timezone): array
     {
-        $key = 'planet_moon_events:night:v1:' . md5(json_encode([round($latitude, 2), round($longitude, 2), $night, $timezone, GreatRedSpotPosition::current()]));
+        $key = 'planet_moon_events:night:v2:' . md5(json_encode([round($latitude, 2), round($longitude, 2), $night, $timezone, GreatRedSpotPosition::current()]));
 
         return Cache::remember($key, 86400, fn () => self::computeNight($latitude, $longitude, $night, $timezone));
     }

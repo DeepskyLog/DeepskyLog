@@ -2,7 +2,6 @@
 
 namespace App\Services\Planets;
 
-use App\Models\GreatRedSpotPosition;
 use App\Models\Instrument;
 use App\Models\Observation;
 
@@ -16,12 +15,6 @@ use App\Models\Observation;
  */
 class ObservedPlanetMoons
 {
-    /**
-     * The Great Red Spot drifts irregularly, so it is only drawn within this
-     * many days of a measurement of its longitude.
-     */
-    public const GRS_MAX_DAYS = 365;
-
     /** The planet whose moons an observation of this object shows, or null. */
     public static function planetOf(?string $table, ?string $key): ?string
     {
@@ -36,7 +29,7 @@ class ObservedPlanetMoons
     }
 
     /**
-     * @return array{planet: string, time: string, orientation: string, views: array<string, array{svg: string, close_up: string}>, states: list<string>, grs_unknown: bool}|null
+     * @return array{planet: string, time: string, orientation: string, views: array<string, array{svg: string, close_up: string}>, states: list<string>, grs_hidden: bool}|null
      */
     public static function for(Observation $observation): ?array
     {
@@ -48,7 +41,7 @@ class ObservedPlanetMoons
 
         $moment    = $local->getTimestamp();
         $positions = $planet === 'jupiter' ? PlanetMoons::jupiter($moment) : PlanetMoons::saturn($moment);
-        $grs       = $planet === 'jupiter' ? self::grsLongitude($moment) : null;
+        $grs       = $planet === 'jupiter' ? PlanetMoonEvents::grsLongitude($moment) : null;
 
         $views = [];
         foreach (PlanetMoonsRenderer::ORIENTATIONS as $orientation) {
@@ -67,7 +60,8 @@ class ObservedPlanetMoons
                 fn (array $state) => PlanetMoonEvents::stateLabel($planet, $state['moon'], $state['type']),
                 PlanetMoonEvents::stateAt($planet, $moment)
             ),
-            'grs_unknown' => $planet === 'jupiter' && $grs === null,
+            // Turned away from us it is not drawn, which the page says
+            'grs_hidden' => $grs !== null && cos(deg2rad($grs - $positions['cm2'])) <= 0,
         ];
     }
 
@@ -81,19 +75,5 @@ class ObservedPlanetMoons
         $flop = (bool) $instrument->flop_image;
 
         return $flip && $flop ? 'south' : ($flip || $flop ? 'mirror' : 'north');
-    }
-
-    /** The longitude of the spot from the measurement nearest to the moment, null when none is near enough. */
-    private static function grsLongitude(int $moment): ?float
-    {
-        $distance = fn (GreatRedSpotPosition $position) => abs($position->measured_on->getTimestamp() - $moment);
-        $nearest  = GreatRedSpotPosition::all()->sortBy($distance)->first();
-        $limit    = self::GRS_MAX_DAYS * 86400;
-
-        if ($nearest === null) {
-            return abs(GreatRedSpotPosition::current()['epoch'] - $moment) <= $limit ? PlanetMoonEvents::grsLongitude($moment) : null;
-        }
-
-        return $distance($nearest) <= $limit ? $nearest->longitudeAt($moment) : null;
     }
 }

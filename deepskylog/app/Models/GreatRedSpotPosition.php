@@ -21,6 +21,8 @@ class GreatRedSpotPosition extends Model
 {
     private const CACHE_KEY = 'great_red_spot_position:current';
 
+    private const HISTORY_KEY = 'great_red_spot_position:history';
+
     protected $fillable = ['longitude', 'measured_on', 'drift', 'source', 'user_id'];
 
     protected $casts = [
@@ -31,8 +33,14 @@ class GreatRedSpotPosition extends Model
 
     protected static function booted(): void
     {
-        static::saved(fn () => Cache::forget(self::CACHE_KEY));
-        static::deleted(fn () => Cache::forget(self::CACHE_KEY));
+        static::saved(fn () => self::forgetCached());
+        static::deleted(fn () => self::forgetCached());
+    }
+
+    private static function forgetCached(): void
+    {
+        Cache::forget(self::CACHE_KEY);
+        Cache::forget(self::HISTORY_KEY);
     }
 
     public function user(): BelongsTo
@@ -72,6 +80,32 @@ class GreatRedSpotPosition extends Model
         } catch (\Throwable) {
             return $fallback;
         }
+    }
+
+    /**
+     * All measurements as [timestamp of the date, longitude], oldest first
+     * (the last one entered of a date), with current() alone when there are
+     * none. For GreatRedSpotHistory; cached as current().
+     *
+     * @return list<array{0: int, 1: float}>
+     */
+    public static function history(): array
+    {
+        try {
+            $points = Cache::rememberForever(self::HISTORY_KEY, function () {
+                $points = [];
+                foreach (self::orderBy('measured_on')->orderBy('id')->get() as $position) {
+                    $at          = Carbon::parse($position->measured_on->toDateString(), 'UTC')->getTimestamp();
+                    $points[$at] = [$at, $position->longitude];
+                }
+
+                return array_values($points);
+            });
+        } catch (\Throwable) {
+            $points = [];
+        }
+
+        return $points ?: [[self::current()['epoch'], self::current()['longitude']]];
     }
 
     /** The longitude this measurement predicts at a moment. */

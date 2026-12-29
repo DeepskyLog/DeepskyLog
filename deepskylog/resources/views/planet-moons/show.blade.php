@@ -424,7 +424,7 @@
                             "The Great Red Spot is assumed at System II longitude :longitude°; it drifts, so its transits may be some minutes off.",
                             [
                                 "longitude" => number_format(
-                                    \App\Services\Planets\PlanetMoonEvents::grsLongitude(time()),
+                                    \App\Services\Planets\PlanetMoonEvents::grsLongitude($views["jupiter"]["moment"]),
                                     0,
                                 ),
                             ],

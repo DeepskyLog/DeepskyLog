@@ -1307,6 +1307,9 @@
                         @if (! empty($planetMoons))
                             @include('observations.partials.planet-moons')
                         @endif
+                        @if (! empty($planetDisk))
+                            @include('observations.partials.planet-disk')
+                        @endif
 
                         {{-- Description / notes --}}
                         @if (!empty($obs->description) && $obs->description !== "")

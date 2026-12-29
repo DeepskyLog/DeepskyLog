@@ -4,7 +4,9 @@ use App\Models\GreatRedSpotPosition;
 use App\Models\Instrument;
 use App\Models\Observation;
 use App\Models\User;
+use App\Services\Planets\ObservedPlanetDisk;
 use App\Services\Planets\ObservedPlanetMoons;
+use App\Services\Planets\PlanetMoonEvents;
 use Database\Factories\LocationFactory;
 
 // The moons of Jupiter and Saturn at the moment of an observation, on its page.
@@ -58,13 +60,60 @@ it('turns the view as the instrument does', function () {
         ->and(ObservedPlanetMoons::orientation(new Instrument(['flip_image' => 0, 'flop_image' => 1])))->toBe('mirror');
 });
 
-it('draws the Great Red Spot only near a measurement of its longitude', function () {
+it('interpolates the longitude of the Great Red Spot in the past', function () {
     GreatRedSpotPosition::query()->delete();
     GreatRedSpotPosition::create(['longitude' => 91, 'measured_on' => '2026-06-01', 'drift' => 21]);
+    $at = fn (string $date) => PlanetMoonEvents::grsLongitude(strtotime($date . ' UTC'));
 
-    expect(ObservedPlanetMoons::for(observationOfPlanet('jupiter', '20:00:00'))['grs_unknown'])->toBeTrue()
-        ->and(ObservedPlanetMoons::for(observationOfPlanet('jupiter', '20:00:00', date: '2026-10-01'))['grs_unknown'])->toBeFalse();
+    // Project Pluto's table: 34 in March 1992, -1 in June 1972, 439 (79) in December 2025
+    expect($at('1992-03-01'))->toEqualWithDelta(34.0, 0.01)
+        ->and($at('1972-06-08'))->toEqualWithDelta(359.0, 0.01)
+        ->and($at('2012-04-16'))->toEqualWithDelta(178.0, 0.1)
+        ->and($at('2025-12-01'))->toEqualWithDelta(79.0, 0.01)
+        // then between the table and the measurement, and with its drift after it
+        ->and($at('2026-03-02'))->toEqualWithDelta(85.0, 0.1)
+        ->and($at('2027-06-01'))->toEqualWithDelta(112.0, 0.1);
+
+    // The spot moved more than half a turn between some of the oldest dates: 3220 in 1832, 2816 in 1840
+    $half = intdiv(strtotime('1832-09-22 UTC') + strtotime('1840-05-14 UTC'), 2);
+    expect(PlanetMoonEvents::grsLongitude($half))->toEqualWithDelta(3018.0 - 8 * 360, 0.01);
 });
+
+it('draws the Great Red Spot or says it was on the far side', function () {
+    foreach (['00:00:00', '05:00:00'] as $time) {
+        $moons = ObservedPlanetMoons::for(observationOfPlanet('jupiter', $time));
+        expect(str_contains($moons['views']['north']['close_up'], 'Great Red Spot'))->toBe(! $moons['grs_hidden']);
+        $hidden[] = $moons['grs_hidden'];
+    }
+    expect(array_unique($hidden))->toHaveCount(2);
+});
+
+it('draws the disk of Venus and Mars with their phase', function () {
+    // Venus was a thin crescent before its inferior conjunction of 25 March 2017
+    $venus = ObservedPlanetDisk::for(observationOfPlanet('venus', '18:00:00', date: '2017-03-10'));
+    expect($venus['disk']['illuminated'])->toBeLessThan(0.1)
+        ->and($venus['disk']['diameter'])->toBeGreaterThan(50.0)
+        ->and(array_keys($venus['views']))->toBe(['north', 'south', 'mirror']);
+
+    $mars = ObservedPlanetDisk::for(observationOfPlanet('mars', '22:00:00', date: '2018-07-27'));
+    expect($mars['disk']['diameter'])->toEqualWithDelta(24.3, 0.2)
+        ->and($mars['facing'])->not->toBeEmpty()
+        ->and($mars['views']['north'])->toContain('Central meridian');
+
+    // Without a time the phase, but not the side of Mars
+    $mars = ObservedPlanetDisk::for(observationOfPlanet('mars', null, date: '2018-07-27'));
+    expect($mars['time'])->toBeNull()->and($mars['facing'])->toBe([])
+        ->and($mars['views']['north'])->not->toContain('Central meridian')
+        ->and(ObservedPlanetDisk::for(observationOfPlanet('jupiter', '22:00:00')))->toBeNull();
+});
+
+it('shows the disk on the page of the observation', function (string $planet, ?string $time, string $text) {
+    $observation = observationOfPlanet($planet, $time, date: '2018-07-27');
+    $observer    = User::where('username', $observation->observer_username)->first();
+
+    $this->get('/observation/' . $observer->slug . '/2018-07-27/' . $planet)
+        ->assertOk()->assertSee('The planet at the time of the observation')->assertSee($text);
+})->with([['mars', '22:00:00', 'Turned towards us'], ['mars', null, 'Without a time'], ['venus', '20:00:00', 'evening sky']]);
 
 it('shows the moons on the page of the observation', function () {
     $observation = observationOfPlanet('jupiter', '20:00:00');

@@ -28,12 +28,14 @@ class PlanetDiskRenderer
 
     /**
      * @param  array<string, mixed>  $disk  PlanetDisk::at()
+     * @param  bool  $surface  Mars's features and central meridian, which turn with the planet: false when the time is not known
      */
     public function __construct(
         private array $disk,
         private string $orientation = 'north',
         private int $size = 320,
         private bool $labels = true,
+        private bool $surface = true,
     ) {
         $this->orientation = in_array($orientation, PlanetMoonsRenderer::ORIENTATIONS, true) ? $orientation : 'north';
         $this->centre      = $size / 2;
@@ -53,7 +55,7 @@ class PlanetDiskRenderer
         $labels = '';
         if ($mars) {
             $svg .= sprintf('<g clip-path="url(#%s-disk)">', $id);
-            foreach (MarsFeatures::FEATURES as $feature) {
+            foreach ($this->surface ? MarsFeatures::FEATURES : [] as $feature) {
                 $outline = $this->outline($feature['lat'], $feature['lon'], $feature['radius']);
                 if ($outline === null) {
                     continue;
@@ -76,7 +78,7 @@ class PlanetDiskRenderer
             }
             // The central meridian
             $points = [];
-            for ($latitude = -90; $latitude <= 90; $latitude += 5) {
+            for ($latitude = -90; $this->surface && $latitude <= 90; $latitude += 5) {
                 [$x, $y, $z] = $this->view((float) $latitude, $this->disk['cm']);
                 if ($z >= 0) {
                     $points[] = vsprintf('%.1f,%.1f', $this->screen(...$this->rotate($x, $y)));
