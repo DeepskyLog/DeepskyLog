@@ -6,6 +6,7 @@
   - [ ] Only needs PHP 8.4 -> Ubuntu 26.04 LTS.
   - [ ] With PHP 8.4: raise `config.platform.php` in `composer.json` and update openspout to 5.16.1 or later (security advisory GHSA-84qc-g7hh-cwgg, only in reading spreadsheets, which DeepskyLog does not do). Until then a full `composer update` needs `--no-security-blocking`, followed by `composer audit`.
 - [ ] On real server:
+  - [ ] Symfony 7.4.28 and PowerGrid 7.7.2: `git pull && composer install --no-dev && npm ci && npm run build && umask 002 && php artisan view:clear && php artisan optimize && php artisan responsecache:clear && php artisan queue:restart`.
   - [ ] When the site moves to `www.deepskylog.org`: change the address in `MCP.md`.
 - [ ] OAuth for the MCP server, once the site is on `www.deepskylog.org` (the connections are tied to the address): observers then connect by logging in instead of with a token, also from claude.ai, the Claude phone app and ChatGPT.
   - [ ] Install Laravel Passport next to Sanctum (both add token methods to the `User` model); the existing tokens have to keep working.

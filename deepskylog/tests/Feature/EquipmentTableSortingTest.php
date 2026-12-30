@@ -187,3 +187,28 @@ test('the equipment and location tables start sorted on the name and remember an
     [FilterTable::class, FilterFactory::class],
     [LocationTable::class, LocationFactory::class],
 ]);
+
+test('the equipment and location tables find a name with a quote, an apostrophe or an ampersand', function (string $component, string $factory) {
+    $names = ['8"' => 'Newton 8" f/6', "D'Av" => "D'Avila", 'Smith & S' => 'Smith & Sons'];
+    foreach ([...$names, 'Plain item'] as $name) {
+        $factory::new()->create([
+            'user_id' => $this->user->id,
+            'observer' => $this->user->username,
+            'name' => $name,
+        ]);
+    }
+
+    foreach ($names as $search => $found) {
+        Livewire::withoutLazyLoading(); // holds for one component
+        $table = Livewire::test($component)->set('search', $search)->assertSee($found);
+        foreach (array_diff([...array_values($names), 'Plain item'], [$found]) as $other) {
+            $table->assertDontSee($other);
+        }
+    }
+})->with([
+    [InstrumentTable::class, InstrumentFactory::class],
+    [EyepieceTable::class, EyepieceFactory::class],
+    [LensTable::class, LensFactory::class],
+    [FilterTable::class, FilterFactory::class],
+    [LocationTable::class, LocationFactory::class],
+]);

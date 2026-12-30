@@ -1,4 +1,4 @@
-{{-- PowerGrid's footer (7.7.1) with a name for screen readers on the choice of the number of rows; compare it with the vendor's file after an update --}}
+{{-- PowerGrid's footer (7.7.2) with a name for screen readers on the choice of the number of rows; compare it with the vendor's file after an update --}}
 @props([
     '__partial' => null,
 ])
