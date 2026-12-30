@@ -197,7 +197,7 @@
 
     // ── Preselect: set Alpine internal state so WireUI shows label + clear (×) ─
     (function preSelectFields() {
-        var fields = ['instrument', 'eyepiece', 'lens'];
+        var fields = ['instrument', 'eyepiece', 'lens', 'filter'];
         var attempts = 0;
         var maxAttempts = 50;
 

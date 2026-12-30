@@ -2,7 +2,11 @@
 
 use App\Models\Observation;
 use App\Models\User;
+use Database\Factories\EyepieceFactory;
+use Database\Factories\FilterFactory;
 use Database\Factories\InstrumentFactory;
+use Database\Factories\LensFactory;
+use Database\Factories\LocationFactory;
 use Illuminate\Support\Facades\DB;
 
 function changeObjectComet(string $name, string $slug): int
@@ -135,4 +139,42 @@ it('does not fill in the sky of the location when editing an observation without
     $this->get($createUrl)
         ->assertOk()
         ->assertSee('window.__dsl_keep_conditions = true', false);
+});
+
+it('shows the inactive location and equipment of the observation being edited', function () {
+    $own = ['observer' => '', 'user_id' => $this->user->id, 'active' => 0];
+    $location = LocationFactory::new()->create([...$own, 'name' => 'Old garden']);
+    $eyepiece = EyepieceFactory::new()->create($own);
+    $lens = LensFactory::new()->create($own);
+    $filter = FilterFactory::new()->create($own);
+    $this->instrument->update(['active' => 0]);
+    $this->observation->update([
+        'location_id' => $location->id,
+        'eyepiece_id' => $eyepiece->id,
+        'lens_id' => $lens->id,
+        'filter_id' => $filter->id,
+    ]);
+    $createUrl = route('observation.create', ['slug' => 'c2022-e3-ztf']);
+
+    $this->actingAs($this->user)->get($createUrl)->assertOk()->assertDontSee('Old garden');
+
+    $this->get($this->editUrl)->assertRedirect($createUrl);
+    $html = $this->get($createUrl)->assertOk()->assertSee('data-dsl-label="Old garden"', false)->getContent();
+
+    foreach ([$location, $this->instrument, $eyepiece, $lens, $filter] as $item) {
+        expect($html)->toMatch('/data-dsl-label="[^"]+" data-dsl-value="' . $item->id . '"/');
+    }
+    expect($html)->toContain('id="location_hidden" name="location_id" value="' . $location->id . '"')
+        ->toContain('id="filter_hidden" name="filter_id" value="' . $filter->id . '"');
+});
+
+it('does not show the location of an observation the user may not edit', function () {
+    $location = LocationFactory::new()->create(['observer' => '', 'user_id' => $this->user->id, 'name' => 'Old garden']);
+    $this->observation->update(['location_id' => $location->id]);
+
+    $this->actingAs(User::factory()->create())
+        ->withSession(['_old_input' => ['edit_unified_id' => $this->observation->id, 'location_id' => $location->id]])
+        ->get(route('observation.create', ['slug' => 'c2022-e3-ztf']))
+        ->assertOk()
+        ->assertDontSee('Old garden');
 });

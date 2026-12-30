@@ -427,7 +427,7 @@
                             })();
                         </script>
                     </div>
-                        <div>
+                        <div data-dsl-field="filter">
                             <label class="block text-xs text-gray-400 mb-1">{{ __('Filter') }}</label>
                             <x-select
                                 :async-data="route('filter.select.api')"
@@ -440,6 +440,11 @@
                                 x-on:clear="document.getElementById('filter_hidden').value = ''"
                             />
                             <input type="hidden" id="filter_hidden" name="filter_id" value="{{ old('filter_id', $prefill['filter_id'] ?? '') }}" />
+                            @php $__filter = \App\Models\Filter::find(old('filter_id', $prefill['filter_id'] ?? null)); @endphp
+                            @if ($__filter)
+                                {{-- The magnification picker selects it, as the instrument --}}
+                                <div hidden data-dsl-label="{{ html_entity_decode($__filter->fullName()) }}" data-dsl-value="{{ $__filter->id }}"></div>
+                            @endif
                         </div>
                         @php
                             $pickerInstrumentId = old('instrument_id', $prefill['instrument_id'] ?? (auth()->check() ? (auth()->user()->stdinstrument ?? auth()->user()->stdtelescope ?? '') : ''));

@@ -2081,6 +2081,13 @@ class ObservationsController extends Controller
             $prefill = array_merge($prefill, $this->requestedPrefill($request, $user, $locations));
         }
 
+        // An observation being edited keeps its location, also when that is no
+        // longer active (or is the observer's, when an administrator edits it).
+        $editedLocation = $user ? $this->editedLocation($request, $user) : null;
+        if ($editedLocation && !$locations->contains('id', $editedLocation->id)) {
+            $locations->push($editedLocation);
+        }
+
         if (!empty($slug)) {
             $raw = (string) $slug;
             $candidates = Observation::slugCandidates($raw);
@@ -3286,6 +3293,22 @@ class ObservationsController extends Controller
         session()->flashInput($prefill);
 
         return redirect()->route('observation.create', ['slug' => $slug]);
+    }
+
+    /**
+     * The location of the observation the form is editing, when the user may
+     * edit that observation.
+     */
+    private function editedLocation(Request $request, User $user): ?Location
+    {
+        $observation = $request->old('edit_unified_id') ? Observation::find($request->old('edit_unified_id')) : null;
+        if (!$observation?->location_id) {
+            return null;
+        }
+
+        $owns = (int) $observation->observer_user_id === (int) $user->id || $observation->observer_username === $user->username;
+
+        return $owns || $user->hasModeratorRole() ? Location::find($observation->location_id) : null;
     }
 
     /**
