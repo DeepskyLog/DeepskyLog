@@ -121,3 +121,18 @@ it('says so when the start of a name matches several comets', function () {
 it('does not let another observer change the object', function () {
     $this->actingAs(User::factory()->create())->get($this->editUrl . '?object=c2020-v2-ztf')->assertForbidden();
 });
+
+it('does not fill in the sky of the location when editing an observation without one', function () {
+    $createUrl = route('observation.create', ['slug' => 'c2022-e3-ztf']);
+
+    // A new observation starts with the SQM of the chosen location
+    $this->actingAs($this->user)->get($createUrl)
+        ->assertOk()
+        ->assertSee('window.__dsl_keep_conditions = false', false);
+
+    // The SQM and limiting magnitude this observation does not have stay empty
+    $this->get($this->editUrl)->assertRedirect($createUrl);
+    $this->get($createUrl)
+        ->assertOk()
+        ->assertSee('window.__dsl_keep_conditions = true', false);
+});

@@ -342,6 +342,10 @@
                         <script>
                             window.__dsl_locations = @json($__dsl_locations);
                             window.__dsl_fst_offset = {{ auth()->check() ? (float) (auth()->user()->fstOffset ?? 0) : 0 }};
+                            // An observation being edited, or a form shown again after an error, keeps its
+                            // own SQM and limiting magnitude, also when they are empty: only choosing
+                            // another location fills in those of that location.
+                            window.__dsl_keep_conditions = @json((bool) (old('edit_unified_id') || old('target_table')));
                             window.__dsl_emit = function(eventName, payload) {
                                 try {
                                     if (window.Livewire && typeof window.Livewire.emit === 'function') {
@@ -393,6 +397,8 @@
 
                                     if (data.selected && data.selected.value != null) return;
                                     data.selected = { label: label, value: value, isSelected: true };
+
+                                    if (window.__dsl_keep_conditions) return;
 
                                     // Notify other page scripts / Livewire about this pre-selected location
                                     try {

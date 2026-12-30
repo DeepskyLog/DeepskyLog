@@ -218,8 +218,9 @@
                 }
             }
             // Values prefilled when editing (or kept after a validation error)
-            // must not be replaced by those of the preselected location.
-            const hasInitialValues = toFloat(nelmInput.value) !== null || toFloat(sqmInput.value) !== null;
+            // must not be replaced by those of the preselected location, and
+            // neither must empty ones (__dsl_keep_conditions, set by the form).
+            const hasInitialValues = window.__dsl_keep_conditions === true || toFloat(nelmInput.value) !== null || toFloat(sqmInput.value) !== null;
             // If a location was selected before this script loaded, apply it now
             if (window.__dsl_pending_location !== undefined && hasInitialValues) {
                 delete window.__dsl_pending_location;
