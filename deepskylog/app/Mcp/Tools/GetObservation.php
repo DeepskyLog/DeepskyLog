@@ -46,14 +46,15 @@ class GetObservation extends Tool
             $details    = $row ? array_filter([
                 'visibility'            => McpData::visibility($row->visibility, $objectType),
                 'estimated_size_arcsec' => $row->large_diameter > 0 ? trim((float) $row->large_diameter . ($row->small_diameter > 0 ? ' x ' . (float) $row->small_diameter : '')) : null,
-                'stellar'               => $row->stellar ? true : null,
-                'extended'              => $row->extended ? true : null,
-                'resolved'              => $row->resolved ? true : null,
-                'mottled'               => $row->mottled ? true : null,
-                'unusual_shape'         => $row->unusual_shape ? true : null,
-                'nice_field'            => $row->nice_field ? true : null,
+                // 1 yes, 0 no; the observations of the old site have -1 for not given
+                'stellar'               => (int) $row->stellar === 1 ? true : null,
+                'extended'              => (int) $row->extended === 1 ? true : null,
+                'resolved'              => (int) $row->resolved === 1 ? true : null,
+                'mottled'               => (int) $row->mottled === 1 ? true : null,
+                'unusual_shape'         => (int) $row->unusual_shape === 1 ? true : null,
+                'nice_field'            => (int) $row->nice_field === 1 ? true : null,
                 // a double star
-                'equal_brightness'      => $isDouble && ($row->equal_brightness ?? 0) ? true : null,
+                'equal_brightness'      => $isDouble && (int) $row->equal_brightness === 1 ? true : null,
                 'component1_color'      => $isDouble ? (McpObservations::COMPONENT_COLORS[(int) ($row->component1 ?? 0)] ?? null) : null,
                 'component2_color'      => $isDouble ? (McpObservations::COMPONENT_COLORS[(int) ($row->component2 ?? 0)] ?? null) : null,
             ], fn ($value) => $value !== null) : null;

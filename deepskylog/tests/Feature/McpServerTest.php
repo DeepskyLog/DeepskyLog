@@ -309,6 +309,29 @@ it('gives one observation only to its observer', function () {
     DeepskyLogServer::tool(GetObservation::class, ['id' => $other->id])->assertHasErrors();
 });
 
+it('does not take the -1 of the old site for a detail that was seen', function () {
+    mcpObject('M 31');
+    mcpObject('STF 2382', 'DS');
+    $user = mcpObserver();
+    Sanctum::actingAs($user, ['read']);
+    $notGiven = array_fill_keys(['stellar', 'extended', 'resolved', 'mottled', 'unusual_shape', 'nice_field', 'equal_brightness', 'component1', 'component2'], -1);
+
+    $galaxy = mcpObservation($user, 'M 31');
+    DB::table('deepsky_observation_details')->where('observation_id', $galaxy->id)->update(['extended' => 1, 'mottled' => 0] + $notGiven);
+    DeepskyLogServer::tool(GetObservation::class, ['id' => $galaxy->id])
+        ->assertOk()
+        ->assertStructuredContent(fn ($json) => $json->where('details.extended', true)
+            ->missing('details.stellar')->missing('details.resolved')->missing('details.mottled')
+            ->missing('details.unusual_shape')->missing('details.nice_field')->etc());
+
+    $double = mcpObservation($user, 'STF 2382', visibility: 1);
+    DB::table('deepsky_observation_details')->where('observation_id', $double->id)->update($notGiven);
+    DeepskyLogServer::tool(GetObservation::class, ['id' => $double->id])
+        ->assertOk()
+        ->assertStructuredContent(fn ($json) => $json->has('details.visibility')->missing('details.equal_brightness')
+            ->missing('details.component1_color')->missing('details.component2_color')->etc());
+});
+
 it('counts the statistics', function () {
     mcpObject('M 65');
     mcpObject('M 66');
